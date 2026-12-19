@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-19T19:44:08Z",
+  "updatedAt": "2026-12-19T20:00:07Z",
   "local": [
     {
       "id": "news-lk-1",
       "region": "local",
       "category": "Weather & Civic",
       "source": "SL Civic Desk",
-      "timestamp": "2026-12-19T19:14:08Z",
+      "timestamp": "2026-12-19T19:30:07Z",
       "link": "https://www.meteo.gov.lk/",
       "title": {
         "si": "පළාත් කිහිපයකට ඉදිරි පැය 48 තුළ සවස් කාලයේ වැසි වැඩි වන ලකුණු",
@@ -29,7 +29,7 @@
       "region": "local",
       "category": "Transport",
       "source": "Highway & Rail Desk",
-      "timestamp": "2026-12-19T18:26:08Z",
+      "timestamp": "2026-12-19T18:42:07Z",
       "link": "https://www.rda.gov.lk/",
       "title": {
         "si": "අධිවේගී මාර්ග පිටවීම්වල තදබදය අවම කිරීමට අමතර කවුළු",
@@ -52,7 +52,7 @@
       "region": "local",
       "category": "Digital Safety",
       "source": "Sri Lanka CERT",
-      "timestamp": "2026-12-19T17:20:08Z",
+      "timestamp": "2026-12-19T17:36:07Z",
       "link": "https://www.cert.gov.lk/",
       "title": {
         "si": "SMS සහ WhatsApp ඔස්සේ එන ව්‍යාජ බැංකු Links ගැන විමසිලිමත් වන්න",
@@ -75,7 +75,7 @@
       "region": "local",
       "category": "Economy & Digital",
       "source": "SL Tech & Finance",
-      "timestamp": "2026-12-19T15:56:08Z",
+      "timestamp": "2026-12-19T16:12:07Z",
       "link": "https://www.cbsl.gov.lk/",
       "title": {
         "si": "ඩිජිටල් ගෙවීම් සහ QR ගනුදෙනු දිවයින පුරා සීඝ්‍රයෙන් ඉහළට",
@@ -100,7 +100,7 @@
       "region": "international",
       "category": "Global Climate",
       "source": "BBC World / WMO",
-      "timestamp": "2026-12-19T18:38:08Z",
+      "timestamp": "2026-12-19T18:54:07Z",
       "link": "https://www.bbc.com/news/world",
       "title": {
         "si": "ඉන්දියන් සාගර කලාපයේ කාලගුණ අනාවැකි වේගවත් කිරීමට නව චන්ද්‍රිකා දත්ත",
@@ -123,7 +123,7 @@
       "region": "international",
       "category": "Tech & Safety",
       "source": "Al Jazeera / Tech",
-      "timestamp": "2026-12-19T17:08:08Z",
+      "timestamp": "2026-12-19T17:24:07Z",
       "link": "https://www.aljazeera.com/news/",
       "title": {
         "si": "Offline පවා වැඩ කරන Civic Web Apps ලොව පුරා ජනප්‍රිය වෙයි",
@@ -146,7 +146,7 @@
       "region": "international",
       "category": "Aviation & Maritime",
       "source": "Reuters World",
-      "timestamp": "2026-12-19T15:32:08Z",
+      "timestamp": "2026-12-19T15:48:07Z",
       "link": "https://www.reuters.com/world/",
       "title": {
         "si": "ආසියානු ගුවන් හා නාවික මාර්ග සඳහා සජීවී කාලගුණ හුවමාරුව ශක්තිමත් කෙරේ",
@@ -169,7 +169,7 @@
       "region": "international",
       "category": "Energy & Science",
       "source": "Global Science Desk",
-      "timestamp": "2026-12-19T14:14:08Z",
+      "timestamp": "2026-12-19T14:30:07Z",
       "link": "https://www.iea.org/",
       "title": {
         "si": "සූර්ය බලශක්ති සහ බැටරි ගබඩා පද්ධති මිල ගණන් වාර්තාගත ලෙස පහළට",
@@ -185,30 +185,6 @@
         "si": "නවතම ගෝලීය බලශක්ති වාර්තාවලට අනුව, සූර්ය පැනල සහ LFP බැටරි තාක්ෂණයේ නිෂ්පාදන පිරිවැය පසුගිය වසරට සාපේක්ෂව සැලකිලිමත් ලෙස අඩු වී තිබේ.\n\nමෙම තත්ත්වය විදුලි කැපීම්වලට මුහුණ දෙන රටවල නිවාස සඳහා විශාල සහනයක් වනු ඇත.",
         "en": "Global clean-energy trackers report a sharp drop in rooftop solar and lithium-iron-phosphate (LFP) storage prices this year.\n\nLower hardware costs are helping households in developing markets build reliable backup power against grid interruptions.",
         "ta": "சூரிய சக்தி தகடுகள் மற்றும் LFP பேட்டரிகளின் உற்பத்திச் செலவு கடந்த ஆண்டை விட கணிசமாகக் குறைந்துள்ளது.\n\nமின் தடைகளைச் சந்திக்கும் நாடுகளில் உள்ள குடும்பங்களுக்கு இது பெரும் உதவியாக அமையும்."
-      }
-    },
-    {
-      "id": "rss-international-8",
-      "region": "international",
-      "category": "World",
-      "source": "BBC World",
-      "timestamp": "2026-12-19T19:29:51Z",
-      "pubDate": "Sat, 19 Dec 2026 12:37:58 GMT",
-      "link": "https://www.bbc.co.uk/news/articles/c6y80857zv9no?at_medium=RSS&at_campaign=rss",
-      "title": {
-        "si": "Dune distributor apologises for costume designer's comments after China premiere cancelled",
-        "en": "Dune distributor apologises for costume designer's comments after China premiere cancelled",
-        "ta": "Dune distributor apologises for costume designer's comments after China premiere cancelled"
-      },
-      "summary": {
-        "si": "Cinemas in several Chinese cities have also pulled advance screenings.",
-        "en": "Cinemas in several Chinese cities have also pulled advance screenings.",
-        "ta": "Cinemas in several Chinese cities have also pulled advance screenings."
-      },
-      "body": {
-        "si": "Dune distributor apologises for costume designer's comments after China premiere cancelled\n\nCinemas in several Chinese cities have also pulled advance screenings.\n\nRead full report at BBC World.",
-        "en": "Dune distributor apologises for costume designer's comments after China premiere cancelled\n\nCinemas in several Chinese cities have also pulled advance screenings.\n\nRead full report at BBC World.",
-        "ta": "Dune distributor apologises for costume designer's comments after China premiere cancelled\n\nCinemas in several Chinese cities have also pulled advance screenings.\n\nRead full report at BBC World."
       }
     }
   ]
