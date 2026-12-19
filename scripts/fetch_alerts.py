@@ -993,6 +993,69 @@ def main() -> None:
     print(f"[DONE] Wrote {len(water_payload['waterBodies'])} water bodies -> public/data/water_levels.json")
     print(f"[DONE] Wrote {len(local_news)} local + {len(global_news)} international news -> public/data/news.json")
 
+    if gemini_key:
+        update_rates_from_news(raw_local, gemini_key)
+
+
+def update_rates_from_news(news_items: list[dict[str, Any]], api_key: str) -> None:
+    """Scan local news for Ceypetco/Litro/LAUGFS/Gold price revisions and patch public/data/rates.json."""
+    rates_path = OUT_DIR / "rates.json"
+    if not rates_path.exists() or not news_items or not api_key:
+        return
+
+    rate_keywords = ("petrol", "diesel", "kerosene", "ceypetco", "litro", "laugfs", "gas price", "fuel price", "gold price")
+    relevant = [
+        {"title": a["title"]["en"], "text": a["body"]["en"]}
+        for a in news_items
+        if any(k in f"{a['title']['en']} {a['body']['en']}".lower() for k in rate_keywords)
+    ]
+    if not relevant:
+        return
+
+    try:
+        current_rates = json.loads(rates_path.read_text(encoding="utf-8"))
+        prompt = (
+            "Check if these Sri Lanka news snippets announce an official price change for CEYPETCO fuel "
+            "(p92, p95, ad, sd, ker), Litro/LAUGFS gas (litro12, litro5, litro2, laugfs12, laugfs5, laugfs2), "
+            "or Gold 8g (g24, g22). Return ONLY a JSON object mapping ONLY the changed item IDs to their new formatted "
+            'LKR price string (e.g. {"p92": "Rs. 394.00", "litro12": "Rs. 4,365"}). If no exact new price is announced, return {}.\n\n'
+            f"NEWS:\n{json.dumps(relevant, ensure_ascii=False)}"
+        )
+        endpoint = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"gemini-2.0-flash:generateContent?key={urllib.parse.quote(api_key)}"
+        )
+        body = json.dumps({
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            endpoint,
+            data=body,
+            headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        updates = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
+        if not isinstance(updates, dict) or not updates:
+            return
+
+        changed = False
+        for group in ("fuel", "gas", "gold"):
+            for row in current_rates.get(group, []):
+                new_price = updates.get(row.get("id"))
+                if isinstance(new_price, str) and new_price.startswith("Rs.") and new_price != row.get("price"):
+                    row["price"] = new_price
+                    changed = True
+
+        if changed:
+            current_rates["lastUpdated"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+            rates_path.write_text(json.dumps(current_rates, ensure_ascii=False, indent=2), encoding="utf-8")
+            print(f"[OK] Auto-updated public/data/rates.json from news: {list(updates.keys())}")
+    except Exception as exc:
+        print(f"[WARN] Rates auto-update skipped: {exc}")
+
 
 if __name__ == "__main__":
     main()

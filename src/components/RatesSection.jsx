@@ -12,6 +12,7 @@ import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 
 const FX_CACHE_KEY = 'sl_alerts_fx_cache_v1';
+const RATES_CACHE_KEY = 'sl_alerts_rates_cache_v1';
 
 const CURRENCIES = [
   { code: 'USD', flag: '🇺🇸', name: { si: 'ඇමෙරිකානු ඩොලර්', en: 'US Dollar', ta: 'அமெரிக்க டாலர்' } },
@@ -21,24 +22,28 @@ const CURRENCIES = [
   { code: 'SAR', flag: '🇸🇦', name: { si: 'සවුදි රියාල්', en: 'Saudi Riyal', ta: 'சவுதி ரியால்' } },
 ];
 
-const FUEL_PRICES = [
-  { id: 'p92', price: 'Rs. 311', name: { si: 'පෙට්‍රල් 92 (Octane 92)', en: 'Petrol 92 Octane', ta: 'பெட்ரோல் 92' } },
-  { id: 'p95', price: 'Rs. 377', name: { si: 'පෙට්‍රල් 95 (Octane 95)', en: 'Petrol 95 Octane', ta: 'பெட்ரோல் 95' } },
-  { id: 'ad', price: 'Rs. 283', name: { si: 'ඔටෝ ඩීසල් (Auto Diesel)', en: 'Auto Diesel', ta: 'ஆட்டோ டீசல்' } },
-  { id: 'sd', price: 'Rs. 331', name: { si: 'සුපර් ඩීසල් (Super Diesel)', en: 'Super Diesel', ta: 'சூப்பர் டீசல்' } },
-  { id: 'ker', price: 'Rs. 183', name: { si: 'භූමිතෙල් (Kerosene)', en: 'Kerosene', ta: 'மண்ணெண்ணெய்' } },
-];
-
-const GAS_PRICES = [
-  { id: 'litro12', price: 'Rs. 3,690', name: { si: 'Litro 12.5 kg', en: 'Litro 12.5 kg', ta: 'Litro 12.5 kg' } },
-  { id: 'litro5', price: 'Rs. 1,482', name: { si: 'Litro 5.0 kg', en: 'Litro 5.0 kg', ta: 'Litro 5.0 kg' } },
-  { id: 'laugfs12', price: 'Rs. 3,680', name: { si: 'Laugfs 12.5 kg', en: 'Laugfs 12.5 kg', ta: 'Laugfs 12.5 kg' } },
-];
-
-const GOLD_PRICES = [
-  { id: 'g24', price: 'Rs. 218,000', name: { si: 'කැරට් 24 රන් (24K)', en: '24K Pure Gold', ta: '24K தங்கம்' } },
-  { id: 'g22', price: 'Rs. 200,000', name: { si: 'කැරට් 22 රන් (22K)', en: '22K Gold', ta: '22K தங்கம்' } },
-];
+const FALLBACK_RATES = {
+  lastUpdated: '2026-12-20',
+  fuel: [
+    { id: 'p92', price: 'Rs. 394.00', name: { si: 'පෙට්‍රල් 92 (Octane 92)', en: 'Petrol 92 Octane', ta: 'பெட்ரோல் 92' } },
+    { id: 'p95', price: 'Rs. 490.00', name: { si: 'පෙට්‍රල් 95 (Euro 4)', en: 'Petrol 95 Octane (Euro 4)', ta: 'பெட்ரோல் 95 (Euro 4)' } },
+    { id: 'ad', price: 'Rs. 397.00', name: { si: 'ඔටෝ ඩීසල් (Auto Diesel)', en: 'Auto Diesel', ta: 'ஆட்டோ டீசல்' } },
+    { id: 'sd', price: 'Rs. 543.00', name: { si: 'සුපර් ඩීසල් (Super Diesel)', en: 'Super Diesel', ta: 'சூப்பர் டீசல்' } },
+    { id: 'ker', price: 'Rs. 285.00', name: { si: 'භූමිතෙල් (Kerosene)', en: 'Kerosene', ta: 'மண்ணெண்ணெய்' } },
+  ],
+  gas: [
+    { id: 'litro12', price: 'Rs. 4,365', name: { si: 'Litro 12.5 kg', en: 'Litro 12.5 kg', ta: 'Litro 12.5 kg' } },
+    { id: 'litro5', price: 'Rs. 1,750', name: { si: 'Litro 5.0 kg', en: 'Litro 5.0 kg', ta: 'Litro 5.0 kg' } },
+    { id: 'litro2', price: 'Rs. 815', name: { si: 'Litro 2.3 kg', en: 'Litro 2.3 kg', ta: 'Litro 2.3 kg' } },
+    { id: 'laugfs12', price: 'Rs. 5,995', name: { si: 'LAUGFS 12.5 kg', en: 'LAUGFS 12.5 kg', ta: 'LAUGFS 12.5 kg' } },
+    { id: 'laugfs5', price: 'Rs. 2,398', name: { si: 'LAUGFS 5.0 kg', en: 'LAUGFS 5.0 kg', ta: 'LAUGFS 5.0 kg' } },
+    { id: 'laugfs2', price: 'Rs. 959', name: { si: 'LAUGFS 2.0 kg', en: 'LAUGFS 2.0 kg', ta: 'LAUGFS 2.0 kg' } },
+  ],
+  gold: [
+    { id: 'g24', price: 'Rs. 346,000', name: { si: 'කැරට් 24 රන් (24K)', en: '24K Gold (8g)', ta: '24K தங்கம் (8g)' } },
+    { id: 'g22', price: 'Rs. 318,304', name: { si: 'කැරට් 22 රන් (22K)', en: '22K Gold (8g)', ta: '22K தங்கம் (8g)' } },
+  ],
+};
 
 // Upcoming Sri Lanka Poya & Public/Bank Holidays (2026–2027)
 const SL_HOLIDAYS = [
@@ -67,10 +72,7 @@ const RAHU_KALAYA = [
 
 function getDaysUntil(dateStr) {
   const today = new Date();
-  const y = today.getFullYear();
-  const m = today.getMonth();
-  const d = today.getDate();
-  const localMidnight = new Date(y, m, d).getTime();
+  const localMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const [ty, tm, td] = dateStr.split('-').map(Number);
   const targetMidnight = new Date(ty, tm - 1, td).getTime();
   return Math.round((targetMidnight - localMidnight) / (1000 * 60 * 60 * 24));
@@ -87,6 +89,15 @@ export default function RatesSection() {
     }
   });
   const [fxLoading, setFxLoading] = useState(false);
+
+  const [ratesData, setRatesData] = useState(() => {
+    try {
+      const cached = localStorage.getItem(RATES_CACHE_KEY);
+      return cached ? JSON.parse(cached) : FALLBACK_RATES;
+    } catch {
+      return FALLBACK_RATES;
+    }
+  });
 
   const loadFx = async () => {
     setFxLoading(true);
@@ -112,14 +123,31 @@ export default function RatesSection() {
         } catch {}
       }
     } catch {
-      // keep cached or baseline fallback
+      // keep cached
     } finally {
       setFxLoading(false);
     }
   };
 
+  const loadRatesJson = async () => {
+    try {
+      const res = await fetch(`/data/rates.json?t=${Math.floor(Date.now() / 60000)}`);
+      if (!res.ok) throw new Error('Rates JSON fetch failed');
+      const data = await res.json();
+      if (data?.fuel && data?.gas && data?.gold) {
+        setRatesData(data);
+        try {
+          localStorage.setItem(RATES_CACHE_KEY, JSON.stringify(data));
+        } catch {}
+      }
+    } catch {
+      // keep cached/fallback
+    }
+  };
+
   useEffect(() => {
     loadFx();
+    loadRatesJson();
   }, []);
 
   const upcoming = useMemo(() => {
@@ -153,7 +181,10 @@ export default function RatesSection() {
             <p className="text-xs text-muted">{t.rates.fxSub}</p>
           </div>
           <button
-            onClick={loadFx}
+            onClick={() => {
+              loadFx();
+              loadRatesJson();
+            }}
             disabled={fxLoading}
             className="p-2 rounded-xl bg-surface-elevated border border-border text-muted hover:text-primary transition-colors"
             title={t.refresh}
@@ -240,75 +271,84 @@ export default function RatesSection() {
         </div>
       </div>
 
-      {/* Fuel, Gas & Gold Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Fuel */}
-        <div className="rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm space-y-3">
-          <h3 className="text-sm font-extrabold text-text flex items-center gap-2">
-            <Fuel className="w-4 h-4 text-primary" />
-            {t.rates.fuelTitle}
-          </h3>
-          <div className="space-y-2">
-            {FUEL_PRICES.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between gap-2 rounded-2xl bg-surface-elevated border border-border/70 px-3.5 py-2.5"
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-text truncate">{pickText(item.name, lang)}</div>
-                  <div className="text-[10px] text-muted">{t.rates.perLiter}</div>
-                </div>
-                <span className="font-mono text-sm font-black text-primary shrink-0">{item.price}</span>
-              </div>
-            ))}
-          </div>
+      {/* Fuel, Gas & Gold Grid (Loaded from public/data/rates.json) */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-end px-1">
+          <span className="text-[11px] font-mono text-muted">
+            {t.rates.ratesUpdated}: <strong className="text-text">{ratesData.lastUpdated}</strong>
+          </span>
         </div>
 
-        {/* Gas */}
-        <div className="rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm space-y-3">
-          <h3 className="text-sm font-extrabold text-text flex items-center gap-2">
-            <Flame className="w-4 h-4 text-accent" />
-            {t.rates.gasTitle}
-          </h3>
-          <div className="space-y-2">
-            {GAS_PRICES.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between gap-2 rounded-2xl bg-surface-elevated border border-border/70 px-3.5 py-2.5"
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-text truncate">{pickText(item.name, lang)}</div>
-                  <div className="text-[10px] text-muted">{t.rates.perUnit}</div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Fuel */}
+          <div className="rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm space-y-3">
+            <h3 className="text-sm font-extrabold text-text flex items-center gap-2">
+              <Fuel className="w-4 h-4 text-primary" />
+              {t.rates.fuelTitle}
+            </h3>
+            <div className="space-y-2">
+              {(ratesData.fuel || []).map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl bg-surface-elevated border border-border/70 px-3.5 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-text truncate">{pickText(item.name, lang)}</div>
+                    <div className="text-[10px] text-muted">{t.rates.perLiter}</div>
+                  </div>
+                  <span className="font-mono text-sm font-black text-primary shrink-0">{item.price}</span>
                 </div>
-                <span className="font-mono text-sm font-black text-accent shrink-0">{item.price}</span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* Gold */}
-        <div className="rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm space-y-3">
-          <h3 className="text-sm font-extrabold text-text flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-500" />
-            {t.rates.goldTitle}
-          </h3>
-          <div className="space-y-2">
-            {GOLD_PRICES.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between gap-2 rounded-2xl bg-surface-elevated border border-border/70 px-3.5 py-2.5"
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-text truncate">{pickText(item.name, lang)}</div>
-                  <div className="text-[10px] text-muted">{t.rates.sovereign}</div>
+          {/* Gas */}
+          <div className="rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm space-y-3">
+            <h3 className="text-sm font-extrabold text-text flex items-center gap-2">
+              <Flame className="w-4 h-4 text-accent" />
+              {t.rates.gasTitle}
+            </h3>
+            <div className="space-y-2">
+              {(ratesData.gas || []).map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl bg-surface-elevated border border-border/70 px-3.5 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-text truncate">{pickText(item.name, lang)}</div>
+                    <div className="text-[10px] text-muted">{t.rates.perUnit}</div>
+                  </div>
+                  <span className="font-mono text-sm font-black text-accent shrink-0">{item.price}</span>
                 </div>
-                <span className="font-mono text-sm font-black text-amber-600 dark:text-amber-400 shrink-0">
-                  {item.price}
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
+            <p className="text-[11px] text-muted pt-1 leading-relaxed">{t.rates.gasNote}</p>
           </div>
-          <p className="text-[11px] text-muted pt-1 leading-relaxed">{t.rates.referenceNote}</p>
+
+          {/* Gold */}
+          <div className="rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm space-y-3">
+            <h3 className="text-sm font-extrabold text-text flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-amber-500" />
+              {t.rates.goldTitle}
+            </h3>
+            <div className="space-y-2">
+              {(ratesData.gold || []).map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl bg-surface-elevated border border-border/70 px-3.5 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-text truncate">{pickText(item.name, lang)}</div>
+                    <div className="text-[10px] text-muted">{t.rates.sovereign}</div>
+                  </div>
+                  <span className="font-mono text-sm font-black text-amber-600 dark:text-amber-400 shrink-0">
+                    {item.price}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="text-[11px] text-muted pt-1 leading-relaxed">{t.rates.referenceNote}</p>
+          </div>
         </div>
       </div>
     </section>

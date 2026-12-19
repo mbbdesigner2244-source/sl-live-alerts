@@ -1,0 +1,126 @@
+{
+  "lastUpdated": "2026-12-20",
+  "fuel": [
+    {
+      "id": "p92",
+      "price": "Rs. 394.00",
+      "name": {
+        "si": "පෙට්‍රල් 92 (Octane 92)",
+        "en": "Petrol 92 Octane",
+        "ta": "பெட்ரோல் 92"
+      }
+    },
+    {
+      "id": "p95",
+      "price": "Rs. 490.00",
+      "name": {
+        "si": "පෙට්‍රල් 95 (Euro 4)",
+        "en": "Petrol 95 Octane (Euro 4)",
+        "ta": "பெட்ரோல் 95 (Euro 4)"
+      }
+    },
+    {
+      "id": "ad",
+      "price": "Rs. 397.00",
+      "name": {
+        "si": "ඔටෝ ඩීසල් (Auto Diesel)",
+        "en": "Auto Diesel",
+        "ta": "ஆட்டோ டீசல்"
+      }
+    },
+    {
+      "id": "sd",
+      "price": "Rs. 543.00",
+      "name": {
+        "si": "සුපර් ඩීසල් (Super Diesel)",
+        "en": "Super Diesel",
+        "ta": "சூப்பர் டீசல்"
+      }
+    },
+    {
+      "id": "ker",
+      "price": "Rs. 285.00",
+      "name": {
+        "si": "භූමිතෙල් (Kerosene)",
+        "en": "Kerosene",
+        "ta": "மண்ணெண்ணெய்"
+      }
+    }
+  ],
+  "gas": [
+    {
+      "id": "litro12",
+      "price": "Rs. 4,365",
+      "name": {
+        "si": "Litro 12.5 kg",
+        "en": "Litro 12.5 kg",
+        "ta": "Litro 12.5 kg"
+      }
+    },
+    {
+      "id": "litro5",
+      "price": "Rs. 1,750",
+      "name": {
+        "si": "Litro 5.0 kg",
+        "en": "Litro 5.0 kg",
+        "ta": "Litro 5.0 kg"
+      }
+    },
+    {
+      "id": "litro2",
+      "price": "Rs. 815",
+      "name": {
+        "si": "Litro 2.3 kg",
+        "en": "Litro 2.3 kg",
+        "ta": "Litro 2.3 kg"
+      }
+    },
+    {
+      "id": "laugfs12",
+      "price": "Rs. 5,995",
+      "name": {
+        "si": "LAUGFS 12.5 kg",
+        "en": "LAUGFS 12.5 kg",
+        "ta": "LAUGFS 12.5 kg"
+      }
+    },
+    {
+      "id": "laugfs5",
+      "price": "Rs. 2,398",
+      "name": {
+        "si": "LAUGFS 5.0 kg",
+        "en": "LAUGFS 5.0 kg",
+        "ta": "LAUGFS 5.0 kg"
+      }
+    },
+    {
+      "id": "laugfs2",
+      "price": "Rs. 959",
+      "name": {
+        "si": "LAUGFS 2.0 kg",
+        "en": "LAUGFS 2.0 kg",
+        "ta": "LAUGFS 2.0 kg"
+      }
+    }
+  ],
+  "gold": [
+    {
+      "id": "g24",
+      "price": "Rs. 346,000",
+      "name": {
+        "si": "කැරට් 24 රන් (24K)",
+        "en": "24K Gold (8g)",
+        "ta": "24K தங்கம் (8g)"
+      }
+    },
+    {
+      "id": "g22",
+      "price": "Rs. 318,304",
+      "name": {
+        "si": "කැරට් 22 රන් (22K)",
+        "en": "22K Gold (8g)",
+        "ta": "22K தங்கம் (8g)"
+      }
+    }
+  ]
+}
