@@ -186,6 +186,30 @@
         "en": "Global clean-energy trackers report a sharp drop in rooftop solar and lithium-iron-phosphate (LFP) storage prices this year.\n\nLower hardware costs are helping households in developing markets build reliable backup power against grid interruptions.",
         "ta": "சூரிய சக்தி தகடுகள் மற்றும் LFP பேட்டரிகளின் உற்பத்திச் செலவு கடந்த ஆண்டை விட கணிசமாகக் குறைந்துள்ளது.\n\nமின் தடைகளைச் சந்திக்கும் நாடுகளில் உள்ள குடும்பங்களுக்கு இது பெரும் உதவியாக அமையும்."
       }
+    },
+    {
+      "id": "rss-international-8",
+      "region": "international",
+      "category": "World",
+      "source": "BBC World",
+      "timestamp": "2026-12-19T19:29:51Z",
+      "pubDate": "Sat, 19 Dec 2026 12:37:58 GMT",
+      "link": "https://www.bbc.co.uk/news/articles/c6y80857zv9no?at_medium=RSS&at_campaign=rss",
+      "title": {
+        "si": "Dune distributor apologises for costume designer's comments after China premiere cancelled",
+        "en": "Dune distributor apologises for costume designer's comments after China premiere cancelled",
+        "ta": "Dune distributor apologises for costume designer's comments after China premiere cancelled"
+      },
+      "summary": {
+        "si": "Cinemas in several Chinese cities have also pulled advance screenings.",
+        "en": "Cinemas in several Chinese cities have also pulled advance screenings.",
+        "ta": "Cinemas in several Chinese cities have also pulled advance screenings."
+      },
+      "body": {
+        "si": "Dune distributor apologises for costume designer's comments after China premiere cancelled\n\nCinemas in several Chinese cities have also pulled advance screenings.\n\nRead full report at BBC World.",
+        "en": "Dune distributor apologises for costume designer's comments after China premiere cancelled\n\nCinemas in several Chinese cities have also pulled advance screenings.\n\nRead full report at BBC World.",
+        "ta": "Dune distributor apologises for costume designer's comments after China premiere cancelled\n\nCinemas in several Chinese cities have also pulled advance screenings.\n\nRead full report at BBC World."
+      }
     }
   ]
 }

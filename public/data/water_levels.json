@@ -202,7 +202,7 @@
     },
     "samanalawewa": {
       "id": "samanalawewa",
-      "levelPct": 83,
+      "levelPct": 82,
       "spillStatus": "partial",
       "gatesOpenCount": 1,
       "dischargeM3s": 42.0,
@@ -256,7 +256,7 @@
     },
     "udawalawe": {
       "id": "udawalawe",
-      "levelPct": 89,
+      "levelPct": 88,
       "spillStatus": "partial",
       "gatesOpenCount": 1,
       "dischargeM3s": 57.0,
@@ -265,7 +265,7 @@
     },
     "lunugamvehera": {
       "id": "lunugamvehera",
-      "levelPct": 60,
+      "levelPct": 57,
       "spillStatus": "closed",
       "gatesOpenCount": 0,
       "dischargeM3s": 18.9,
@@ -274,7 +274,7 @@
     },
     "chandrika_wewa": {
       "id": "chandrika_wewa",
-      "levelPct": 75,
+      "levelPct": 74,
       "spillStatus": "closed",
       "gatesOpenCount": 0,
       "dischargeM3s": 9.0,
@@ -283,7 +283,7 @@
     },
     "tissa_wewa_ham": {
       "id": "tissa_wewa_ham",
-      "levelPct": 94,
+      "levelPct": 91,
       "spillStatus": "open",
       "gatesOpenCount": 5,
       "dischargeM3s": 11.2,
@@ -337,7 +337,7 @@
     },
     "kalu_ganga": {
       "id": "kalu_ganga",
-      "levelPct": 83,
+      "levelPct": 82,
       "spillStatus": "partial",
       "gatesOpenCount": 1,
       "dischargeM3s": 17.1,
@@ -364,7 +364,7 @@
     },
     "nilwala_ganga": {
       "id": "nilwala_ganga",
-      "levelPct": 55,
+      "levelPct": 52,
       "spillStatus": "closed",
       "gatesOpenCount": 0,
       "dischargeM3s": 10.0,
@@ -409,9 +409,9 @@
     },
     "walawe_ganga": {
       "id": "walawe_ganga",
-      "levelPct": 92,
-      "spillStatus": "open",
-      "gatesOpenCount": 3,
+      "levelPct": 89,
+      "spillStatus": "partial",
+      "gatesOpenCount": 1,
       "dischargeM3s": 1.1,
       "trend": "rising",
       "updatedAt": "2026-12-19T19:44:08Z"
