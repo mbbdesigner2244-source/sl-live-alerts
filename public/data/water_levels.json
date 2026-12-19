@@ -148,7 +148,7 @@
     },
     "randenigala": {
       "id": "randenigala",
-      "levelPct": 76,
+      "levelPct": 77,
       "spillStatus": "closed",
       "gatesOpenCount": 0,
       "dischargeM3s": 63.0,
@@ -157,7 +157,7 @@
     },
     "rantambe": {
       "id": "rantambe",
-      "levelPct": 45,
+      "levelPct": 46,
       "spillStatus": "closed",
       "gatesOpenCount": 0,
       "dischargeM3s": 61.2,
@@ -238,7 +238,7 @@
     },
     "ulhitiya": {
       "id": "ulhitiya",
-      "levelPct": 54,
+      "levelPct": 55,
       "spillStatus": "closed",
       "gatesOpenCount": 0,
       "dischargeM3s": 14.4,
