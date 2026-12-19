@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-19T19:07:31Z",
+  "updatedAt": "2026-12-19T19:29:51Z",
   "local": [
     {
       "id": "rss-local-1",
       "region": "local",
       "category": "Sri Lanka",
       "source": "Ada Derana",
-      "timestamp": "2026-12-19T19:06:41Z",
+      "timestamp": "2026-12-19T19:29:49Z",
       "pubDate": "Sat, 19 Dec 2026 16:17:06 GMT",
       "link": "https://adaderana.lk/news/253611",
       "title": {
@@ -30,7 +30,7 @@
       "region": "local",
       "category": "Sri Lanka",
       "source": "Ada Derana",
-      "timestamp": "2026-12-19T19:06:41Z",
+      "timestamp": "2026-12-19T19:29:49Z",
       "pubDate": "Sat, 19 Dec 2026 15:43:24 GMT",
       "link": "https://adaderana.lk/news/253609",
       "title": {
@@ -54,7 +54,7 @@
       "region": "local",
       "category": "Sri Lanka",
       "source": "Ada Derana",
-      "timestamp": "2026-12-19T19:06:41Z",
+      "timestamp": "2026-12-19T19:29:49Z",
       "pubDate": "Sat, 19 Dec 2026 14:56:51 GMT",
       "link": "https://adaderana.lk/news/253608",
       "title": {
@@ -78,7 +78,7 @@
       "region": "local",
       "category": "Sri Lanka",
       "source": "Ada Derana",
-      "timestamp": "2026-12-19T19:06:41Z",
+      "timestamp": "2026-12-19T19:29:49Z",
       "pubDate": "Sat, 19 Dec 2026 13:09:30 GMT",
       "link": "https://adaderana.lk/news/253606",
       "title": {
@@ -102,7 +102,7 @@
       "region": "local",
       "category": "Sri Lanka",
       "source": "Ada Derana",
-      "timestamp": "2026-12-19T19:06:41Z",
+      "timestamp": "2026-12-19T19:29:49Z",
       "pubDate": "Sat, 19 Dec 2026 12:51:31 GMT",
       "link": "https://adaderana.lk/news/253605",
       "title": {
@@ -126,7 +126,7 @@
       "region": "local",
       "category": "Sri Lanka",
       "source": "Ada Derana",
-      "timestamp": "2026-12-19T19:06:41Z",
+      "timestamp": "2026-12-19T19:29:49Z",
       "pubDate": "Sat, 19 Dec 2026 16:00:03 GMT",
       "link": "https://adaderana.lk/news/253610",
       "title": {
@@ -150,7 +150,7 @@
       "region": "local",
       "category": "Sri Lanka",
       "source": "Ada Derana",
-      "timestamp": "2026-12-19T19:06:41Z",
+      "timestamp": "2026-12-19T19:29:49Z",
       "pubDate": "Sat, 19 Dec 2026 12:24:09 GMT",
       "link": "https://adaderana.lk/news/253604",
       "title": {
@@ -174,7 +174,7 @@
       "region": "local",
       "category": "Sri Lanka",
       "source": "Ada Derana",
-      "timestamp": "2026-12-19T19:06:41Z",
+      "timestamp": "2026-12-19T19:29:49Z",
       "pubDate": "Sat, 19 Dec 2026 12:16:54 GMT",
       "link": "https://adaderana.lk/news/253603",
       "title": {
@@ -200,7 +200,7 @@
       "region": "international",
       "category": "World",
       "source": "BBC World",
-      "timestamp": "2026-12-19T19:07:18Z",
+      "timestamp": "2026-12-19T19:29:51Z",
       "pubDate": "Sat, 19 Dec 2026 17:22:40 GMT",
       "link": "https://www.bbc.co.uk/news/articles/ck1wrwzzd1vxo?at_medium=RSS&at_campaign=rss",
       "title": {
@@ -224,7 +224,31 @@
       "region": "international",
       "category": "World",
       "source": "BBC World",
-      "timestamp": "2026-12-19T19:07:18Z",
+      "timestamp": "2026-12-19T19:29:51Z",
+      "pubDate": "Sat, 19 Dec 2026 19:12:38 GMT",
+      "link": "https://www.bbc.co.uk/news/articles/cqy7r713k6m4o?at_medium=RSS&at_campaign=rss",
+      "title": {
+        "si": "Top Democrat 'outraged' by US plan to ship $6bn in arms to Israel",
+        "en": "Top Democrat 'outraged' by US plan to ship $6bn in arms to Israel",
+        "ta": "Top Democrat 'outraged' by US plan to ship $6bn in arms to Israel"
+      },
+      "summary": {
+        "si": "The US Department of State says it will sell $7.8bn (£6.1bn) in weapons to four allies.",
+        "en": "The US Department of State says it will sell $7.8bn (£6.1bn) in weapons to four allies.",
+        "ta": "The US Department of State says it will sell $7.8bn (£6.1bn) in weapons to four allies."
+      },
+      "body": {
+        "si": "Top Democrat 'outraged' by US plan to ship $6bn in arms to Israel\n\nThe US Department of State says it will sell $7.8bn (£6.1bn) in weapons to four allies.\n\nRead full report at BBC World.",
+        "en": "Top Democrat 'outraged' by US plan to ship $6bn in arms to Israel\n\nThe US Department of State says it will sell $7.8bn (£6.1bn) in weapons to four allies.\n\nRead full report at BBC World.",
+        "ta": "Top Democrat 'outraged' by US plan to ship $6bn in arms to Israel\n\nThe US Department of State says it will sell $7.8bn (£6.1bn) in weapons to four allies.\n\nRead full report at BBC World."
+      }
+    },
+    {
+      "id": "rss-international-3",
+      "region": "international",
+      "category": "World",
+      "source": "BBC World",
+      "timestamp": "2026-12-19T19:29:51Z",
       "pubDate": "Sat, 19 Dec 2026 15:59:59 GMT",
       "link": "https://www.bbc.co.uk/news/articles/cm62p2r1109wo?at_medium=RSS&at_campaign=rss",
       "title": {
@@ -244,35 +268,35 @@
       }
     },
     {
-      "id": "rss-international-3",
-      "region": "international",
-      "category": "World",
-      "source": "BBC World",
-      "timestamp": "2026-12-19T19:07:18Z",
-      "pubDate": "Fri, 18 Dec 2026 23:54:54 GMT",
-      "link": "https://www.bbc.co.uk/news/articles/ck1l00re22gyo?at_medium=RSS&at_campaign=rss",
-      "title": {
-        "si": "Luigi Mangione sentenced to more than 35 years in prison for killing healthcare CEO",
-        "en": "Luigi Mangione sentenced to more than 35 years in prison for killing healthcare CEO",
-        "ta": "Luigi Mangione sentenced to more than 35 years in prison for killing healthcare CEO"
-      },
-      "summary": {
-        "si": "Before the sentence, Brian Thompson's family offered tearful testimony and Mangione gave a detailed apology in the targeted killing.",
-        "en": "Before the sentence, Brian Thompson's family offered tearful testimony and Mangione gave a detailed apology in the targeted killing.",
-        "ta": "Before the sentence, Brian Thompson's family offered tearful testimony and Mangione gave a detailed apology in the targeted killing."
-      },
-      "body": {
-        "si": "Before the sentence, Brian Thompson's family offered tearful testimony and Mangione gave a detailed apology in the targeted killing.",
-        "en": "Before the sentence, Brian Thompson's family offered tearful testimony and Mangione gave a detailed apology in the targeted killing.",
-        "ta": "Before the sentence, Brian Thompson's family offered tearful testimony and Mangione gave a detailed apology in the targeted killing."
-      }
-    },
-    {
       "id": "rss-international-4",
       "region": "international",
       "category": "World",
       "source": "BBC World",
-      "timestamp": "2026-12-19T19:07:18Z",
+      "timestamp": "2026-12-19T19:29:51Z",
+      "pubDate": "Sat, 19 Dec 2026 19:07:20 GMT",
+      "link": "https://www.bbc.co.uk/news/articles/cm8686eyen6vo?at_medium=RSS&at_campaign=rss",
+      "title": {
+        "si": "Anglo American copper mine in Chile ordered to suspend operations after spill",
+        "en": "Anglo American copper mine in Chile ordered to suspend operations after spill",
+        "ta": "Anglo American copper mine in Chile ordered to suspend operations after spill"
+      },
+      "summary": {
+        "si": "Chile's environmental watchdog has ordered the mine, east of the capital, to halt work for 10 days.",
+        "en": "Chile's environmental watchdog has ordered the mine, east of the capital, to halt work for 10 days.",
+        "ta": "Chile's environmental watchdog has ordered the mine, east of the capital, to halt work for 10 days."
+      },
+      "body": {
+        "si": "Anglo American copper mine in Chile ordered to suspend operations after spill\n\nChile's environmental watchdog has ordered the mine, east of the capital, to halt work for 10 days.\n\nRead full report at BBC World.",
+        "en": "Anglo American copper mine in Chile ordered to suspend operations after spill\n\nChile's environmental watchdog has ordered the mine, east of the capital, to halt work for 10 days.\n\nRead full report at BBC World.",
+        "ta": "Anglo American copper mine in Chile ordered to suspend operations after spill\n\nChile's environmental watchdog has ordered the mine, east of the capital, to halt work for 10 days.\n\nRead full report at BBC World."
+      }
+    },
+    {
+      "id": "rss-international-5",
+      "region": "international",
+      "category": "World",
+      "source": "BBC World",
+      "timestamp": "2026-12-19T19:29:51Z",
       "pubDate": "Sat, 19 Dec 2026 05:13:33 GMT",
       "link": "https://www.bbc.co.uk/news/articles/cvglrr7804rro?at_medium=RSS&at_campaign=rss",
       "title": {
@@ -292,35 +316,11 @@
       }
     },
     {
-      "id": "rss-international-5",
-      "region": "international",
-      "category": "World",
-      "source": "BBC World",
-      "timestamp": "2026-12-19T19:07:18Z",
-      "pubDate": "Sat, 19 Dec 2026 13:01:23 GMT",
-      "link": "https://www.bbc.co.uk/news/articles/c9m2j2kre53po?at_medium=RSS&at_campaign=rss",
-      "title": {
-        "si": "Sydney to host William's environmental Earthshot Prize in 2027",
-        "en": "Sydney to host William's environmental Earthshot Prize in 2027",
-        "ta": "Sydney to host William's environmental Earthshot Prize in 2027"
-      },
-      "summary": {
-        "si": "The Prince of Wales says the region \"is on the frontline of so many of the challenges our planet faces\".",
-        "en": "The Prince of Wales says the region \"is on the frontline of so many of the challenges our planet faces\".",
-        "ta": "The Prince of Wales says the region \"is on the frontline of so many of the challenges our planet faces\"."
-      },
-      "body": {
-        "si": "Sydney to host William's environmental Earthshot Prize in 2027\n\nThe Prince of Wales says the region \"is on the frontline of so many of the challenges our planet faces\".\n\nRead full report at BBC World.",
-        "en": "Sydney to host William's environmental Earthshot Prize in 2027\n\nThe Prince of Wales says the region \"is on the frontline of so many of the challenges our planet faces\".\n\nRead full report at BBC World.",
-        "ta": "Sydney to host William's environmental Earthshot Prize in 2027\n\nThe Prince of Wales says the region \"is on the frontline of so many of the challenges our planet faces\".\n\nRead full report at BBC World."
-      }
-    },
-    {
       "id": "rss-international-6",
       "region": "international",
       "category": "World",
       "source": "BBC World",
-      "timestamp": "2026-12-19T19:07:18Z",
+      "timestamp": "2026-12-19T19:29:51Z",
       "pubDate": "Sat, 19 Dec 2026 07:27:23 GMT",
       "link": "https://www.bbc.co.uk/news/articles/c60qjqldx1kxo?at_medium=RSS&at_campaign=rss",
       "title": {
@@ -344,31 +344,7 @@
       "region": "international",
       "category": "World",
       "source": "BBC World",
-      "timestamp": "2026-12-19T19:07:18Z",
-      "pubDate": "Sat, 19 Dec 2026 12:37:58 GMT",
-      "link": "https://www.bbc.co.uk/news/articles/c6y80857zv9no?at_medium=RSS&at_campaign=rss",
-      "title": {
-        "si": "Dune distributor apologises for costume designer's comments after China premiere cancelled",
-        "en": "Dune distributor apologises for costume designer's comments after China premiere cancelled",
-        "ta": "Dune distributor apologises for costume designer's comments after China premiere cancelled"
-      },
-      "summary": {
-        "si": "Cinemas in several Chinese cities have also pulled advance screenings.",
-        "en": "Cinemas in several Chinese cities have also pulled advance screenings.",
-        "ta": "Cinemas in several Chinese cities have also pulled advance screenings."
-      },
-      "body": {
-        "si": "Dune distributor apologises for costume designer's comments after China premiere cancelled\n\nCinemas in several Chinese cities have also pulled advance screenings.\n\nRead full report at BBC World.",
-        "en": "Dune distributor apologises for costume designer's comments after China premiere cancelled\n\nCinemas in several Chinese cities have also pulled advance screenings.\n\nRead full report at BBC World.",
-        "ta": "Dune distributor apologises for costume designer's comments after China premiere cancelled\n\nCinemas in several Chinese cities have also pulled advance screenings.\n\nRead full report at BBC World."
-      }
-    },
-    {
-      "id": "rss-international-8",
-      "region": "international",
-      "category": "World",
-      "source": "BBC World",
-      "timestamp": "2026-12-19T19:07:18Z",
+      "timestamp": "2026-12-19T19:29:51Z",
       "pubDate": "Sat, 19 Dec 2026 04:47:47 GMT",
       "link": "https://www.bbc.co.uk/news/articles/cknv4v5pg1leo?at_medium=RSS&at_campaign=rss",
       "title": {
@@ -385,6 +361,30 @@
         "si": "Fiji extends state of disaster as El Niño fuels severe drought\n\nWater supplies are also under threat, with more than 65% of the country's monitored sources at critical levels.\n\nRead full report at BBC World.",
         "en": "Fiji extends state of disaster as El Niño fuels severe drought\n\nWater supplies are also under threat, with more than 65% of the country's monitored sources at critical levels.\n\nRead full report at BBC World.",
         "ta": "Fiji extends state of disaster as El Niño fuels severe drought\n\nWater supplies are also under threat, with more than 65% of the country's monitored sources at critical levels.\n\nRead full report at BBC World."
+      }
+    },
+    {
+      "id": "rss-international-8",
+      "region": "international",
+      "category": "World",
+      "source": "BBC World",
+      "timestamp": "2026-12-19T19:29:51Z",
+      "pubDate": "Sat, 19 Dec 2026 12:37:58 GMT",
+      "link": "https://www.bbc.co.uk/news/articles/c6y80857zv9no?at_medium=RSS&at_campaign=rss",
+      "title": {
+        "si": "Dune distributor apologises for costume designer's comments after China premiere cancelled",
+        "en": "Dune distributor apologises for costume designer's comments after China premiere cancelled",
+        "ta": "Dune distributor apologises for costume designer's comments after China premiere cancelled"
+      },
+      "summary": {
+        "si": "Cinemas in several Chinese cities have also pulled advance screenings.",
+        "en": "Cinemas in several Chinese cities have also pulled advance screenings.",
+        "ta": "Cinemas in several Chinese cities have also pulled advance screenings."
+      },
+      "body": {
+        "si": "Dune distributor apologises for costume designer's comments after China premiere cancelled\n\nCinemas in several Chinese cities have also pulled advance screenings.\n\nRead full report at BBC World.",
+        "en": "Dune distributor apologises for costume designer's comments after China premiere cancelled\n\nCinemas in several Chinese cities have also pulled advance screenings.\n\nRead full report at BBC World.",
+        "ta": "Dune distributor apologises for costume designer's comments after China premiere cancelled\n\nCinemas in several Chinese cities have also pulled advance screenings.\n\nRead full report at BBC World."
       }
     }
   ]
