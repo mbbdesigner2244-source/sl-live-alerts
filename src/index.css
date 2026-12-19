@@ -3,103 +3,44 @@
 @tailwind utilities;
 
 /* ============================================================================
-   SL Live Alerts — 5 Custom Themes (CSS Variables)
-   1. midnight (Default Dark — Midnight Command)
-   2. daylight (Light — Clean Daylight)
-   3. cyber    (Dark — Cyber Emerald)
-   4. ocean    (Dark — Ocean Pulse)
-   5. contrast (Dark — High-Contrast Alert)
+   SL Live Alerts — Calm Apple Weather / Google News Inspired Palette
+   Light (Clean White / Slate + Calm Blue/Teal) & Dark (Soft Deep Slate + Sky/Teal)
+   Red is reserved strictly for Critical/High-Risk badges & SOS actions.
    ============================================================================ */
 
 :root,
-[data-theme='midnight'] {
-  --color-bg: #060b14;
-  --color-surface: #0d1526;
-  --color-surface-elevated: #142038;
-  --color-border: #1e2e4d;
-  --color-text: #f1f5f9;
-  --color-muted: #94a3b8;
-  --color-primary: #38bdf8;
-  --color-primary-fg: #031525;
-  --color-primary-glow: rgba(56, 189, 248, 0.35);
-  --color-accent: #f97316;
-  --color-danger: #ef4444;
-  --color-warning: #f59e0b;
-  --color-success: #22c55e;
-  --color-info: #3b82f6;
-  --grid-color: rgba(56, 189, 248, 0.045);
-}
-
-[data-theme='daylight'] {
-  --color-bg: #f1f5f9;
+[data-theme='light'] {
+  --color-bg: #f8fafc;
   --color-surface: #ffffff;
-  --color-surface-elevated: #f8fafc;
-  --color-border: #dbe3ee;
+  --color-surface-elevated: #f1f5f9;
+  --color-border: #e2e8f0;
   --color-text: #0f172a;
-  --color-muted: #475569;
+  --color-muted: #64748b;
   --color-primary: #0284c7;
   --color-primary-fg: #ffffff;
-  --color-primary-glow: rgba(2, 132, 199, 0.25);
-  --color-accent: #ea580c;
-  --color-danger: #dc2626;
-  --color-warning: #d97706;
-  --color-success: #16a34a;
-  --color-info: #2563eb;
-  --grid-color: rgba(15, 23, 42, 0.035);
-}
-
-[data-theme='cyber'] {
-  --color-bg: #040d0a;
-  --color-surface: #091813;
-  --color-surface-elevated: #0f261e;
-  --color-border: #1a3d30;
-  --color-text: #ecfdf5;
-  --color-muted: #86b3a0;
-  --color-primary: #10b981;
-  --color-primary-fg: #021710;
-  --color-primary-glow: rgba(16, 185, 129, 0.4);
-  --color-accent: #facc15;
-  --color-danger: #f43f5e;
-  --color-warning: #fbbf24;
-  --color-success: #34d399;
-  --color-info: #2dd4bf;
-  --grid-color: rgba(16, 185, 129, 0.055);
-}
-
-[data-theme='ocean'] {
-  --color-bg: #030e1c;
-  --color-surface: #081c33;
-  --color-surface-elevated: #0e2a4a;
-  --color-border: #1a406b;
-  --color-text: #e0f2fe;
-  --color-muted: #7cb1d4;
-  --color-primary: #22d3ee;
-  --color-primary-fg: #021a22;
-  --color-primary-glow: rgba(34, 211, 238, 0.35);
-  --color-accent: #fb7185;
+  --color-primary-glow: rgba(2, 132, 199, 0.22);
+  --color-accent: #0d9488;
   --color-danger: #ef4444;
   --color-warning: #f59e0b;
-  --color-success: #2dd4bf;
-  --color-info: #38bdf8;
-  --grid-color: rgba(34, 211, 238, 0.05);
+  --color-success: #10b981;
+  --color-info: #0ea5e9;
 }
 
-[data-theme='contrast'] {
-  --color-bg: #000000;
-  --color-surface: #0a0a0a;
-  --color-surface-elevated: #171717;
-  --color-border: #ffffff;
-  --color-text: #ffffff;
-  --color-muted: #d4d4d4;
-  --color-primary: #facc15;
-  --color-primary-fg: #000000;
-  --color-primary-glow: rgba(250, 204, 21, 0.5);
-  --color-accent: #ff3b30;
-  --color-danger: #ff3b30;
-  --color-warning: #facc15;
-  --color-success: #00e676;
-  --color-info: #00e5ff;
-  --grid-color: rgba(250, 204, 21, 0.07);
+[data-theme='dark'] {
+  --color-bg: #0b1120;
+  --color-surface: #111827;
+  --color-surface-elevated: #1e293b;
+  --color-border: #1f2937;
+  --color-text: #f8fafc;
+  --color-muted: #94a3b8;
+  --color-primary: #38bdf8;
+  --color-primary-fg: #082f49;
+  --color-primary-glow: rgba(56, 189, 248, 0.28);
+  --color-accent: #2dd4bf;
+  --color-danger: #ef4444;
+  --color-warning: #fbbf24;
+  --color-success: #34d399;
+  --color-info: #38bdf8;
 }
 
 @layer base {
@@ -126,19 +67,16 @@
   body {
     background-color: var(--color-bg);
     color: var(--color-text);
-    background-image:
-      linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
-    background-size: 40px 40px;
     min-height: 100vh;
     margin: 0;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 }
 
 .glass-panel {
   background: color-mix(in srgb, var(--color-surface) 88%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -149,23 +87,19 @@
   scrollbar-width: none;
 }
 
-/* Custom slim scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-bg);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--color-border);
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-muted);
-}
 
-/* Leaflet overrides to match active theme */
+/* Leaflet overrides */
 .leaflet-container {
   font-family: 'Inter', 'Noto Sans Sinhala', 'Noto Sans Tamil', system-ui, sans-serif !important;
   background: var(--color-bg) !important;
@@ -176,7 +110,7 @@
   background: var(--color-surface) !important;
   color: var(--color-text) !important;
   border: 1px solid var(--color-border) !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22) !important;
 }
 .leaflet-popup-close-button {
   color: var(--color-muted) !important;
@@ -186,16 +120,7 @@
   color: var(--color-text) !important;
   border-color: var(--color-border) !important;
 }
-.leaflet-control-zoom a:hover {
-  background: var(--color-surface-elevated) !important;
-}
 
-/* High-contrast crisp borders */
-[data-theme='contrast'] .card-border {
-  border-width: 2px;
-}
-
-/* Crisp dark mode filter for free OpenStreetMap tiles (zero API key watermarks) */
 .dark .osm-dark-tiles {
   filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(75%);
 }

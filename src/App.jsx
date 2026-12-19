@@ -1,30 +1,34 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { SRI_LANKA_WATER_BODIES } from './data/sriLankaWaterBodies';
-import { loadAlertsFeed, loadWaterLevels } from './services/alertsService';
+import { loadAlertsFeed, loadWaterLevels, loadNewsFeed } from './services/alertsService';
 import { fetchLiveWeather } from './services/weatherService';
 import { fetchBatchDischarge } from './services/floodService';
+import { evaluateAndNotifyAlerts } from './services/notificationService';
 import { getNearestWaterBodies, computeFloodImpact } from './utils/geo';
 
 import Header from './components/Header';
-import EmergencyTicker from './components/EmergencyTicker';
-import NavigationTabs from './components/NavigationTabs';
+import BottomNav from './components/BottomNav';
 import LocationBar from './components/LocationBar';
+import LocationPromptBanner from './components/LocationPromptBanner';
+import HighRiskBanner from './components/HighRiskBanner';
 import StatsStrip from './components/StatsStrip';
 import AlertsFeed from './components/AlertsFeed';
-import WaterRiskSection from './components/WaterRiskSection';
-import WeatherDashboard from './components/WeatherDashboard';
+import NewsSection from './components/NewsSection';
+import WaterWeatherSection from './components/WaterWeatherSection';
 import LiveMapSection from './components/LiveMapSection';
 import EmergencyPage from './components/EmergencyPage';
-import FloatingSOSButton from './components/FloatingSOSButton';
 import StatusPosterModal from './components/StatusPosterModal';
+import ArticleReaderModal from './components/ArticleReaderModal';
 import InstallModal from './components/InstallModal';
 import Footer from './components/Footer';
 
 function DashboardShell() {
-  const { activeTab, setActiveTab, coords } = useApp();
+  const { activeTab, coords, districtId, lang } = useApp();
 
   const [alerts, setAlerts] = useState([]);
+  const [news, setNews] = useState({ local: [], international: [] });
+  const [highRiskBanner, setHighRiskBanner] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [waterMap, setWaterMap] = useState({});
   const [gloFasMap, setGloFasMap] = useState({});
@@ -33,22 +37,31 @@ function DashboardShell() {
   const [weatherError, setWeatherError] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Load alerts & water levels JSON feeds
+  // Load alerts, water levels, and news JSON feeds
   const loadFeeds = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      const [alertRes, waterRes] = await Promise.all([loadAlertsFeed(), loadWaterLevels()]);
-      setAlerts(alertRes.alerts || []);
+      const [alertRes, waterRes, newsRes] = await Promise.all([
+        loadAlertsFeed(),
+        loadWaterLevels(),
+        loadNewsFeed(),
+      ]);
+      const loadedAlerts = alertRes.alerts || [];
+      setAlerts(loadedAlerts);
       setWaterMap(waterRes.waterBodies || {});
+      setNews(newsRes || { local: [], international: [] });
       setLastUpdated(alertRes.updatedAt || waterRes.updatedAt || new Date().toISOString());
+
+      const { highRiskBanner: banner } = evaluateAndNotifyAlerts(loadedAlerts, districtId, lang);
+      setHighRiskBanner(banner);
     } finally {
       setIsRefreshing(false);
     }
-  }, []);
+  }, [districtId, lang]);
 
   useEffect(() => {
     loadFeeds();
-    const interval = setInterval(loadFeeds, 5 * 60 * 1000); // auto check every 5 min
+    const interval = setInterval(loadFeeds, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, [loadFeeds]);
 
@@ -70,7 +83,7 @@ function DashboardShell() {
     loadWeather();
   }, [loadWeather]);
 
-  // Merge static metadata (47 bodies) + water_levels.json + live GloFAS discharge
+  // Merge 48 water bodies + water_levels.json + live GloFAS discharge
   const enrichedWaterBodies = useMemo(() => {
     return SRI_LANKA_WATER_BODIES.map((wb) => {
       const jsonRow = waterMap[wb.id] || {};
@@ -98,7 +111,7 @@ function DashboardShell() {
     [coords.lat, coords.lng, enrichedWaterBodies]
   );
 
-  // Fetch live Open-Meteo Flood API (GloFAS) for the nearest 3 bodies
+  // Fetch live GloFAS for nearest 3
   const nearestIdsKey = nearestThree.map((w) => w.id).join(',');
   useEffect(() => {
     if (!nearestThree.length) return;
@@ -115,7 +128,7 @@ function DashboardShell() {
   }, [nearestIdsKey]);
 
   const highestNearRisk = useMemo(() => {
-    let rank = 0; // 0 normal, 1 watch, 2 critical
+    let rank = 0;
     for (const wb of nearestThree) {
       const imp = computeFloodImpact({
         levelPct: wb.levelPct,
@@ -142,14 +155,9 @@ function DashboardShell() {
   return (
     <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden flex flex-col">
       <Header onRefresh={handleRefreshAll} isRefreshing={isRefreshing || weatherLoading} />
-      <EmergencyTicker
-        alerts={alerts}
-        onSelect={() => {
-          setActiveTab('feed');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-      <NavigationTabs counts={{ alerts: alerts.length, highWater: highWaterCount }} />
+      <LocationPromptBanner />
+      <HighRiskBanner alert={highRiskBanner} />
+      <BottomNav counts={{ alerts: alerts.length, highWater: highWaterCount }} />
       <LocationBar lastUpdated={lastUpdated} />
       <StatsStrip
         alerts={alerts}
@@ -158,17 +166,17 @@ function DashboardShell() {
         highestNearRisk={highestNearRisk}
       />
 
-      <main className="flex-1 w-full max-w-7xl min-w-0 mx-auto px-3 sm:px-6 pt-5 space-y-6">
+      <main className="flex-1 w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 pt-5 space-y-6">
         {activeTab === 'feed' && <AlertsFeed alerts={alerts} />}
+        {activeTab === 'news' && <NewsSection news={news} />}
         {activeTab === 'water' && (
-          <WaterRiskSection nearestThree={nearestThree} allWaterBodies={enrichedWaterBodies} />
-        )}
-        {activeTab === 'weather' && (
-          <WeatherDashboard
+          <WaterWeatherSection
             weather={weather}
-            loading={weatherLoading}
-            error={weatherError}
-            onRetry={loadWeather}
+            weatherLoading={weatherLoading}
+            weatherError={weatherError}
+            onRetryWeather={loadWeather}
+            nearestThree={nearestThree}
+            allWaterBodies={enrichedWaterBodies}
           />
         )}
         {activeTab === 'map' && (
@@ -182,7 +190,7 @@ function DashboardShell() {
       </main>
 
       <Footer lastUpdated={lastUpdated} />
-      <FloatingSOSButton />
+      <ArticleReaderModal />
       <StatusPosterModal />
       <InstallModal />
     </div>

@@ -1,13 +1,13 @@
 {
-  "name": "SL Live Alerts — Sri Lanka Emergency & Water Radar",
+  "name": "SL Live Alerts — Sri Lanka Weather, Water & News",
   "short_name": "SL Live Alerts",
-  "description": "Auto-updating Sri Lanka emergency alerts, reservoir & river water levels, live weather, traffic map, and offline SOS tools.",
+  "description": "Calm, reliable Sri Lanka live alerts, local & world news, reservoir water levels, weather radar, and offline SOS.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#060b14",
-  "theme_color": "#060b14",
+  "background_color": "#f8fafc",
+  "theme_color": "#0284c7",
   "lang": "si",
   "categories": ["news", "weather", "navigation", "utilities"],
   "icons": [
@@ -31,14 +31,14 @@
   ],
   "shortcuts": [
     {
-      "name": "SOS & Emergency Dialer",
+      "name": "SOS & I'm Safe",
       "short_name": "SOS",
       "url": "/?tab=emergency",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Water Levels & Flood Risk",
-      "short_name": "Water",
+      "name": "Water & Weather",
+      "short_name": "Weather",
       "url": "/?tab=water",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }

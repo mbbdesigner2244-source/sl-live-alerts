@@ -1,0 +1,122 @@
+import React, { useMemo, useState } from 'react';
+import { Newspaper, Globe, MapPin, Search, Clock, ChevronRight } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { pickText } from '../i18n/translations';
+import { formatTimeAgo } from '../utils/geo';
+
+export default function NewsSection({ news }) {
+  const { t, lang, setReaderItem } = useApp();
+  const [region, setRegion] = useState('local'); // 'local' | 'international'
+  const [search, setSearch] = useState('');
+
+  const items = useMemo(() => {
+    const list = region === 'local' ? news?.local || [] : news?.international || [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((item) => {
+      const hay = [
+        item.title?.si, item.title?.en, item.title?.ta,
+        item.summary?.si, item.summary?.en, item.summary?.ta,
+        item.source, item.category,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [news, region, search]);
+
+  return (
+    <section className="space-y-4">
+      {/* Header & Local / International Sub-tabs */}
+      <div className="rounded-3xl bg-surface border border-border p-4 shadow-sm space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="text-base sm:text-lg font-extrabold text-text flex items-center gap-2">
+            <Newspaper className="w-5 h-5 text-primary" />
+            {t.news.title}
+          </h2>
+
+          <div className="relative sm:w-72">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t.news.searchPlaceholder}
+              className="w-full bg-surface-elevated border border-border rounded-2xl pl-10 pr-3 py-2 text-xs text-text placeholder:text-muted focus:outline-none focus:border-primary"
+            />
+          </div>
+        </div>
+
+        {/* Local vs International Sub-Tabs */}
+        <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-surface-elevated border border-border">
+          <button
+            onClick={() => setRegion('local')}
+            className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+              region === 'local'
+                ? 'bg-surface text-primary shadow-sm border border-border/60'
+                : 'text-muted hover:text-text'
+            }`}
+          >
+            <MapPin className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{t.news.localTab}</span>
+          </button>
+
+          <button
+            onClick={() => setRegion('international')}
+            className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+              region === 'international'
+                ? 'bg-surface text-primary shadow-sm border border-border/60'
+                : 'text-muted hover:text-text'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{t.news.globalTab}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* News Cards */}
+      {items.length === 0 ? (
+        <div className="rounded-3xl bg-surface border border-border p-10 text-center text-sm text-muted">
+          {t.news.empty}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {items.map((article) => (
+            <button
+              key={article.id}
+              onClick={() => setReaderItem({ type: 'news', data: article })}
+              className="text-left rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm hover:border-primary/40 transition-all flex flex-col justify-between gap-3 group"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="px-2.5 py-0.5 rounded-full font-bold bg-primary/10 text-primary border border-primary/20 truncate">
+                    {article.source}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-muted shrink-0">
+                    <Clock className="w-3 h-3" />
+                    {formatTimeAgo(article.timestamp, lang)}
+                  </span>
+                </div>
+
+                <h3 className="text-base font-extrabold text-text leading-snug group-hover:text-primary transition-colors">
+                  {pickText(article.title, lang)}
+                </h3>
+
+                <p className="text-xs sm:text-sm text-muted leading-relaxed line-clamp-3">
+                  {pickText(article.summary, lang)}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-border/60 text-xs font-bold text-primary">
+                <span>{t.news.readFull}</span>
+                <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -24,7 +24,7 @@ import { formatTimeAgo } from '../utils/geo';
 
 const REACTION_EMOJIS = ['👍', '⚠️', '🙏', '🔥'];
 
-export default function EngagementBar({ itemId, shareText, posterPayload }) {
+export default function EngagementBar({ itemId, shareText, posterPayload, onSmartShare }) {
   const { t, lang, setPosterPayload } = useApp();
 
   const [engagement, setEngagement] = useState({
@@ -182,8 +182,8 @@ export default function EngagementBar({ itemId, shareText, posterPayload }) {
           </button>
 
           <button
-            onClick={handleWhatsAppShare}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#25D366]/15 text-[#22c55e] border border-[#25D366]/40 hover:bg-[#25D366]/25 transition-all"
+            onClick={() => (onSmartShare ? onSmartShare() : handleWhatsAppShare())}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#25D366]/15 text-[#16a34a] dark:text-[#22c55e] border border-[#25D366]/35 hover:bg-[#25D366]/25 transition-all"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{t.community.shareWhatsApp}</span>

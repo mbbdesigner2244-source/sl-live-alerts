@@ -144,6 +144,14 @@ export default function EmergencyPage() {
     window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
+  const handleImSafeWa = () => {
+    const districtName = pickText(activeDistrict.name, lang);
+    const text = encodeURIComponent(
+      `✅ මම ආරක්ෂිතයි (I'm Safe!)\n📍 ${districtName} (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})\n🗺️ https://maps.google.com/?q=${coords.lat},${coords.lng}\n📡 SL Live Alerts`
+    );
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+  };
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return EMERGENCY_CONTACTS.filter((c) => {
@@ -171,6 +179,24 @@ export default function EmergencyPage() {
       )}
 
       <section className="space-y-5">
+        {/* Calm "I'm Safe" GPS WhatsApp Check-In Card */}
+        <div className="rounded-3xl bg-emerald-500/10 border border-emerald-500/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <h2 className="text-base font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+              <span>✅</span>
+              <span>{t.emergency.imSafeTitle}</span>
+            </h2>
+            <p className="text-xs text-muted">{t.emergency.imSafeSub}</p>
+          </div>
+          <button
+            onClick={handleImSafeWa}
+            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-emerald-600 text-white text-xs sm:text-sm font-extrabold hover:bg-emerald-500 transition-colors shrink-0 shadow-sm"
+          >
+            <Share2 className="w-4 h-4" />
+            <span>{t.emergency.imSafeBtn}</span>
+          </button>
+        </div>
+
         {/* Offline SOS Toolkit */}
         <div className="card-border rounded-3xl bg-danger/10 border border-danger/40 p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">

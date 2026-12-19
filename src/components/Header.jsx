@@ -1,94 +1,101 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React from 'react';
 import {
-  ShieldAlert,
   Sun,
   Moon,
-  Palette,
+  Monitor,
+  Bell,
+  BellOff,
   Download,
   Check,
   WifiOff,
   RefreshCw,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { LANGUAGES, THEMES } from '../i18n/translations';
+import { LANGUAGES, THEME_MODES, pickText } from '../i18n/translations';
+
+function BrandShieldLogo() {
+  return (
+    <div className="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-teal-600 to-sky-600 text-white shadow-sm shrink-0">
+      <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" aria-hidden="true">
+        <path
+          d="M16 4L25 7.6V14.8C25 20.8 21.1 25.4 16 27.6C10.9 25.4 7 20.8 7 14.8V7.6L16 4Z"
+          fill="white"
+          fillOpacity="0.94"
+        />
+        <path
+          d="M11.8 15.8L14.7 18.7L20.5 12.6"
+          stroke="#0d9488"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-teal-300 ring-2 ring-surface animate-pulse" />
+    </div>
+  );
+}
 
 export default function Header({ onRefresh, isRefreshing }) {
   const {
     lang,
     setLang,
     t,
-    theme,
-    setTheme,
-    isDark,
-    toggleDarkLight,
+    themeMode,
+    cycleThemeMode,
+    notifPerm,
+    notifMuted,
+    toggleNotifications,
     isOnline,
     isInstalled,
     triggerInstall,
   } = useApp();
 
-  const [themeOpen, setThemeOpen] = useState(false);
-  const menuRef = useRef(null);
+  const currentThemeObj = THEME_MODES.find((m) => m.id === themeMode) || THEME_MODES[0];
+  const ThemeIcon = themeMode === 'light' ? Sun : themeMode === 'dark' ? Moon : Monitor;
 
-  useEffect(() => {
-    const close = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) setThemeOpen(false);
-    };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, []);
+  const notifActive = notifPerm === 'granted' && !notifMuted;
 
   return (
-    <header className="sticky top-0 z-40 w-full max-w-full glass-panel border-b border-border/80">
-      <div className="w-full max-w-7xl min-w-0 mx-auto px-3 sm:px-6 py-2.5">
+    <header className="sticky top-0 z-40 w-full max-w-full glass-panel border-b border-border/70">
+      <div className="w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Brand */}
-          <div className="flex items-center gap-2.5 min-w-0 max-w-full">
-            <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-danger to-accent text-white shadow-danger shrink-0">
-              <ShieldAlert className="w-5 h-5" />
-              <span
-                className={`absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-surface ${
-                  isOnline ? 'bg-success' : 'bg-warning'
-                }`}
-              />
-            </div>
+          {/* Calm Teal/Blue Brand */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <BrandShieldLogo />
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-base sm:text-lg font-extrabold tracking-tight leading-none truncate">
+              <div className="flex items-center gap-2">
+                <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-text truncate">
                   {t.brandName}
                 </h1>
                 {isOnline ? (
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold leading-normal bg-danger/15 text-danger border border-danger/30 shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-danger animate-ping-soft shrink-0" />
-                    <span>{t.liveBadge}</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    {t.liveBadge}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-warning/15 text-warning border border-warning/30 shrink-0">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 shrink-0">
                     <WifiOff className="w-3 h-3" />
                     {t.offlineBadge}
                   </span>
                 )}
               </div>
-              <p className="hidden md:block text-[11px] text-muted truncate mt-0.5">
+              <p className="hidden sm:block text-[11px] text-muted truncate">
                 {t.brandTag}
               </p>
             </div>
           </div>
 
-          {/* Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+          {/* Right Controls */}
+          <div className="flex items-center gap-1.5 flex-wrap justify-end">
             {/* 3-Language Switcher */}
-            <div
-              className="flex items-center rounded-xl bg-surface-elevated border border-border p-0.5"
-              role="group"
-              aria-label="Language Switcher"
-            >
+            <div className="flex items-center rounded-xl bg-surface-elevated border border-border p-0.5">
               {LANGUAGES.map((item) => {
                 const active = lang === item.code;
                 return (
                   <button
                     key={item.code}
                     onClick={() => setLang(item.code)}
-                    className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition-all ${
+                    className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${
                       active
                         ? 'bg-primary text-primary-fg shadow-sm'
                         : 'text-muted hover:text-text'
@@ -101,85 +108,62 @@ export default function Header({ onRefresh, isRefreshing }) {
               })}
             </div>
 
+            {/* Smart Notifications Toggle */}
+            <button
+              onClick={toggleNotifications}
+              title={
+                notifPerm === 'denied'
+                  ? t.notifications.blocked
+                  : notifActive
+                  ? t.notifications.enabled
+                  : notifPerm === 'granted'
+                  ? t.notifications.muted
+                  : t.notifications.enable
+              }
+              className={`p-2 rounded-xl border transition-colors ${
+                notifActive
+                  ? 'bg-primary/12 text-primary border-primary/30'
+                  : 'bg-surface-elevated text-muted border-border hover:text-text'
+              }`}
+            >
+              {notifActive ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+            </button>
+
+            {/* 3-Mode Theme Switcher (Auto / Light / Dark) */}
+            <button
+              onClick={cycleThemeMode}
+              title={`${t.theme}: ${pickText(currentThemeObj.label, lang)}`}
+              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-surface-elevated border border-border text-muted hover:text-primary transition-colors text-[11px] font-bold"
+            >
+              <ThemeIcon className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">
+                {themeMode === 'system' ? 'Auto' : themeMode === 'light' ? 'Light' : 'Dark'}
+              </span>
+            </button>
+
             {/* Refresh */}
             {onRefresh && (
               <button
                 onClick={onRefresh}
                 disabled={isRefreshing}
                 title={t.refresh}
-                className="p-2 rounded-xl bg-surface-elevated border border-border text-muted hover:text-primary hover:border-primary/50 transition-colors"
+                className="p-2 rounded-xl bg-surface-elevated border border-border text-muted hover:text-primary transition-colors"
               >
                 <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-primary' : ''}`} />
               </button>
             )}
 
-            {/* Dark/Light Quick Toggle */}
-            <button
-              onClick={toggleDarkLight}
-              title={isDark ? t.lightMode : t.darkMode}
-              className="p-2 rounded-xl bg-surface-elevated border border-border text-muted hover:text-primary hover:border-primary/50 transition-colors"
-            >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-
-            {/* 5-Theme Picker */}
-            <div className="relative" ref={menuRef}>
-              <button
-                onClick={() => setThemeOpen((o) => !o)}
-                title={t.theme}
-                className="p-2 rounded-xl bg-surface-elevated border border-border text-muted hover:text-primary hover:border-primary/50 transition-colors"
-              >
-                <Palette className="w-4 h-4" />
-              </button>
-
-              {themeOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-surface border border-border shadow-2xl p-2 z-50">
-                  <div className="px-2.5 py-1.5 text-[11px] font-bold text-muted uppercase tracking-wider">
-                    {t.theme} (5)
-                  </div>
-                  {THEMES.map((item) => {
-                    const active = theme === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={() => {
-                          setTheme(item.id);
-                          setThemeOpen(false);
-                        }}
-                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition-colors ${
-                          active
-                            ? 'bg-primary/15 text-primary border border-primary/30'
-                            : 'text-text hover:bg-surface-elevated'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <span
-                            className="w-4 h-4 rounded-full border border-white/20 shrink-0"
-                            style={{
-                              background: `linear-gradient(135deg, ${item.bg} 45%, ${item.swatch} 55%)`,
-                            }}
-                          />
-                          <span>{item.name}</span>
-                        </span>
-                        {active && <Check className="w-3.5 h-3.5 shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Prominent Top Install App Button */}
+            {/* Install App Pill */}
             <button
               onClick={triggerInstall}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-sm shrink-0 ${
+              className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all shrink-0 ${
                 isInstalled
-                  ? 'bg-success/15 text-success border border-success/40'
-                  : 'bg-primary text-primary-fg hover:opacity-90 shadow-glow'
+                  ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                  : 'bg-primary text-primary-fg hover:opacity-90'
               }`}
             >
               {isInstalled ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-              <span>{isInstalled ? t.installed : t.installApp}</span>
+              <span className="hidden sm:inline">{isInstalled ? t.installed : t.installApp}</span>
             </button>
           </div>
         </div>

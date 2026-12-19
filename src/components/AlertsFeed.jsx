@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Filter, MapPin } from 'lucide-react';
+import { Search, MapPin } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import AlertCard from './AlertCard';
 
-const CATEGORY_KEYS = ['all', 'flood', 'weather', 'security', 'power', 'water_cut', 'road'];
+const CATEGORY_KEYS = ['all', 'power', 'water_cut', 'road', 'flood', 'weather', 'security'];
 
 export default function AlertsFeed({ alerts }) {
   const { t, lang, districtId, activeDistrict } = useApp();
@@ -32,26 +32,26 @@ export default function AlertsFeed({ alerts }) {
 
   return (
     <section className="space-y-4">
-      {/* Filters */}
-      <div className="card-border rounded-2xl bg-surface border border-border p-3 space-y-3">
+      {/* Spacious Search & Clean Category Pills */}
+      <div className="rounded-3xl bg-surface border border-border p-3.5 sm:p-4 shadow-sm space-y-3">
         <div className="flex flex-col sm:flex-row gap-2.5">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t.feed.searchPlaceholder}
-              className="w-full bg-surface-elevated border border-border rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-text placeholder:text-muted focus:outline-none focus:border-primary"
+              className="w-full bg-surface-elevated border border-border rounded-2xl pl-10 pr-3 py-2.5 text-xs sm:text-sm text-text placeholder:text-muted focus:outline-none focus:border-primary transition-colors"
             />
           </div>
 
           <button
             onClick={() => setOnlyMyDistrict((v) => !v)}
-            className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all shrink-0 ${
+            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold border transition-all shrink-0 ${
               onlyMyDistrict
                 ? 'bg-primary text-primary-fg border-primary'
-                : 'bg-surface-elevated text-text border-border hover:border-primary/50'
+                : 'bg-surface-elevated text-text border-border hover:border-primary/40'
             }`}
           >
             <MapPin className="w-3.5 h-3.5" />
@@ -63,19 +63,18 @@ export default function AlertsFeed({ alerts }) {
           </button>
         </div>
 
-        {/* 6 Category Pills */}
-        <div className="w-full max-w-full min-w-0 flex flex-wrap items-center gap-1.5 pb-0.5">
-          <Filter className="w-3.5 h-3.5 text-muted shrink-0 mr-1" />
+        {/* Clean Category Pills */}
+        <div className="w-full max-w-full min-w-0 flex flex-wrap items-center gap-1.5">
           {CATEGORY_KEYS.map((key) => {
             const active = category === key;
             return (
               <button
                 key={key}
                 onClick={() => setCategory(key)}
-                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap border transition-all shrink-0 ${
+                className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all shrink-0 ${
                   active
-                    ? 'bg-primary text-primary-fg border-primary'
-                    : 'bg-surface-elevated text-muted border-border hover:text-text hover:border-primary/40'
+                    ? 'bg-primary text-primary-fg border-primary shadow-sm'
+                    : 'bg-surface-elevated text-muted border-transparent hover:text-text hover:border-border'
                 }`}
               >
                 {t.categories[key]}
@@ -87,7 +86,7 @@ export default function AlertsFeed({ alerts }) {
 
       {/* Cards Grid */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-surface border border-border p-8 text-center text-sm text-muted">
+        <div className="rounded-3xl bg-surface border border-border p-10 text-center text-sm text-muted">
           {t.feed.noAlerts}
         </div>
       ) : (

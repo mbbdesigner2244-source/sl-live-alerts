@@ -1,34 +1,42 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { translations, THEMES } from '../i18n/translations';
+import { translations } from '../i18n/translations';
 import { SRI_LANKA_DISTRICTS, getDistrictById } from '../data/sriLankaDistricts';
 import { findNearestDistrict } from '../utils/geo';
+import {
+  getNotificationPermission,
+  isNotificationsMuted,
+  setNotificationsMuted,
+  requestNotificationPermission,
+} from '../services/notificationService';
 
 const AppContext = createContext(null);
 
-const THEME_META_COLORS = {
-  midnight: '#060b14',
-  daylight: '#f1f5f9',
-  cyber: '#040d0a',
-  ocean: '#030e1c',
-  contrast: '#000000',
-};
-
 export function AppProvider({ children }) {
   const [lang, setLang] = useState(() => localStorage.getItem('sl_lang') || 'si');
-  const [theme, setTheme] = useState(() => localStorage.getItem('sl_theme') || 'midnight');
+  // Theme Mode: 'system' (default Auto) | 'light' | 'dark'
+  const [themeMode, setThemeMode] = useState(() => localStorage.getItem('sl_theme_mode') || 'system');
+  const [systemPrefersDark, setSystemPrefersDark] = useState(
+    () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+  );
+
   const [activeTab, setActiveTab] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
-    return ['feed', 'water', 'weather', 'map', 'emergency'].includes(tab) ? tab : 'feed';
+    return ['feed', 'news', 'water', 'map', 'emergency'].includes(tab) ? tab : 'feed';
   });
 
-  // Location state (GPS or selected district)
+  // Location state (Smart Auto-GPS + District fallback)
   const [districtId, setDistrictId] = useState(() => localStorage.getItem('sl_district') || 'colombo');
   const [coords, setCoords] = useState(() => {
     const d = getDistrictById(localStorage.getItem('sl_district') || 'colombo');
     return { lat: d.lat, lng: d.lng, isGps: false };
   });
   const [gpsStatus, setGpsStatus] = useState('idle'); // 'idle' | 'loading' | 'active' | 'denied'
+  const [showLocationPrompt, setShowLocationPrompt] = useState(false);
+
+  // Notifications state
+  const [notifPerm, setNotifPerm] = useState(() => getNotificationPermission());
+  const [notifMuted, setNotifMuted] = useState(() => isNotificationsMuted());
 
   // Online / offline
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -42,26 +50,37 @@ export function AppProvider({ children }) {
   );
   const [showInstallModal, setShowInstallModal] = useState(false);
 
-  // Status Poster modal payload ({ type: 'alert'|'water', data: ... })
+  // Modals: Status Poster & Full Article Reader
   const [posterPayload, setPosterPayload] = useState(null);
+  const [readerItem, setReaderItem] = useState(null); // { type: 'alert' | 'news', data }
 
   const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+  // Listen to OS prefers-color-scheme changes
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e) => setSystemPrefersDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const resolvedTheme = themeMode === 'system' ? (systemPrefersDark ? 'dark' : 'light') : themeMode;
+  const isDark = resolvedTheme === 'dark';
+
+  // Apply theme
+  useEffect(() => {
+    localStorage.setItem('sl_theme_mode', themeMode);
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
+    document.documentElement.classList.toggle('dark', isDark);
+    const themeColorMeta = document.getElementById('meta-theme-color');
+    if (themeColorMeta) themeColorMeta.setAttribute('content', isDark ? '#0b1120' : '#f8fafc');
+  }, [themeMode, resolvedTheme, isDark]);
 
   // Apply language
   useEffect(() => {
     localStorage.setItem('sl_lang', lang);
     document.documentElement.lang = lang;
   }, [lang]);
-
-  // Apply theme & dark/light class
-  useEffect(() => {
-    localStorage.setItem('sl_theme', theme);
-    document.documentElement.setAttribute('data-theme', theme);
-    const meta = THEMES.find((t) => t.id === theme) || THEMES[0];
-    document.documentElement.classList.toggle('dark', meta.mode === 'dark');
-    const themeColorMeta = document.getElementById('meta-theme-color');
-    if (themeColorMeta) themeColorMeta.setAttribute('content', THEME_META_COLORS[theme] || '#060b14');
-  }, [theme]);
 
   // Online/offline listeners
   useEffect(() => {
@@ -75,7 +94,7 @@ export function AppProvider({ children }) {
     };
   }, []);
 
-  // PWA beforeinstallprompt listener
+  // PWA beforeinstallprompt
   useEffect(() => {
     const handler = (e) => {
       e.preventDefault();
@@ -94,8 +113,8 @@ export function AppProvider({ children }) {
     };
   }, []);
 
-  const toggleDarkLight = useCallback(() => {
-    setTheme((prev) => (prev === 'daylight' ? 'midnight' : 'daylight'));
+  const cycleThemeMode = useCallback(() => {
+    setThemeMode((prev) => (prev === 'system' ? 'light' : prev === 'light' ? 'dark' : 'system'));
   }, []);
 
   const selectDistrict = useCallback((id) => {
@@ -109,6 +128,7 @@ export function AppProvider({ children }) {
   const detectGps = useCallback(() => {
     if (!navigator.geolocation) {
       setGpsStatus('denied');
+      setShowLocationPrompt(true);
       return;
     }
     setGpsStatus('loading');
@@ -121,22 +141,68 @@ export function AppProvider({ children }) {
         setDistrictId(nearest.id);
         localStorage.setItem('sl_district', nearest.id);
         setGpsStatus('active');
+        setShowLocationPrompt(false);
       },
       () => {
         setGpsStatus('denied');
+        if (localStorage.getItem('sl_loc_dismissed') !== 'true') {
+          setShowLocationPrompt(true);
+        }
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 120000 }
+      { enableHighAccuracy: true, timeout: 9000, maximumAge: 180000 }
     );
   }, []);
+
+  // Smart Auto-GPS detection on first mount
+  useEffect(() => {
+    if (!navigator.geolocation) {
+      setShowLocationPrompt(true);
+      return;
+    }
+    if (navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: 'geolocation' })
+        .then((res) => {
+          if (res.state === 'granted') {
+            detectGps();
+          } else if (res.state === 'prompt') {
+            detectGps();
+          } else if (localStorage.getItem('sl_loc_dismissed') !== 'true') {
+            setGpsStatus('denied');
+            setShowLocationPrompt(true);
+          }
+        })
+        .catch(() => detectGps());
+    } else {
+      detectGps();
+    }
+  }, [detectGps]);
+
+  const dismissLocationPrompt = useCallback(() => {
+    setShowLocationPrompt(false);
+    localStorage.setItem('sl_loc_dismissed', 'true');
+  }, []);
+
+  const toggleNotifications = useCallback(async () => {
+    if (notifPerm === 'default') {
+      const perm = await requestNotificationPermission();
+      setNotifPerm(perm);
+      setNotifMuted(perm !== 'granted');
+      return;
+    }
+    if (notifPerm === 'granted') {
+      const next = !notifMuted;
+      setNotificationsMuted(next);
+      setNotifMuted(next);
+    }
+  }, [notifPerm, notifMuted]);
 
   const triggerInstall = useCallback(async () => {
     if (deferredPrompt) {
       deferredPrompt.prompt();
       try {
         const { outcome } = await deferredPrompt.userChoice;
-        if (outcome === 'accepted') {
-          setIsInstalled(true);
-        }
+        if (outcome === 'accepted') setIsInstalled(true);
       } catch {}
       setDeferredPrompt(null);
       return;
@@ -146,7 +212,6 @@ export function AppProvider({ children }) {
 
   const t = translations[lang] || translations.si;
   const activeDistrict = getDistrictById(districtId);
-  const isDark = theme !== 'daylight';
 
   return (
     <AppContext.Provider
@@ -154,10 +219,11 @@ export function AppProvider({ children }) {
         lang,
         setLang,
         t,
-        theme,
-        setTheme,
+        themeMode,
+        setThemeMode,
+        resolvedTheme,
         isDark,
-        toggleDarkLight,
+        cycleThemeMode,
         activeTab,
         setActiveTab,
         districtId,
@@ -166,6 +232,11 @@ export function AppProvider({ children }) {
         coords,
         gpsStatus,
         detectGps,
+        showLocationPrompt,
+        dismissLocationPrompt,
+        notifPerm,
+        notifMuted,
+        toggleNotifications,
         isOnline,
         isInstalled,
         isIos,
@@ -175,6 +246,8 @@ export function AppProvider({ children }) {
         triggerInstall,
         posterPayload,
         setPosterPayload,
+        readerItem,
+        setReaderItem,
       }}
     >
       {children}

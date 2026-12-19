@@ -1,8 +1,10 @@
 import { FALLBACK_ALERTS } from '../data/fallbackAlerts';
+import { FALLBACK_NEWS } from '../data/fallbackNews';
 import { SRI_LANKA_WATER_BODIES } from '../data/sriLankaWaterBodies';
 
 const LS_ALERTS_CACHE = 'sl_alerts_feed_cache_v1';
 const LS_WATER_CACHE = 'sl_alerts_water_cache_v1';
+const LS_NEWS_CACHE = 'sl_alerts_news_cache_v1';
 
 // Deterministic realistic fallback water readings if JSON not fetched
 export function buildFallbackWaterLevels() {
@@ -76,5 +78,26 @@ export async function loadWaterLevels() {
       if (cached) return JSON.parse(cached);
     } catch {}
     return buildFallbackWaterLevels();
+  }
+}
+
+export async function loadNewsFeed() {
+  try {
+    const res = await fetch(`/data/news.json?t=${Math.floor(Date.now() / 60000)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if ((data?.local?.length || 0) + (data?.international?.length || 0) > 0) {
+      try {
+        localStorage.setItem(LS_NEWS_CACHE, JSON.stringify(data));
+      } catch {}
+      return data;
+    }
+    throw new Error('Empty news JSON');
+  } catch {
+    try {
+      const cached = localStorage.getItem(LS_NEWS_CACHE);
+      if (cached) return JSON.parse(cached);
+    } catch {}
+    return FALLBACK_NEWS;
   }
 }

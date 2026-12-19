@@ -6,7 +6,7 @@ export default function Footer({ lastUpdated }) {
   const { t, isInstalled, triggerInstall } = useApp();
 
   return (
-    <footer className="w-full max-w-7xl min-w-0 mx-auto px-3 sm:px-6 pt-8 pb-24 space-y-4">
+    <footer className="w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 pt-8 pb-24 md:pb-8 space-y-4">
       {/* Prominent Bottom Install App Banner */}
       <div className="card-border rounded-3xl bg-gradient-to-r from-primary/15 via-surface to-accent/15 border border-primary/35 p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1">

@@ -35,7 +35,7 @@ OUT_DIR = ROOT / "public" / "data"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 USER_AGENT = "SLLiveAlertsBot/1.0 (+https://github.com/sl-live-alerts)"
-TIMEOUT = 15
+TIMEOUT = 6
 
 DISTRICTS = [
     ("colombo", 6.9271, 79.8612, "කොළඹ", "Colombo", "கொழும்பு"),
@@ -121,6 +121,11 @@ RSS_FEEDS = [
     ("Ada Derana", "https://www.adaderana.lk/rss.php"),
     ("Daily Mirror", "https://www.dailymirror.lk/RSS_Feeds/breaking-news/108"),
     ("Newsfirst", "https://www.newsfirst.lk/feed/"),
+]
+
+GLOBAL_RSS_FEEDS = [
+    ("BBC World", "http://feeds.bbci.co.uk/news/world/rss.xml"),
+    ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
 ]
 
 KEYWORDS = [
@@ -649,6 +654,87 @@ def weather_alerts_from_live(district_weather: dict[str, dict[str, Any]]) -> lis
     return generated[:3]
 
 
+def fetch_news_rss(feeds: list[tuple[str, str]], region: str, limit: int = 8) -> list[dict[str, Any]]:
+    articles: list[dict[str, Any]] = []
+    now = utc_now_iso()
+    for source, url in feeds:
+        try:
+            xml_text = http_get_text(url)
+            root = ET.fromstring(xml_text)
+            for idx, node in enumerate(root.findall(".//item")[:limit]):
+                title = strip_html(node.findtext("title") or "")
+                desc = strip_html(node.findtext("description") or "")
+                link = (node.findtext("link") or "").strip()
+                pub = (node.findtext("pubDate") or "").strip()
+                if not title:
+                    continue
+                summary = desc[:220] if desc else title
+                body_text = desc if len(desc) > 120 else f"{title}\n\n{desc}\n\nRead full report at {source}."
+                articles.append({
+                    "id": f"rss-{region}-{len(articles)+1}",
+                    "region": region,
+                    "category": "Sri Lanka" if region == "local" else "World",
+                    "source": source,
+                    "timestamp": now,
+                    "pubDate": pub,
+                    "link": link,
+                    "title": {"si": title, "en": title, "ta": title},
+                    "summary": {"si": summary, "en": summary, "ta": summary},
+                    "body": {"si": body_text, "en": body_text, "ta": body_text},
+                })
+        except Exception as exc:
+            print(f"[WARN] News RSS {source} skipped: {exc}")
+    print(f"[OK] Fetched {len(articles)} {region} news articles.")
+    return articles[:limit]
+
+
+def translate_news_with_gemini(articles: list[dict[str, Any]], api_key: str) -> list[dict[str, Any]]:
+    if not articles or not api_key:
+        return articles
+    compact = [
+        {"id": a["id"], "title": a["title"]["en"], "summary": a["summary"]["en"]}
+        for a in articles[:6]
+    ]
+    prompt = (
+        "Translate these news headlines and summaries into natural Sinhala (si), English (en), and Tamil (ta). "
+        "Return a JSON array of objects with keys: id, title ({si, en, ta}), summary ({si, en, ta}).\n\n"
+        f"ARTICLES:\n{json.dumps(compact, ensure_ascii=False)}"
+    )
+    endpoint = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"gemini-2.0-flash:generateContent?key={urllib.parse.quote(api_key)}"
+    )
+    body = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
+    }).encode("utf-8")
+    try:
+        req = urllib.request.Request(
+            endpoint,
+            data=body,
+            headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        parsed = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
+        by_id = {x["id"]: x for x in parsed if isinstance(x, dict) and "id" in x}
+        for a in articles:
+            tr = by_id.get(a["id"])
+            if tr:
+                a["title"] = tr.get("title", a["title"])
+                a["summary"] = tr.get("summary", a["summary"])
+                a["body"] = {
+                    "si": f"{a['summary'].get('si', '')}\n\n{a['body'].get('en', '')}".strip(),
+                    "en": a["body"].get("en", ""),
+                    "ta": f"{a['summary'].get('ta', '')}\n\n{a['body'].get('en', '')}".strip(),
+                }
+        print(f"[OK] Gemini translated {len(by_id)} news items.")
+    except Exception as exc:
+        print(f"[WARN] Gemini news translation skipped: {exc}")
+    return articles
+
+
 def main() -> None:
     print("=== SL Live Alerts Auto-Update Pipeline ===")
     district_weather = fetch_district_weather()
@@ -673,15 +759,32 @@ def main() -> None:
         "alerts": final_alerts[:18],
     }
 
+    # Fetch Local & International News
+    local_news = fetch_news_rss(RSS_FEEDS, "local", limit=8)
+    global_news = fetch_news_rss(GLOBAL_RSS_FEEDS, "international", limit=8)
+    if gemini_key:
+        local_news = translate_news_with_gemini(local_news, gemini_key)
+        global_news = translate_news_with_gemini(global_news, gemini_key)
+
+    news_payload = {
+        "updatedAt": utc_now_iso(),
+        "local": local_news,
+        "international": global_news,
+    }
+
     (OUT_DIR / "alerts.json").write_text(
         json.dumps(alerts_payload, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     (OUT_DIR / "water_levels.json").write_text(
         json.dumps(water_payload, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    (OUT_DIR / "news.json").write_text(
+        json.dumps(news_payload, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
     print(f"[DONE] Wrote {len(alerts_payload['alerts'])} alerts -> public/data/alerts.json")
     print(f"[DONE] Wrote {len(water_payload['waterBodies'])} water bodies -> public/data/water_levels.json")
+    print(f"[DONE] Wrote {len(local_news)} local + {len(global_news)} international news -> public/data/news.json")
 
 
 if __name__ == "__main__":
