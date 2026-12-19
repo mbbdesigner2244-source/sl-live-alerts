@@ -1,32 +1,38 @@
-import React, { useEffect, useState } from 'react';
-import { Trophy, Clock, ChevronRight, Radio } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Trophy, Clock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { formatTimeAgo } from '../utils/geo';
 
 const SPORTS_TABS = [
-  { id: 'cricket', label: 'Cricket', emoji: '🏏', espn: 'https://site.api.espn.com/apis/site/v2/sports/cricket/8039/scoreboard' },
-  { id: 'football', label: 'Football', emoji: '⚽', espn: 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard' },
-  { id: 'rugby', label: 'Rugby', emoji: '🏉', espn: 'https://site.api.espn.com/apis/site/v2/sports/rugby/267979/scoreboard' },
-  { id: 'tennis', label: 'Tennis', emoji: '🎾', espn: 'https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard' },
-  { id: 'f1', label: 'Formula 1', emoji: '🏎️', espn: 'https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard' },
-  { id: 'basketball', label: 'Basketball', emoji: '🏀', espn: 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard' },
+  { id: 'cricket', label: 'Cricket', emoji: '🏏', bg: 'from-teal-600 to-sky-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/cricket/8039/scoreboard' },
+  { id: 'football', label: 'Football', emoji: '⚽', bg: 'from-emerald-600 to-teal-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard' },
+  { id: 'rugby', label: 'Rugby', emoji: '🏉', bg: 'from-indigo-600 to-blue-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/rugby/267979/scoreboard' },
+  { id: 'tennis', label: 'Tennis', emoji: '🎾', bg: 'from-lime-600 to-emerald-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard' },
+  { id: 'f1', label: 'Formula 1', emoji: '🏎️', bg: 'from-rose-600 to-orange-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard' },
+  { id: 'basketball', label: 'Basketball', emoji: '🏀', bg: 'from-orange-600 to-amber-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard' },
+];
+
+const STATUS_FILTERS = [
+  { id: 'all', label: 'All Matches' },
+  { id: 'in', label: 'Live' },
+  { id: 'pre', label: 'Upcoming' },
+  { id: 'post', label: 'Results' },
 ];
 
 export default function MultiSportsHub({ sports }) {
   const { lang, setReaderItem } = useApp();
   const [selectedSport, setSelectedSport] = useState('cricket');
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'in' | 'pre' | 'post'
   const [scores, setScores] = useState(() => sports?.scoreboards || {});
-  const [loading, setLoading] = useState(false);
 
-  // Sync from server scoreboards if updated
   useEffect(() => {
     if (sports?.scoreboards) {
       setScores((prev) => ({ ...prev, ...sports.scoreboards }));
     }
   }, [sports?.scoreboards]);
 
-  // Direct ESPN public API fallback when running locally without Netlify Functions
+  // Direct ESPN public API fallback when running locally
   useEffect(() => {
     const existing = scores[selectedSport];
     if (Array.isArray(existing) && existing.length > 0) return;
@@ -35,31 +41,31 @@ export default function MultiSportsHub({ sports }) {
     if (!meta) return;
 
     let cancelled = false;
-    setLoading(true);
     fetch(meta.espn)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (cancelled || !data?.events) return;
-        const parsed = data.events.slice(0, 6).map((ev) => {
+        const parsed = data.events.slice(0, 8).map((ev) => {
           const comp = ev.competitions?.[0] || {};
           const competitors = comp.competitors || [];
           return {
             id: ev.id,
             name: ev.name || ev.shortName || '',
+            venue: comp.venue?.fullName || '',
+            format: comp.notes?.[0]?.headline || ev.season?.slug || meta.label,
             status: comp.status?.type?.shortDetail || ev.status?.type?.shortDetail || '',
             state: comp.status?.type?.state || 'pre',
             teamA: competitors[0]?.team?.shortDisplayName || competitors[0]?.team?.displayName || competitors[0]?.athlete?.displayName || '',
+            logoA: competitors[0]?.team?.logo || '',
             scoreA: competitors[0]?.score ?? '',
             teamB: competitors[1]?.team?.shortDisplayName || competitors[1]?.team?.displayName || competitors[1]?.athlete?.displayName || '',
+            logoB: competitors[1]?.team?.logo || '',
             scoreB: competitors[1]?.score ?? '',
           };
         });
         setScores((prev) => ({ ...prev, [selectedSport]: parsed }));
       })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+      .catch(() => {});
 
     return () => {
       cancelled = true;
@@ -67,7 +73,29 @@ export default function MultiSportsHub({ sports }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSport]);
 
-  const matches = scores[selectedSport] || [];
+  const activeMeta = SPORTS_TABS.find((s) => s.id === selectedSport) || SPORTS_TABS[0];
+
+  const allMatches = useMemo(() => {
+    const raw = [...(scores[selectedSport] || [])];
+    // Include featured Sri Lanka live match from sports.json on Cricket tab
+    if (selectedSport === 'cricket' && sports?.liveMatch?.active) {
+      raw.unshift({
+        id: 'sl-featured-live',
+        state: 'in',
+        format: pickText(sports.liveMatch.series, lang),
+        venue: 'Sri Lanka',
+        teamA: sports.liveMatch.teamA,
+        scoreA: sports.liveMatch.scoreA,
+        teamB: sports.liveMatch.teamB,
+        scoreB: sports.liveMatch.scoreB,
+        status: pickText(sports.liveMatch.status, lang),
+      });
+    }
+    return raw;
+  }, [scores, selectedSport, sports?.liveMatch, lang]);
+
+  const filteredMatches = allMatches.filter((m) => statusFilter === 'all' || m.state === statusFilter);
+
   const articles = (sports?.articles || []).filter((a) => {
     const cat = String(a.category || '').toLowerCase();
     return cat === selectedSport || cat.includes(selectedSport) || selectedSport === 'cricket';
@@ -75,15 +103,15 @@ export default function MultiSportsHub({ sports }) {
 
   return (
     <div className="space-y-4">
-      {/* 6 Clickable Sport Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+      {/* Sport Tabs */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         {SPORTS_TABS.map((s) => {
           const active = selectedSport === s.id;
           return (
             <button
               key={s.id}
               onClick={() => setSelectedSport(s.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold whitespace-nowrap border transition-all shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all shrink-0 ${
                 active
                   ? 'bg-primary text-primary-fg border-primary shadow-sm'
                   : 'bg-surface border-border text-muted hover:text-text'
@@ -96,95 +124,143 @@ export default function MultiSportsHub({ sports }) {
         })}
       </div>
 
-      {/* Live Scores & Matches */}
-      <div className="rounded-3xl bg-surface border border-border p-4 space-y-3 shadow-sm">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-extrabold text-text flex items-center gap-1.5">
-            <Radio className="w-4 h-4 text-emerald-500 animate-pulse" />
-            <span>Live Scores & Fixtures (ESPN)</span>
-          </h3>
-          {loading && <span className="text-[11px] text-muted">Loading...</span>}
-        </div>
-
-        {matches.length === 0 ? (
-          <div className="rounded-2xl bg-surface-elevated border border-border p-4 text-center text-xs text-muted">
-            {sports?.liveMatch?.active && selectedSport === 'cricket' ? (
-              <div className="space-y-1">
-                <div className="font-extrabold text-text">
-                  {sports.liveMatch.teamA} {sports.liveMatch.scoreA} vs {sports.liveMatch.teamB} {sports.liveMatch.scoreB}
-                </div>
-                <div className="text-primary font-bold">{pickText(sports.liveMatch.status, lang)}</div>
-              </div>
-            ) : (
-              'No live matches scheduled right now — check sports news below.'
-            )}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {matches.map((m) => (
-              <div key={m.id} className="rounded-2xl bg-surface-elevated border border-border/80 p-3 space-y-1.5">
-                <div className="flex items-center justify-between text-[10px] font-bold">
-                  <span
-                    className={`px-2 py-0.5 rounded-full ${
-                      m.state === 'in'
-                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                        : 'bg-surface text-muted'
-                    }`}
-                  >
-                    {m.state === 'in' ? '● LIVE' : m.status || 'Scheduled'}
-                  </span>
-                  {m.state === 'in' && <span className="text-muted">{m.status}</span>}
-                </div>
-                {m.teamA && m.teamB ? (
-                  <div className="space-y-1 text-xs font-extrabold text-text">
-                    <div className="flex items-center justify-between">
-                      <span className="truncate">{m.teamA}</span>
-                      <span className="font-mono text-primary">{m.scoreA}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="truncate">{m.teamB}</span>
-                      <span className="font-mono text-accent">{m.scoreB}</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="text-xs font-extrabold text-text">{m.name}</div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+      {/* ESPNcricinfo Status Filter Pills */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        {STATUS_FILTERS.map((f) => {
+          const active = statusFilter === f.id;
+          return (
+            <button
+              key={f.id}
+              onClick={() => setStatusFilter(f.id)}
+              className={`px-3 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 transition-all ${
+                active
+                  ? 'bg-text text-bg border-text'
+                  : 'bg-surface-elevated text-muted border-border hover:text-text'
+              }`}
+            >
+              {f.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Sports Articles */}
-      {articles.length > 0 && (
+      {/* Horizontal Swipeable Match Scorecards Carousel */}
+      {filteredMatches.length > 0 ? (
+        <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+          {filteredMatches.map((m) => (
+            <div
+              key={m.id}
+              className="min-w-[270px] max-w-[290px] shrink-0 rounded-2xl bg-surface border border-border p-3.5 shadow-sm flex flex-col justify-between gap-2.5"
+            >
+              {/* Top Row: LIVE/RESULT/UPCOMING + Format/Venue */}
+              <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold">
+                <span
+                  className={`px-1.5 py-0.5 rounded uppercase tracking-wide shrink-0 ${
+                    m.state === 'in'
+                      ? 'bg-danger text-white'
+                      : m.state === 'post'
+                      ? 'bg-surface-elevated text-text border border-border'
+                      : 'bg-primary/12 text-primary'
+                  }`}
+                >
+                  {m.state === 'in' ? '● LIVE' : m.state === 'post' ? 'RESULT' : 'UPCOMING'}
+                </span>
+                <span className="text-muted truncate font-semibold">
+                  {m.format || activeMeta.label}{m.venue ? ` • ${m.venue}` : ''}
+                </span>
+              </div>
+
+              {/* Middle Row: Teams + Bold Scores */}
+              {m.teamA && m.teamB ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {m.logoA ? (
+                        <img src={m.logoA} alt="" className="w-5 h-5 object-contain shrink-0" />
+                      ) : (
+                        <span className="text-sm shrink-0">{activeMeta.emoji}</span>
+                      )}
+                      <span className="text-xs font-extrabold text-text truncate">{m.teamA}</span>
+                    </div>
+                    <span className="font-mono text-sm font-black text-text shrink-0">{m.scoreA || '—'}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {m.logoB ? (
+                        <img src={m.logoB} alt="" className="w-5 h-5 object-contain shrink-0" />
+                      ) : (
+                        <span className="text-sm shrink-0">{activeMeta.emoji}</span>
+                      )}
+                      <span className="text-xs font-extrabold text-text truncate">{m.teamB}</span>
+                    </div>
+                    <span className="font-mono text-sm font-black text-text shrink-0">{m.scoreB || '—'}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-xs font-extrabold text-text py-1">{m.name}</div>
+              )}
+
+              {/* Bottom Status */}
+              <div className="pt-2 border-t border-border/60 text-[11px] font-bold text-sky-600 dark:text-sky-400 truncate">
+                {m.status || 'View match updates'}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl bg-surface border border-border p-5 text-center text-xs text-muted">
+          No matches in this filter right now — browse Top Stories below.
+        </div>
+      )}
+
+      {/* Top Stories (Square Rounded Thumbnail on Left + Bold Headline on Right) */}
+      <div className="space-y-2.5">
+        <h3 className="text-xs font-extrabold text-muted uppercase tracking-wider flex items-center gap-1.5 px-1">
+          <Trophy className="w-3.5 h-3.5 text-primary" />
+          <span>{lang === 'si' ? 'ප්‍රධාන ක්‍රීඩා පුවත් (Top Stories)' : 'Top Stories'}</span>
+        </h3>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {articles.map((article) => (
             <button
               key={article.id}
               onClick={() => setReaderItem({ type: 'news', data: article })}
-              className="text-left rounded-3xl bg-surface border border-border p-4 shadow-sm hover:border-primary/40 transition-all space-y-2 group"
+              className="text-left rounded-2xl bg-surface border border-border p-3 shadow-sm hover:border-primary/40 transition-all flex items-center gap-3 group"
             >
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">
-                  <Trophy className="w-3 h-3" />
-                  {article.source}
-                </span>
-                <span className="inline-flex items-center gap-1 text-muted">
-                  <Clock className="w-3 h-3" />
-                  {formatTimeAgo(article.timestamp, lang)}
-                </span>
-              </div>
-              <h4 className="text-sm font-extrabold text-text leading-snug group-hover:text-primary">
-                {pickText(article.title, lang)}
-              </h4>
-              <p className="text-xs text-muted line-clamp-2">{pickText(article.summary, lang)}</p>
-              <div className="flex items-center justify-end text-xs font-bold text-primary">
-                <ChevronRight className="w-4 h-4" />
+              {/* Left Square Rounded Thumbnail */}
+              {article.image ? (
+                <img
+                  src={article.image}
+                  alt=""
+                  className="w-20 h-20 rounded-xl object-cover shrink-0 bg-surface-elevated"
+                  loading="lazy"
+                />
+              ) : (
+                <div
+                  className={`w-20 h-20 rounded-xl bg-gradient-to-br ${activeMeta.bg} text-white flex items-center justify-center text-3xl shrink-0`}
+                >
+                  {activeMeta.emoji}
+                </div>
+              )}
+
+              {/* Right Headline + Meta */}
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <h4 className="text-xs sm:text-sm font-extrabold text-text leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                  {pickText(article.title, lang)}
+                </h4>
+                <div className="flex items-center gap-2 text-[10px] font-semibold text-muted">
+                  <span className="truncate text-primary">{article.source}</span>
+                  <span>•</span>
+                  <span className="inline-flex items-center gap-0.5 shrink-0">
+                    <Clock className="w-3 h-3" />
+                    {formatTimeAgo(article.timestamp, lang)}
+                  </span>
+                </div>
               </div>
             </button>
           ))}
         </div>
-      )}
+      </div>
     </div>
   );
 }

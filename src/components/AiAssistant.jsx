@@ -81,21 +81,21 @@ export default function AiAssistant({ contextSummary = '' }) {
 
   return (
     <>
-      {/* Floating AI Button on Bottom-Left (never covered by Netlify badge on bottom-right) */}
+      {/* Compact Circular Floating AI Button at Bottom-Right */}
       {!aiState.open && (
         <button
           onClick={() => openAiWithPrompt('')}
           aria-label="Open AI Assistant"
-          className="fixed bottom-20 left-4 z-40 flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-teal-600 to-sky-600 text-white text-xs font-extrabold shadow-lg hover:scale-105 active:scale-95 transition-transform"
+          title="SL Live AI Assistant"
+          className="fixed bottom-5 right-4 z-40 w-12 h-12 rounded-full bg-gradient-to-br from-teal-600 to-sky-600 text-white shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform ring-2 ring-white/20"
         >
-          <Sparkles className="w-4 h-4" />
-          <span>AI</span>
+          <Sparkles className="w-5 h-5" />
         </button>
       )}
 
       {/* Slide-up Chat Drawer */}
       {aiState.open && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center sm:justify-start sm:p-5">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center sm:justify-end sm:p-5">
           <div className="bg-surface border border-border rounded-t-3xl sm:rounded-3xl w-full sm:w-[400px] h-[82vh] sm:h-[580px] flex flex-col shadow-2xl overflow-hidden">
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-teal-600 to-sky-600 text-white">
@@ -103,7 +103,7 @@ export default function AiAssistant({ contextSummary = '' }) {
                 <Sparkles className="w-4 h-4" />
                 <div>
                   <div className="text-sm font-extrabold leading-none">SL Live AI Assistant</div>
-                  <div className="text-[10px] opacity-85 mt-0.5">Gemini 3.5 Flash Lite • Google Search</div>
+                  <div className="text-[10px] opacity-85 mt-0.5">Gemini • DeepSeek • Smart Fallback</div>
                 </div>
               </div>
               <button onClick={closeAi} className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25">

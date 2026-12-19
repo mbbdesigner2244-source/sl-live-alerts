@@ -122,10 +122,10 @@ export async function loadLotteryFeed() {
   return { lastUpdated: '', draws: [] };
 }
 
-// Real-time Cloudflare Pages Function feed (30-50+ News + ESPN Multi-Sports Scoreboards)
-export async function loadLiveFeed() {
+// Real-time Cloudflare Pages Function feed (localized News + ESPN Multi-Sports Scoreboards)
+export async function loadLiveFeed(lang = 'si') {
   try {
-    const res = await fetch(`/api/live-feed?t=${Math.floor(Date.now() / 120000)}`);
+    const res = await fetch(`/api/live-feed?lang=${encodeURIComponent(lang)}&t=${Math.floor(Date.now() / 120000)}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const ct = res.headers.get('content-type') || '';
     if (!ct.includes('application/json')) throw new Error('Not JSON');

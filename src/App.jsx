@@ -60,7 +60,7 @@ function DashboardShell() {
         loadNewsFeed(),
         loadSportsFeed(),
         loadLotteryFeed(),
-        loadLiveFeed(),
+        loadLiveFeed(lang),
       ]);
       const loadedAlerts = alertRes.alerts || [];
       setAlerts(loadedAlerts);
