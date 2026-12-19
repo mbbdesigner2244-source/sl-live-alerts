@@ -1,0 +1,2 @@
+# SL Live Alerts Python auto-update pipeline uses Python 3.10+ standard library only.
+# No mandatory external packages required.

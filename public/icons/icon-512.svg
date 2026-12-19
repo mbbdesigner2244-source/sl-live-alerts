@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#0ea5e9"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="190" fill="none" stroke="url(#ring)" stroke-width="14" opacity="0.3"/>
+  <circle cx="256" cy="256" r="142" fill="none" stroke="url(#ring)" stroke-width="16" opacity="0.65"/>
+  <circle cx="256" cy="256" r="88" fill="#ef4444"/>
+  <path d="M256 196 L256 268" stroke="#ffffff" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="256" cy="306" r="14" fill="#ffffff"/>
+  <text x="256" y="458" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="44" fill="#f8fafc" text-anchor="middle" letter-spacing="4">SL ALERTS</text>
+  <circle cx="388" cy="124" r="24" fill="#22c55e" stroke="#060b14" stroke-width="8"/>
+</svg>

@@ -1,0 +1,438 @@
+{
+  "updatedAt": "2026-12-19T12:49:06Z",
+  "source": "Open-Meteo Weather + GloFAS Flood API",
+  "waterBodies": {
+    "nachchaduwa": {
+      "id": "nachchaduwa",
+      "levelPct": 44,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 10.8,
+      "trend": "falling",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "kala_wewa": {
+      "id": "kala_wewa",
+      "levelPct": 89,
+      "spillStatus": "partial",
+      "gatesOpenCount": 1,
+      "dischargeM3s": 0.0,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "padaviya": {
+      "id": "padaviya",
+      "levelPct": 78,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 12.6,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "rajanganaya": {
+      "id": "rajanganaya",
+      "levelPct": 92,
+      "spillStatus": "open",
+      "gatesOpenCount": 5,
+      "dischargeM3s": 0.5,
+      "trend": "falling",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "nuwara_wewa": {
+      "id": "nuwara_wewa",
+      "levelPct": 64,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 7.2,
+      "trend": "falling",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "tissa_wewa_ap": {
+      "id": "tissa_wewa_ap",
+      "levelPct": 81,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 3.6,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "mahakanadarawa": {
+      "id": "mahakanadarawa",
+      "levelPct": 50,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 8.1,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "hurulu_wewa": {
+      "id": "hurulu_wewa",
+      "levelPct": 67,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 9.9,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "parakrama_samudra": {
+      "id": "parakrama_samudra",
+      "levelPct": 84,
+      "spillStatus": "partial",
+      "gatesOpenCount": 1,
+      "dischargeM3s": 42.0,
+      "trend": "falling",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "minneriya": {
+      "id": "minneriya",
+      "levelPct": 53,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 18.0,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "kaudulla": {
+      "id": "kaudulla",
+      "levelPct": 70,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 16.2,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "giritale": {
+      "id": "giritale",
+      "levelPct": 87,
+      "spillStatus": "partial",
+      "gatesOpenCount": 1,
+      "dischargeM3s": 13.5,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "moragahakanda": {
+      "id": "moragahakanda",
+      "levelPct": 56,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 37.8,
+      "trend": "falling",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "kalu_ganga_res": {
+      "id": "kalu_ganga_res",
+      "levelPct": 73,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 21.6,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "bowatenna": {
+      "id": "bowatenna",
+      "levelPct": 90,
+      "spillStatus": "open",
+      "gatesOpenCount": 4,
+      "dischargeM3s": 58.5,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "victoria": {
+      "id": "victoria",
+      "levelPct": 59,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 58.5,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "randenigala": {
+      "id": "randenigala",
+      "levelPct": 76,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 63.0,
+      "trend": "falling",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "rantambe": {
+      "id": "rantambe",
+      "levelPct": 45,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 61.2,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "kotmale": {
+      "id": "kotmale",
+      "levelPct": 63,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 40.5,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "castlereagh": {
+      "id": "castlereagh",
+      "levelPct": 80,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 14.4,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "maussakele": {
+      "id": "maussakele",
+      "levelPct": 49,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 17.1,
+      "trend": "falling",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "polgolla": {
+      "id": "polgolla",
+      "levelPct": 65,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 46.8,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "samanalawewa": {
+      "id": "samanalawewa",
+      "levelPct": 83,
+      "spillStatus": "partial",
+      "gatesOpenCount": 1,
+      "dischargeM3s": 42.0,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "kukule_ganga": {
+      "id": "kukule_ganga",
+      "levelPct": 51,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 32.4,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "senanayake": {
+      "id": "senanayake",
+      "levelPct": 68,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 31.5,
+      "trend": "falling",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "maduru_oya": {
+      "id": "maduru_oya",
+      "levelPct": 85,
+      "spillStatus": "partial",
+      "gatesOpenCount": 1,
+      "dischargeM3s": 42.0,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "ulhitiya": {
+      "id": "ulhitiya",
+      "levelPct": 54,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 14.4,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "kantale": {
+      "id": "kantale",
+      "levelPct": 71,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 16.2,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "udawalawe": {
+      "id": "udawalawe",
+      "levelPct": 89,
+      "spillStatus": "partial",
+      "gatesOpenCount": 1,
+      "dischargeM3s": 57.0,
+      "trend": "falling",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "lunugamvehera": {
+      "id": "lunugamvehera",
+      "levelPct": 58,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 18.9,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "chandrika_wewa": {
+      "id": "chandrika_wewa",
+      "levelPct": 75,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 9.0,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "tissa_wewa_ham": {
+      "id": "tissa_wewa_ham",
+      "levelPct": 92,
+      "spillStatus": "open",
+      "gatesOpenCount": 5,
+      "dischargeM3s": 11.2,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "deduru_oya_res": {
+      "id": "deduru_oya_res",
+      "levelPct": 60,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 23.4,
+      "trend": "falling",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "inginimitiya": {
+      "id": "inginimitiya",
+      "levelPct": 77,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 12.6,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "iranamadu": {
+      "id": "iranamadu",
+      "levelPct": 46,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 14.4,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "giants_tank": {
+      "id": "giants_tank",
+      "levelPct": 63,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 7.2,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "kelani_ganga": {
+      "id": "kelani_ganga",
+      "levelPct": 84,
+      "spillStatus": "partial",
+      "gatesOpenCount": 1,
+      "dischargeM3s": 0.8,
+      "trend": "rising",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "kalu_ganga": {
+      "id": "kalu_ganga",
+      "levelPct": 83,
+      "spillStatus": "partial",
+      "gatesOpenCount": 1,
+      "dischargeM3s": 17.1,
+      "trend": "rising",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "mahaweli_ganga": {
+      "id": "mahaweli_ganga",
+      "levelPct": 66,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 99.2,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "gin_ganga": {
+      "id": "gin_ganga",
+      "levelPct": 84,
+      "spillStatus": "partial",
+      "gatesOpenCount": 1,
+      "dischargeM3s": 32.7,
+      "trend": "rising",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "nilwala_ganga": {
+      "id": "nilwala_ganga",
+      "levelPct": 53,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 10.0,
+      "trend": "rising",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "malwathu_oya": {
+      "id": "malwathu_oya",
+      "levelPct": 69,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 21.6,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "deduru_oya": {
+      "id": "deduru_oya",
+      "levelPct": 86,
+      "spillStatus": "partial",
+      "gatesOpenCount": 1,
+      "dischargeM3s": 21.9,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "maha_oya": {
+      "id": "maha_oya",
+      "levelPct": 55,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 0.8,
+      "trend": "falling",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "yan_oya": {
+      "id": "yan_oya",
+      "levelPct": 72,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 16.2,
+      "trend": "falling",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "walawe_ganga": {
+      "id": "walawe_ganga",
+      "levelPct": 90,
+      "spillStatus": "open",
+      "gatesOpenCount": 3,
+      "dischargeM3s": 1.1,
+      "trend": "rising",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "attanagalu_oya": {
+      "id": "attanagalu_oya",
+      "levelPct": 58,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 25.2,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    },
+    "menik_ganga": {
+      "id": "menik_ganga",
+      "levelPct": 76,
+      "spillStatus": "closed",
+      "gatesOpenCount": 0,
+      "dischargeM3s": 14.4,
+      "trend": "steady",
+      "updatedAt": "2026-12-19T12:49:06Z"
+    }
+  }
+}

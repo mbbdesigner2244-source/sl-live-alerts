@@ -1,0 +1,41 @@
+name: Auto-Update SL Live Alerts
+
+on:
+  schedule:
+    # Runs automatically every 15 minutes
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch Live Weather, Flood Discharge & RSS Alerts
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/fetch_alerts.py
+
+      - name: Commit & push updated JSON feeds
+        run: |
+          git config user.name "SL-Live-Alerts-Bot"
+          git config user.email "bot@sl-live-alerts.local"
+          git add public/data/alerts.json public/data/water_levels.json
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore(data): auto-update live alerts & water levels [skip ci]"
+            git push
+          fi
