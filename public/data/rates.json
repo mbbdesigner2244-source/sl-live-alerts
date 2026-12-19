@@ -51,76 +51,76 @@
     {
       "id": "litro12",
       "price": "Rs. 4,365",
-      "name": {
-        "si": "Litro 12.5 kg",
-        "en": "Litro 12.5 kg",
-        "ta": "Litro 12.5 kg"
-      }
+      "name": { "si": "Litro 12.5 kg", "en": "Litro 12.5 kg", "ta": "Litro 12.5 kg" }
     },
     {
       "id": "litro5",
       "price": "Rs. 1,750",
-      "name": {
-        "si": "Litro 5.0 kg",
-        "en": "Litro 5.0 kg",
-        "ta": "Litro 5.0 kg"
-      }
+      "name": { "si": "Litro 5.0 kg", "en": "Litro 5.0 kg", "ta": "Litro 5.0 kg" }
     },
     {
       "id": "litro2",
       "price": "Rs. 815",
-      "name": {
-        "si": "Litro 2.3 kg",
-        "en": "Litro 2.3 kg",
-        "ta": "Litro 2.3 kg"
-      }
+      "name": { "si": "Litro 2.3 kg", "en": "Litro 2.3 kg", "ta": "Litro 2.3 kg" }
     },
     {
       "id": "laugfs12",
       "price": "Rs. 5,995",
-      "name": {
-        "si": "LAUGFS 12.5 kg",
-        "en": "LAUGFS 12.5 kg",
-        "ta": "LAUGFS 12.5 kg"
-      }
+      "name": { "si": "LAUGFS 12.5 kg", "en": "LAUGFS 12.5 kg", "ta": "LAUGFS 12.5 kg" }
     },
     {
       "id": "laugfs5",
       "price": "Rs. 2,398",
-      "name": {
-        "si": "LAUGFS 5.0 kg",
-        "en": "LAUGFS 5.0 kg",
-        "ta": "LAUGFS 5.0 kg"
-      }
+      "name": { "si": "LAUGFS 5.0 kg", "en": "LAUGFS 5.0 kg", "ta": "LAUGFS 5.0 kg" }
     },
     {
       "id": "laugfs2",
       "price": "Rs. 959",
-      "name": {
-        "si": "LAUGFS 2.0 kg",
-        "en": "LAUGFS 2.0 kg",
-        "ta": "LAUGFS 2.0 kg"
-      }
+      "name": { "si": "LAUGFS 2.0 kg", "en": "LAUGFS 2.0 kg", "ta": "LAUGFS 2.0 kg" }
     }
   ],
   "gold": [
     {
       "id": "g24",
       "price": "Rs. 346,000",
-      "name": {
-        "si": "කැරට් 24 රන් (24K)",
-        "en": "24K Gold (8g)",
-        "ta": "24K தங்கம் (8g)"
-      }
+      "name": { "si": "කැරට් 24 රන් (24K)", "en": "24K Gold (8g)", "ta": "24K தங்கம் (8g)" }
     },
     {
       "id": "g22",
       "price": "Rs. 318,304",
-      "name": {
-        "si": "කැරට් 22 රන් (22K)",
-        "en": "22K Gold (8g)",
-        "ta": "22K தங்கம் (8g)"
-      }
+      "name": { "si": "කැරට් 22 රන් (22K)", "en": "22K Gold (8g)", "ta": "22K தங்கம் (8g)" }
+    }
+  ],
+  "dambullaVeg": [
+    {
+      "id": "carrot",
+      "price": "Rs. 260 – 310 / kg",
+      "name": { "si": "කැරට් (Carrots)", "en": "Carrots", "ta": "கரட்" }
+    },
+    {
+      "id": "potato",
+      "price": "Rs. 240 – 290 / kg",
+      "name": { "si": "අර්තාපල් (Potatoes)", "en": "Potatoes (Nuwara Eliya)", "ta": "உருளைக்கிழங்கு" }
+    },
+    {
+      "id": "onion",
+      "price": "Rs. 290 – 340 / kg",
+      "name": { "si": "රතු ලූනු (Red Onions)", "en": "Red Onions", "ta": "சின்ன வெங்காயம்" }
+    },
+    {
+      "id": "tomato",
+      "price": "Rs. 180 – 230 / kg",
+      "name": { "si": "තක්කාලි (Tomatoes)", "en": "Tomatoes", "ta": "தக்காளி" }
+    },
+    {
+      "id": "beans",
+      "price": "Rs. 320 – 380 / kg",
+      "name": { "si": "බෝංචි (Green Beans)", "en": "Green Beans", "ta": "பீன்ஸ்" }
+    },
+    {
+      "id": "cabbage",
+      "price": "Rs. 140 – 190 / kg",
+      "name": { "si": "ගෝවා (Cabbage)", "en": "Cabbage", "ta": "முட்டைக்கோஸ்" }
     }
   ]
 }

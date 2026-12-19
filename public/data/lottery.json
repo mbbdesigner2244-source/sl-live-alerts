@@ -1,0 +1,83 @@
+{
+  "lastUpdated": "2026-12-19",
+  "draws": [
+    {
+      "id": "mahajana",
+      "board": "NLB",
+      "drawNo": "5842",
+      "date": "2026-12-19",
+      "letter": "K",
+      "numbers": ["04", "17", "29", "41", "53", "68"],
+      "name": {
+        "si": "මහජන සම්පත",
+        "en": "Mahajana Sampatha",
+        "ta": "மகாஜன சம்பத"
+      }
+    },
+    {
+      "id": "govisetha",
+      "board": "NLB",
+      "drawNo": "3918",
+      "date": "2026-12-19",
+      "letter": "M",
+      "numbers": ["11", "24", "38", "56"],
+      "name": {
+        "si": "ගොවිසෙත",
+        "en": "Govisetha",
+        "ta": "கொவிசெத"
+      }
+    },
+    {
+      "id": "mega_power",
+      "board": "NLB",
+      "drawNo": "2104",
+      "date": "2026-12-19",
+      "letter": "R",
+      "numbers": ["08", "19", "33", "45", "61"],
+      "name": {
+        "si": "මෙගා පවර්",
+        "en": "Mega Power",
+        "ta": "மெகா பவர்"
+      }
+    },
+    {
+      "id": "dhana_nidhanaya",
+      "board": "NLB",
+      "drawNo": "1780",
+      "date": "2026-12-19",
+      "letter": "T",
+      "numbers": ["02", "15", "27", "49"],
+      "name": {
+        "si": "ධන නිධානය",
+        "en": "Dhana Nidhanaya",
+        "ta": "தன நிதானய"
+      }
+    },
+    {
+      "id": "ada_kotipathi",
+      "board": "DLB",
+      "drawNo": "2490",
+      "date": "2026-12-19",
+      "letter": "B",
+      "numbers": ["07", "21", "36", "52"],
+      "name": {
+        "si": "අද කෝටිපති",
+        "en": "Ada Kotipathi",
+        "ta": "அத கோட்டிபதி"
+      }
+    },
+    {
+      "id": "shanida",
+      "board": "DLB",
+      "drawNo": "4812",
+      "date": "2026-12-19",
+      "letter": "S",
+      "numbers": ["09", "18", "34", "62"],
+      "name": {
+        "si": "ශනිදා",
+        "en": "Shanida",
+        "ta": "சனிதா"
+      }
+    }
+  ]
+}

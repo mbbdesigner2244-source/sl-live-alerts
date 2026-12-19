@@ -101,3 +101,23 @@ export async function loadNewsFeed() {
     return FALLBACK_NEWS;
   }
 }
+
+export async function loadSportsFeed() {
+  try {
+    const res = await fetch(`/data/sports.json?t=${Math.floor(Date.now() / 60000)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (data) return data;
+  } catch {}
+  return { liveMatch: null, articles: [] };
+}
+
+export async function loadLotteryFeed() {
+  try {
+    const res = await fetch(`/data/lottery.json?t=${Math.floor(Date.now() / 60000)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (data?.draws) return data;
+  } catch {}
+  return { lastUpdated: '', draws: [] };
+}

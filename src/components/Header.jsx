@@ -10,9 +10,8 @@ import {
   WifiOff,
   RefreshCw,
   Newspaper,
-  Coins,
   CloudSun,
-  Map as MapIcon,
+  LayoutGrid,
   PhoneCall,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -57,12 +56,15 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
     setActiveTab,
   } = useApp();
 
+  const currentThemeObj = THEME_MODES.find((m) => m.id === themeMode) || THEME_MODES[0];
+  const ThemeIcon = themeMode === 'light' ? Sun : themeMode === 'dark' ? Moon : Monitor;
+  const notifActive = notifPerm === 'granted' && !notifMuted;
+
   const navItems = [
     { id: 'feed', label: t.nav.feed, icon: Bell, badge: counts.alerts },
     { id: 'news', label: t.nav.news, icon: Newspaper },
-    { id: 'rates', label: t.nav.rates, icon: Coins },
-    { id: 'water', label: t.nav.water, icon: CloudSun, badge: counts.highWater },
-    { id: 'map', label: t.nav.map, icon: MapIcon },
+    { id: 'weather', label: t.nav.weather, icon: CloudSun, badge: counts.highWater },
+    { id: 'services', label: t.nav.services, icon: LayoutGrid },
     { id: 'emergency', label: t.nav.emergency, icon: PhoneCall, isSos: true },
   ];
 
@@ -71,14 +73,9 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const currentThemeObj = THEME_MODES.find((m) => m.id === themeMode) || THEME_MODES[0];
-  const ThemeIcon = themeMode === 'light' ? Sun : themeMode === 'dark' ? Moon : Monitor;
-
-  const notifActive = notifPerm === 'granted' && !notifMuted;
-
   return (
     <header className="sticky top-0 z-40 w-full max-w-full glass-panel border-b border-border/70">
-      <div className="w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 py-2.5">
+      <div className="w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 pt-2.5 pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Calm Teal/Blue Brand */}
           <div className="flex items-center gap-2.5 min-w-0">
@@ -107,8 +104,7 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
           </div>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-1.5 flex-wrap justify-end">
-            {/* 3-Language Switcher */}
+          <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end">
             <div className="flex items-center rounded-xl bg-surface-elevated border border-border p-0.5">
               {LANGUAGES.map((item) => {
                 const active = lang === item.code;
@@ -129,7 +125,6 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
               })}
             </div>
 
-            {/* Smart Notifications Toggle */}
             <button
               onClick={toggleNotifications}
               title={
@@ -150,11 +145,10 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
               {notifActive ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
             </button>
 
-            {/* 3-Mode Theme Switcher (Auto / Light / Dark) */}
             <button
               onClick={cycleThemeMode}
               title={`${t.theme}: ${pickText(currentThemeObj.label, lang)}`}
-              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-surface-elevated border border-border text-muted hover:text-primary transition-colors text-[11px] font-bold"
+              className="inline-flex items-center gap-1 px-2 py-2 rounded-xl bg-surface-elevated border border-border text-muted hover:text-primary transition-colors text-[11px] font-bold"
             >
               <ThemeIcon className="w-3.5 h-3.5" />
               <span className="hidden md:inline">
@@ -162,7 +156,6 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
               </span>
             </button>
 
-            {/* Refresh */}
             {onRefresh && (
               <button
                 onClick={onRefresh}
@@ -174,7 +167,6 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
               </button>
             )}
 
-            {/* Install App Pill */}
             <button
               onClick={triggerInstall}
               className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all shrink-0 ${
@@ -189,12 +181,12 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
           </div>
         </div>
 
-        {/* Sticky Top Scrollable Icon Navigation Bar (Zero Netlify Badge Overlap) */}
+        {/* Clean 5-Column Sticky Top Navigation Bar (grid-cols-5 w-full) */}
         <nav
           aria-label="Primary Navigation"
-          className="w-full max-w-full min-w-0 pt-2.5 mt-2 border-t border-border/50"
+          className="w-full max-w-full min-w-0 pt-2 mt-2 border-t border-border/50"
         >
-          <div className="w-full max-w-full flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="grid grid-cols-5 w-full gap-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -202,21 +194,32 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
                 <button
                   key={item.id}
                   onClick={() => handleTabClick(item.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all shrink-0 ${
+                  className={`relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 px-1 sm:px-2 rounded-xl text-[10px] sm:text-xs font-bold transition-all min-w-0 border ${
                     active
                       ? item.isSos
                         ? 'bg-danger text-white border-danger shadow-sm'
                         : 'bg-primary text-primary-fg border-primary shadow-sm'
                       : item.isSos
-                      ? 'bg-danger/10 text-danger border-danger/25 hover:bg-danger/15'
-                      : 'bg-surface-elevated/80 text-muted border-transparent hover:text-text hover:border-border'
+                      ? 'bg-danger/10 text-danger border-danger/20 hover:bg-danger/15'
+                      : 'bg-surface-elevated/70 text-muted border-transparent hover:text-text hover:border-border'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{item.label}</span>
+                  <div className="relative shrink-0">
+                    <Icon className="w-4 h-4" />
+                    {item.badge > 0 && (
+                      <span
+                        className={`sm:hidden absolute -top-1 -right-2 min-w-[14px] h-3.5 px-1 rounded-full text-[8px] font-extrabold flex items-center justify-center leading-none ${
+                          active ? 'bg-black/25 text-white' : 'bg-primary text-primary-fg'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </div>
+                  <span className="truncate max-w-full leading-tight">{item.label}</span>
                   {item.badge > 0 && (
                     <span
-                      className={`px-1.5 py-0.5 rounded-full text-[9px] font-extrabold leading-none ${
+                      className={`hidden sm:inline-flex px-1.5 py-0.5 rounded-full text-[9px] font-extrabold leading-none ${
                         active ? 'bg-black/20 text-white' : 'bg-surface text-text'
                       }`}
                     >

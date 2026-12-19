@@ -128,6 +128,11 @@ GLOBAL_RSS_FEEDS = [
     ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
 ]
 
+SPORTS_RSS_FEEDS = [
+    ("ESPNcricinfo", "https://www.espncricinfo.com/rss/content/story/feeds/0.xml"),
+    ("BBC Sport", "http://feeds.bbci.co.uk/sport/rss.xml"),
+]
+
 KEYWORDS = [
     "flood", "rain", "spill", "sluice", "reservoir", "tank", "river", "landslide",
     "weather", "storm", "wind", "thunder", "cyclone", "met dept", "dmc", "nbro",
@@ -995,6 +1000,26 @@ def main() -> None:
 
     if gemini_key:
         update_rates_from_news(raw_local, gemini_key)
+        update_sports_from_rss(gemini_key)
+
+
+def update_sports_from_rss(api_key: str) -> None:
+    """Update public/data/sports.json articles from Sports RSS feeds using human-editor Gemini prompt."""
+    sports_path = OUT_DIR / "sports.json"
+    raw_sports = fetch_news_rss(SPORTS_RSS_FEEDS, "sports", limit=5)
+    if not raw_sports or not api_key:
+        return
+    translated = translate_news_with_gemini(raw_sports, api_key)
+    if not translated:
+        return
+    try:
+        current = json.loads(sports_path.read_text(encoding="utf-8")) if sports_path.exists() else {}
+        current["updatedAt"] = utc_now_iso()
+        current["articles"] = translated[:6]
+        sports_path.write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"[OK] Updated public/data/sports.json ({len(translated[:6])} articles).")
+    except Exception as exc:
+        print(f"[WARN] Sports update skipped: {exc}")
 
 
 def update_rates_from_news(news_items: list[dict[str, Any]], api_key: str) -> None:

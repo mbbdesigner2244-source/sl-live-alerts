@@ -26,9 +26,8 @@ export const translations = {
     nav: {
       feed: 'Alerts',
       news: 'පුවත්',
-      rates: 'මිල ගණන්',
-      water: 'ජලය & කාලගුණය',
-      map: 'සිතියම',
+      weather: 'කාලගුණය',
+      services: 'සේවාවන්',
       emergency: 'SOS',
     },
 
@@ -119,8 +118,9 @@ export const translations = {
 
     news: {
       title: 'සජීවී පුවත්',
-      localTab: 'ශ්‍රී ලංකා පුවත් (Local)',
-      globalTab: 'ජාත්‍යන්තර පුවත් (International)',
+      localTab: 'ශ්‍රී ලංකා',
+      globalTab: 'ජාත්‍යන්තර',
+      sportsTab: 'ක්‍රීඩා',
       searchPlaceholder: 'පුවත් සොයන්න...',
       empty: 'පුවත් හමු නොවීය.',
       readFull: 'සම්පූර්ණ පුවත කියවන්න',
@@ -142,8 +142,36 @@ export const translations = {
     },
 
     waterWeather: {
-      weatherTab: 'සජීවී කාලගුණය',
+      weatherTab: 'කාලගුණය & AQI',
       waterTab: 'ජල මට්ටම් (48)',
+      mapTab: 'සිතියම',
+      aqiTitle: 'වායු ගුණාත්මක දර්ශකය (Live AQI)',
+      aqiGood: 'හොඳයි — එළිමහන් ක්‍රියාකාරකම් සඳහා සුදුසුයි.',
+      aqiModerate: 'සාමාන්‍යයි — සංවේදී පුද්ගලයින් සැලකිලිමත් වන්න.',
+      aqiSensitive: 'සංවේදී අයට අහිතකරයි — එළිමහනේදී මාස්ක් පළඳින්න.',
+      aqiUnhealthy: 'අහිතකරයි — එළිමහන් ක්‍රියාකාරකම් සීමා කර මාස්ක් පළඳින්න.',
+    },
+
+    services: {
+      title: 'සේවාවන් (Services Hub)',
+      subtitle: 'දෛනික අවශ්‍යතා සඳහා සියලුම ශ්‍රී ලංකා මෙවලම් එකම තැනකින්',
+      back: 'ආපසු සේවාවන් වෙත',
+      ratesTitle: 'දෛනික මිල ගණන්',
+      ratesSub: 'විනිමය, ඉන්ධන, ගෑස්, රන්',
+      cebTitle: 'CEB විදුලි බිල් ගණකය',
+      cebSub: '2026 PUCSL ගාස්තු & Cliff Alert',
+      vegTitle: 'දඹුල්ල එළවළු මිල',
+      vegSub: 'ආර්ථික මධ්‍යස්ථාන තොග මිල',
+      holidaysTitle: 'නිවාඩු & රාහු කාලය',
+      holidaysSub: '2027 පෝය, නිවාඩු & හිරු උදාව',
+      lotteryTitle: 'ලොතරැයි ප්‍රතිඵල',
+      lotterySub: 'NLB & DLB නවතම දිනුම්',
+      transportTitle: 'දුම්රිය & අධිවේගී බස්',
+      transportSub: 'කාලසටහන් & මගී තත්ත්වය',
+      bloodTitle: 'හදිසි ලේ අවශ්‍යතා',
+      bloodSub: 'පළ කිරීම & WhatsApp Share',
+      docsTitle: 'ලියකියවිලි Checklist',
+      docsSub: 'Passport, License, NIC, ආදායම් බලපත්‍ර',
     },
 
     community: {
@@ -237,6 +265,7 @@ export const translations = {
       catEmergency: 'හදිසි',
       catUtility: 'සේවා',
       catHelp: 'උපකාරක',
+      catSpecial: 'විශේෂ',
     },
 
     poster: {
@@ -282,9 +311,8 @@ export const translations = {
     nav: {
       feed: 'Alerts',
       news: 'News',
-      rates: 'Rates',
-      water: 'Water & Weather',
-      map: 'Map',
+      weather: 'Weather',
+      services: 'Services',
       emergency: 'SOS',
     },
 
@@ -375,8 +403,9 @@ export const translations = {
 
     news: {
       title: 'Live News',
-      localTab: 'Sri Lanka (Local)',
-      globalTab: 'World (International)',
+      localTab: 'Sri Lanka',
+      globalTab: 'World',
+      sportsTab: 'Sports',
       searchPlaceholder: 'Search news...',
       empty: 'No news articles found.',
       readFull: 'Read Full Article',
@@ -398,8 +427,36 @@ export const translations = {
     },
 
     waterWeather: {
-      weatherTab: 'Live Weather',
+      weatherTab: 'Weather & AQI',
       waterTab: 'Water Levels (48)',
+      mapTab: 'Live Map',
+      aqiTitle: 'Air Quality Index (Live AQI)',
+      aqiGood: 'Good — Ideal for outdoor activities.',
+      aqiModerate: 'Moderate — Sensitive groups should stay mindful.',
+      aqiSensitive: 'Unhealthy for sensitive groups — consider wearing a mask.',
+      aqiUnhealthy: 'Unhealthy — limit outdoor exertion and wear a mask.',
+    },
+
+    services: {
+      title: 'Services Hub',
+      subtitle: 'All daily Sri Lankan utilities & civic tools in one clean place',
+      back: 'Back to Services',
+      ratesTitle: 'Daily Rates & FX',
+      ratesSub: 'LKR FX, Fuel, Gas, Gold',
+      cebTitle: '2026 CEB Bill Calculator',
+      cebSub: 'PUCSL Tariff & Cliff Warning',
+      vegTitle: 'Dambulla Veg Wholesale',
+      vegSub: 'Economic Centre daily rates',
+      holidaysTitle: '2027 Holidays & Rahu',
+      holidaysSub: 'All 12 Poya days & Sun times',
+      lotteryTitle: 'Lottery Results',
+      lotterySub: 'NLB & DLB latest draws',
+      transportTitle: 'Trains & Highway Bus',
+      transportSub: 'Schedules & live status',
+      bloodTitle: 'Blood Requests',
+      bloodSub: 'Post & 1-Tap WhatsApp Share',
+      docsTitle: 'Gov Docs Checklist',
+      docsSub: 'Passport, License, NIC, License',
     },
 
     community: {
@@ -493,6 +550,7 @@ export const translations = {
       catEmergency: 'Emergency',
       catUtility: 'Utilities',
       catHelp: 'Helplines',
+      catSpecial: 'Special',
     },
 
     poster: {
@@ -538,9 +596,8 @@ export const translations = {
     nav: {
       feed: 'Alerts',
       news: 'செய்திகள்',
-      rates: 'விலைகள்',
-      water: 'நீர் & வானிலை',
-      map: 'வரைபடம்',
+      weather: 'வானிலை',
+      services: 'சேவைகள்',
       emergency: 'SOS',
     },
 
@@ -631,8 +688,9 @@ export const translations = {
 
     news: {
       title: 'நேரலை செய்திகள்',
-      localTab: 'இலங்கை செய்திகள் (Local)',
-      globalTab: 'உலக செய்திகள் (International)',
+      localTab: 'இலங்கை',
+      globalTab: 'உலகம்',
+      sportsTab: 'விளையாட்டு',
       searchPlaceholder: 'செய்திகளைத் தேடு...',
       empty: 'செய்திகள் இல்லை.',
       readFull: 'முழு செய்தியையும் வாசிக்க',
@@ -654,8 +712,36 @@ export const translations = {
     },
 
     waterWeather: {
-      weatherTab: 'நேரலை வானிலை',
+      weatherTab: 'வானிலை & AQI',
       waterTab: 'நீர்மட்டம் (48)',
+      mapTab: 'வரைபடம்',
+      aqiTitle: 'காற்றின் தரம் (Live AQI)',
+      aqiGood: 'நல்லது — வெளிப்புற செயல்பாடுகளுக்கு உகந்தது.',
+      aqiModerate: 'மிதமானது — உணர்திறன் உடையவர்கள் கவனமாக இருக்கவும்.',
+      aqiSensitive: 'உணர்திறன் உடையவர்களுக்கு உகந்ததல்ல — முகக்கவசம் அணியவும்.',
+      aqiUnhealthy: 'ஆரோக்கியமற்றது — வெளியில் செல்வதைக் குறைத்து முகக்கவசம் அணியவும்.',
+    },
+
+    services: {
+      title: 'சேவைகள் (Services Hub)',
+      subtitle: 'அன்றாட இலங்கை தேவைகளுக்கான அனைத்து கருவிகளும் ஒரே இடத்தில்',
+      back: 'சேவைகளுக்குத் திரும்பு',
+      ratesTitle: 'தினசரி விலைகள் & FX',
+      ratesSub: 'நாணயம், எரிபொருள், எரிவாயு, தங்கம்',
+      cebTitle: '2026 CEB மின்கட்டணக் கணிப்பான்',
+      cebSub: 'PUCSL கட்டணம் & எச்சரிக்கை',
+      vegTitle: 'தம்புள்ளை காய்கறி விலைகள்',
+      vegSub: 'பொருளாதார மத்திய நிலைய மொத்த விலை',
+      holidaysTitle: '2027 விடுமுறை & ராகு காலம்',
+      holidaysSub: '12 பௌர்ணமி & சூரிய உதயம்',
+      lotteryTitle: 'லாட்டரி முடிவுகள்',
+      lotterySub: 'NLB & DLB சமீபத்திய முடிவுகள்',
+      transportTitle: 'ரயில் & அதிவேக பேருந்து',
+      transportSub: 'நேர அட்டவணை & நேரலை நிலை',
+      bloodTitle: 'அவசர இரத்த தேவைகள்',
+      bloodSub: 'பதிவு & WhatsApp பகிர்வு',
+      docsTitle: 'அரச ஆவண சரிபார்ப்பு',
+      docsSub: 'பாஸ்போர்ட், உரிமம், NIC',
     },
 
     community: {
@@ -749,6 +835,7 @@ export const translations = {
       catEmergency: 'அவசரம்',
       catUtility: 'சேவைகள்',
       catHelp: 'உதவி',
+      catSpecial: 'சிறப்பு',
     },
 
     poster: {

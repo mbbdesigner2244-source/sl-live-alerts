@@ -32,7 +32,7 @@ jobs:
         run: |
           git config user.name "SL-Live-Alerts-Bot"
           git config user.email "bot@sl-live-alerts.local"
-          git add public/data/alerts.json public/data/water_levels.json public/data/news.json public/data/rates.json
+          git add public/data/alerts.json public/data/water_levels.json public/data/news.json public/data/rates.json public/data/sports.json public/data/lottery.json
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else

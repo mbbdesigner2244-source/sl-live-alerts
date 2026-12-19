@@ -1,8 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { SRI_LANKA_WATER_BODIES } from './data/sriLankaWaterBodies';
-import { loadAlertsFeed, loadWaterLevels, loadNewsFeed } from './services/alertsService';
-import { fetchLiveWeather } from './services/weatherService';
+import {
+  loadAlertsFeed,
+  loadWaterLevels,
+  loadNewsFeed,
+  loadSportsFeed,
+  loadLotteryFeed,
+} from './services/alertsService';
+import { fetchLiveWeather, fetchLiveAqi } from './services/weatherService';
 import { fetchBatchDischarge } from './services/floodService';
 import { evaluateAndNotifyAlerts } from './services/notificationService';
 import { getNearestWaterBodies, computeFloodImpact } from './utils/geo';
@@ -12,12 +18,12 @@ import LocationBar from './components/LocationBar';
 import LocationPromptBanner from './components/LocationPromptBanner';
 import HighRiskBanner from './components/HighRiskBanner';
 import StatsStrip from './components/StatsStrip';
+import CricketScoreBar from './components/CricketScoreBar';
 import CommunityPulse from './components/CommunityPulse';
 import AlertsFeed from './components/AlertsFeed';
 import NewsSection from './components/NewsSection';
-import RatesSection from './components/RatesSection';
 import WaterWeatherSection from './components/WaterWeatherSection';
-import LiveMapSection from './components/LiveMapSection';
+import ServicesHubSection from './components/ServicesHubSection';
 import EmergencyPage from './components/EmergencyPage';
 import StatusPosterModal from './components/StatusPosterModal';
 import ArticleReaderModal from './components/ArticleReaderModal';
@@ -25,15 +31,19 @@ import InstallModal from './components/InstallModal';
 import Footer from './components/Footer';
 
 function DashboardShell() {
-  const { activeTab, coords, districtId, lang } = useApp();
+  const { activeTab, setActiveTab, coords, districtId, lang } = useApp();
 
   const [alerts, setAlerts] = useState([]);
   const [news, setNews] = useState({ local: [], international: [] });
+  const [sports, setSports] = useState({ liveMatch: null, articles: [] });
+  const [lottery, setLottery] = useState({ lastUpdated: '', draws: [] });
+  const [newsInitialRegion, setNewsInitialRegion] = useState('local');
   const [highRiskBanner, setHighRiskBanner] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [waterMap, setWaterMap] = useState({});
   const [gloFasMap, setGloFasMap] = useState({});
   const [weather, setWeather] = useState(null);
+  const [aqi, setAqi] = useState(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -41,15 +51,19 @@ function DashboardShell() {
   const loadFeeds = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      const [alertRes, waterRes, newsRes] = await Promise.all([
+      const [alertRes, waterRes, newsRes, sportsRes, lotteryRes] = await Promise.all([
         loadAlertsFeed(),
         loadWaterLevels(),
         loadNewsFeed(),
+        loadSportsFeed(),
+        loadLotteryFeed(),
       ]);
       const loadedAlerts = alertRes.alerts || [];
       setAlerts(loadedAlerts);
       setWaterMap(waterRes.waterBodies || {});
       setNews(newsRes || { local: [], international: [] });
+      setSports(sportsRes || { liveMatch: null, articles: [] });
+      setLottery(lotteryRes || { lastUpdated: '', draws: [] });
       setLastUpdated(alertRes.updatedAt || waterRes.updatedAt || new Date().toISOString());
 
       const { highRiskBanner: banner } = evaluateAndNotifyAlerts(loadedAlerts, districtId, lang);
@@ -69,8 +83,12 @@ function DashboardShell() {
     setWeatherLoading(true);
     setWeatherError(false);
     try {
-      const data = await fetchLiveWeather(coords.lat, coords.lng);
-      setWeather(data);
+      const [wxData, aqiData] = await Promise.all([
+        fetchLiveWeather(coords.lat, coords.lng),
+        fetchLiveAqi(coords.lat, coords.lng),
+      ]);
+      setWeather(wxData);
+      setAqi(aqiData);
     } catch {
       setWeatherError(true);
     } finally {
@@ -168,29 +186,34 @@ function DashboardShell() {
       <main className="flex-1 w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 pt-5 space-y-5">
         {activeTab === 'feed' && (
           <>
+            <CricketScoreBar
+              liveMatch={sports?.liveMatch}
+              onOpenSports={() => {
+                setNewsInitialRegion('sports');
+                setActiveTab('news');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
             <CommunityPulse />
             <AlertsFeed alerts={alerts} />
           </>
         )}
-        {activeTab === 'news' && <NewsSection news={news} />}
-        {activeTab === 'rates' && <RatesSection />}
-        {activeTab === 'water' && (
+        {activeTab === 'news' && (
+          <NewsSection news={news} sports={sports} initialRegion={newsInitialRegion} />
+        )}
+        {activeTab === 'weather' && (
           <WaterWeatherSection
             weather={weather}
+            aqi={aqi}
             weatherLoading={weatherLoading}
             weatherError={weatherError}
             onRetryWeather={loadWeather}
             nearestThree={nearestThree}
             allWaterBodies={enrichedWaterBodies}
-          />
-        )}
-        {activeTab === 'map' && (
-          <LiveMapSection
-            waterList={enrichedWaterBodies}
             alerts={alerts}
-            nearestThree={nearestThree}
           />
         )}
+        {activeTab === 'services' && <ServicesHubSection lottery={lottery} />}
         {activeTab === 'emergency' && <EmergencyPage />}
       </main>
 

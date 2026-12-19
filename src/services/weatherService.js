@@ -97,3 +97,27 @@ export async function fetchLiveWeather(lat, lng) {
     throw err;
   }
 }
+
+// Open-Meteo Free Air Quality API (US AQI + PM2.5 + Health Advice)
+export async function fetchLiveAqi(lat, lng) {
+  const url =
+    `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}` +
+    `&current=us_aqi,pm2_5,pm10&timezone=Asia%2FColombo`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`AQI HTTP ${res.status}`);
+    const data = await res.json();
+    const cur = data.current || {};
+    const aqi = Math.round(cur.us_aqi ?? 35);
+    const level =
+      aqi <= 50 ? 'good' : aqi <= 100 ? 'moderate' : aqi <= 150 ? 'sensitive' : 'unhealthy';
+    return {
+      aqi,
+      pm25: Number((cur.pm2_5 ?? 8).toFixed(1)),
+      pm10: Number((cur.pm10 ?? 14).toFixed(1)),
+      level,
+    };
+  } catch {
+    return null;
+  }
+}

@@ -14,6 +14,7 @@ import {
   Umbrella,
   Loader2,
   AlertCircle,
+  Wind as AqiIcon,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
@@ -40,7 +41,7 @@ function WeatherIcon({ icon, className = 'w-6 h-6' }) {
   }
 }
 
-export default function WeatherDashboard({ weather, loading, error, onRetry }) {
+export default function WeatherDashboard({ weather, aqi, loading, error, onRetry }) {
   const { t, lang, activeDistrict } = useApp();
 
   if (loading && !weather) {
@@ -155,6 +156,44 @@ export default function WeatherDashboard({ weather, loading, error, onRetry }) {
           </div>
         </div>
       </div>
+
+      {/* Live Air Quality Index (AQI) Card */}
+      {aqi && (
+        <div className="card-border rounded-2xl bg-surface border border-border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div
+              className={`px-3 py-2 rounded-2xl font-mono text-xl font-black border shrink-0 ${
+                aqi.level === 'good'
+                  ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                  : aqi.level === 'moderate'
+                  ? 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/30'
+                  : 'bg-danger/12 text-danger border-danger/30'
+              }`}
+            >
+              AQI {aqi.aqi}
+            </div>
+            <div>
+              <div className="text-xs font-extrabold text-text flex items-center gap-1.5">
+                <AqiIcon className="w-3.5 h-3.5 text-primary" />
+                <span>{t.waterWeather.aqiTitle}</span>
+              </div>
+              <p className="text-xs text-muted mt-0.5">
+                {aqi.level === 'good'
+                  ? t.waterWeather.aqiGood
+                  : aqi.level === 'moderate'
+                  ? t.waterWeather.aqiModerate
+                  : aqi.level === 'sensitive'
+                  ? t.waterWeather.aqiSensitive
+                  : t.waterWeather.aqiUnhealthy}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 text-[11px] font-mono text-muted shrink-0">
+            <span>PM2.5: <strong className="text-text">{aqi.pm25}</strong></span>
+            <span>PM10: <strong className="text-text">{aqi.pm10}</strong></span>
+          </div>
+        </div>
+      )}
 
       {/* 24-Hour Rain Probability Chart */}
       <div className="card-border w-full max-w-full min-w-0 rounded-2xl bg-surface border border-border p-4 sm:p-5 overflow-hidden">

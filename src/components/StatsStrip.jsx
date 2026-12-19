@@ -39,7 +39,7 @@ export default function StatsStrip({ alerts, waterList, weather, highestNearRisk
       value: highWaterCount,
       icon: Waves,
       tone: 'text-warning',
-      onClick: () => setActiveTab('water'),
+      onClick: () => setActiveTab('weather'),
     },
     {
       label: t.stats.myWeather,
@@ -59,7 +59,7 @@ export default function StatsStrip({ alerts, waterList, weather, highestNearRisk
       icon: Waves,
       tone: riskBadge.color,
       compactText: true,
-      onClick: () => setActiveTab('water'),
+      onClick: () => setActiveTab('weather'),
     },
   ];
 

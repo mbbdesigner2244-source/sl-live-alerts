@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Newspaper, Globe, MapPin, Search, Clock, ChevronRight } from 'lucide-react';
+import { Newspaper, Globe, MapPin, Trophy, Search, Clock, ChevronRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { formatTimeAgo } from '../utils/geo';
@@ -60,13 +60,22 @@ function NewsReactionRow({ itemId }) {
   );
 }
 
-export default function NewsSection({ news }) {
+export default function NewsSection({ news, sports, initialRegion = 'local' }) {
   const { t, lang, setReaderItem } = useApp();
-  const [region, setRegion] = useState('local'); // 'local' | 'international'
+  const [region, setRegion] = useState(initialRegion); // 'local' | 'international' | 'sports'
   const [search, setSearch] = useState('');
 
+  useEffect(() => {
+    setRegion(initialRegion);
+  }, [initialRegion]);
+
   const items = useMemo(() => {
-    const list = region === 'local' ? news?.local || [] : news?.international || [];
+    const list =
+      region === 'local'
+        ? news?.local || []
+        : region === 'international'
+        ? news?.international || []
+        : sports?.articles || [];
     const q = search.trim().toLowerCase();
     if (!q) return list;
     return list.filter((item) => {
@@ -104,11 +113,11 @@ export default function NewsSection({ news }) {
           </div>
         </div>
 
-        {/* Local vs International Sub-Tabs */}
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-surface-elevated border border-border">
+        {/* Local, International & Sports Sub-Tabs */}
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-surface-elevated border border-border">
           <button
             onClick={() => setRegion('local')}
-            className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl text-xs font-bold transition-all min-w-0 ${
               region === 'local'
                 ? 'bg-surface text-primary shadow-sm border border-border/60'
                 : 'text-muted hover:text-text'
@@ -120,7 +129,7 @@ export default function NewsSection({ news }) {
 
           <button
             onClick={() => setRegion('international')}
-            className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl text-xs font-bold transition-all min-w-0 ${
               region === 'international'
                 ? 'bg-surface text-primary shadow-sm border border-border/60'
                 : 'text-muted hover:text-text'
@@ -128,6 +137,18 @@ export default function NewsSection({ news }) {
           >
             <Globe className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">{t.news.globalTab}</span>
+          </button>
+
+          <button
+            onClick={() => setRegion('sports')}
+            className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl text-xs font-bold transition-all min-w-0 ${
+              region === 'sports'
+                ? 'bg-surface text-primary shadow-sm border border-border/60'
+                : 'text-muted hover:text-text'
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{t.news.sportsTab}</span>
           </button>
         </div>
       </div>

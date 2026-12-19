@@ -289,7 +289,7 @@ export default function EmergencyPage() {
               { id: 'all', label: t.categories.all },
               { id: 'emergency', label: t.emergency.catEmergency },
               { id: 'utility', label: t.emergency.catUtility },
-              { id: 'help', label: t.emergency.catHelp },
+              { id: 'special', label: t.emergency.catSpecial },
             ].map((item) => (
               <button
                 key={item.id}

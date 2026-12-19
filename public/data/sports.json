@@ -1,0 +1,91 @@
+{
+  "updatedAt": "2026-12-20T01:30:00Z",
+  "liveMatch": {
+    "active": true,
+    "series": {
+      "si": "ශ්‍රී ලංකා සංචාරය • T20I තරගාවලිය",
+      "en": "Sri Lanka International T20I Series",
+      "ta": "இலங்கை சர்வதேச T20I தொடர்"
+    },
+    "teamA": "🇱🇰 SL",
+    "scoreA": "178/6 (20.0)",
+    "teamB": "🇳🇿 NZ",
+    "scoreB": "142/5 (16.4)",
+    "status": {
+      "si": "නවසීලන්තයට පන්දු 20කින් ලකුණු 37ක් අවශ්‍යයි",
+      "en": "NZ need 37 runs off 20 balls",
+      "ta": "நியூசிலாந்துக்கு 20 பந்துகளில் 37 ஓட்டங்கள் தேவை"
+    }
+  },
+  "articles": [
+    {
+      "id": "sp-1",
+      "region": "sports",
+      "category": "Cricket",
+      "source": "ESPNcricinfo / SL Cricket",
+      "timestamp": "2026-12-19T18:30:00Z",
+      "link": "https://www.espncricinfo.com/",
+      "title": {
+        "si": "ශ්‍රී ලංකා පන්දු යවන්නන්ගෙන් අවසන් පන්දුවාරවලදී ප්‍රබල පීඩනයක්",
+        "en": "Sri Lanka Pace & Spin Attack Tighten Grip in Death Overs",
+        "ta": "இறுதி ஓவர்களில் இலங்கை பந்துவீச்சாளர்கள் அபார கட்டுப்பாடு"
+      },
+      "summary": {
+        "si": "ලකුණු 178ක ඉලක්කයක් ආරක්ෂා කරගනිමින් වේග පන්දු යවන්නන් සහ දඟ පන්දු යවන්නන් කඩුලු 5ක් දවාගෙන තරගය ශ්‍රී ලංකාව දෙසට හරවා ගනී.",
+        "en": "Defending 178, Sri Lanka's bowlers struck at regular intervals in the middle overs to keep the chase under pressure.",
+        "ta": "178 ஓட்ட இலக்கைப் பாதுகாத்த இலங்கை பந்துவீச்சாளர்கள் முக்கிய விக்கெட்டுகளை வீழ்த்தி ஆட்டத்தைத் தங்கள் பக்கம் திருப்பினர்."
+      },
+      "fullContent": {
+        "si": "පල්ලෙකැලේ ක්‍රීඩාංගණයේ පැවැති තරගයේදී පළමුව පන්දුවට පහර දුන් ශ්‍රී ලංකා කණ්ඩායම පන්දුවාර 20 අවසානයේ කඩුලු 6ක් දැවී ලකුණු 178ක් රැස් කළේය.\n\nපිළිතුරු ඉනිම ක්‍රීඩා කළ ප්‍රතිවාදීන්ට මැද පන්දුවාරවලදී ලකුණු ලබා ගැනීම දැඩි ලෙස සීමා කිරීමට වනිඳු හසරංග සහ මතීෂ පතිරණ සමත් වූහ.",
+        "en": "Batting first at Pallekele, Sri Lanka posted a competitive 178/6 thanks to crisp boundary hitting in the final five overs.\n\nIn reply, disciplined yorkers and tight spin bowling kept the required run rate climbing above 11 runs per over.",
+        "ta": "பல்லேகல மைதானத்தில் முதலில் துடுப்பெடுத்தாடிய இலங்கை அணி 20 ஓவர்களில் 178 ஓட்டங்களைக் குவித்தது.\n\nதொடர்ந்து ஆடிய எதிரணியை நடு ஓவர்களில் இலங்கை சுழல் மற்றும் வேகப்பந்து வீச்சாளர்கள் கட்டுப்படுத்தினர்."
+      }
+    },
+    {
+      "id": "sp-2",
+      "region": "sports",
+      "category": "Football",
+      "source": "BBC Sport",
+      "timestamp": "2026-12-19T16:15:00Z",
+      "link": "https://www.bbc.com/sport/football",
+      "title": {
+        "si": "යුරෝපීය පාපන්දු ලීගයේ ප්‍රමුඛ කණ්ඩායම් අතර තියුණු තරගාවලියක්",
+        "en": "Title Race Tightens Across European Weekend Football Fixtures",
+        "ta": "ஐரோப்பிய கால்பந்து லீக் முதலிடப் போட்டி தீவிரம்"
+      },
+      "summary": {
+        "si": "අවසන් මිනිත්තුවේ වාර්තා වූ ගෝලයත් සමඟ ලකුණු සටහනේ පළමු ස්ථාන තුන අතර පරතරය එක් ලකුණක් දක්වා අඩු වෙයි.",
+        "en": "A stoppage-time winner narrowed the gap at the top of the table to just one point ahead of the festive fixtures.",
+        "ta": "கடைசி நிமிட கோலால் புள்ளிப்பட்டியலில் முதல் மூன்று இடங்களுக்கு இடையிலான இடைவெளி 1 புள்ளியாகக் குறைந்துள்ளது."
+      },
+      "fullContent": {
+        "si": "සති අන්තයේ පැවැති ප්‍රධාන පාපන්දු තරගවලදී ප්‍රබල කණ්ඩායම් කිහිපයක්ම තියුණු ජයග්‍රහණ වාර්තා කළහ.\n\nමෙම ප්‍රතිඵලත් සමඟ ඉදිරි සති දෙක තුළ පැවැත්වෙන තරග තීරණාත්මක වනු ඇතැයි ක්‍රීඩා විචාරකයෝ පවසති.",
+        "en": "Top-of-the-table contenders delivered dramatic late finishes over the weekend, keeping fans on edge.\n\nManagers now face a busy festive schedule with barely 72 hours of recovery between league matches.",
+        "ta": "வார இறுதி கால்பந்து போட்டிகளில் முன்னணி அணிகள் பரபரப்பான வெற்றிகளைப் பதிவு செய்தன.\n\nஅடுத்த இரண்டு வாரப் போட்டிகள் சாம்பியன் பட்டத்திற்குத் தீர்க்கமானதாக அமையும்."
+      }
+    },
+    {
+      "id": "sp-3",
+      "region": "sports",
+      "category": "SL Sports",
+      "source": "ThePapare / SL Athletics",
+      "timestamp": "2026-12-19T14:00:00Z",
+      "link": "https://www.thepapare.com/",
+      "title": {
+        "si": "ශ්‍රී ලංකා පාසල් මලල ක්‍රීඩා සහ රග්බි පුහුණු සංචිත නම් කෙරේ",
+        "en": "National Junior Athletics & Schools Rugby Development Squads Named",
+        "ta": "தேசிய இளையோர் தடகள & பாடசாலை ரக்பி அணிகள் அறிவிப்பு"
+      },
+      "summary": {
+        "si": "ලබන වසරේ ජාත්‍යන්තර තරගාවලි ඉලක්ක කර ගනිමින් දිවයිනේ පළාත් නවයම නියෝජනය වන පරිදි ක්‍රීඩක ක්‍රීඩිකාවන් තෝරාගෙන ඇත.",
+        "en": "Selectors included emerging talent from all nine provinces in preparation for next season's regional championships.",
+        "ta": "அடுத்த ஆண்டு சர்வதேசப் போட்டிகளுக்காக ஒன்பது மாகாணங்களிலிருந்தும் இளம் வீரர்கள் தேர்வு செய்யப்பட்டுள்ளனர்."
+      },
+      "fullContent": {
+        "si": "සුගතදාස ක්‍රීඩාංගණයේ පැවැති තේරීම් තරගවලින් අනතුරුව මීටර් 100, 400 සහ හෙල්ල විසිකිරීමේ ඉසව් සඳහා නව යොවුන් ක්‍රීඩකයින් රැසක් සංචිතයට එක් කෙරිණි.\n\nපළාත් මට්ටමින් නව පුහුණු කඳවුරු ජනවාරි මාසයේ ආරම්භ කිරීමට නියමිතය.",
+        "en": "Following trials at Sugathadasa Stadium, standout sprinters and javelin throwers from regional schools earned spots in the national development pool.\n\nProvincial training camps are scheduled to begin in early January.",
+        "ta": "சுகததாச விளையாட்டரங்கில் நடைபெற்ற தேர்வுப் போட்டிகளைத் தொடர்ந்து பல இளம் தடகள வீரர்கள் தேசியப் பயிற்சிக் குழாமில் இணைக்கப்பட்டுள்ளனர்."
+      }
+    }
+  ]
+}
