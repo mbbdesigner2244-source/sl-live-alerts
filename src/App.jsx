@@ -140,7 +140,7 @@ function DashboardShell() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden flex flex-col">
       <Header onRefresh={handleRefreshAll} isRefreshing={isRefreshing || weatherLoading} />
       <EmergencyTicker
         alerts={alerts}
@@ -158,7 +158,7 @@ function DashboardShell() {
         highestNearRisk={highestNearRisk}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-5 space-y-6">
+      <main className="flex-1 w-full max-w-7xl min-w-0 mx-auto px-3 sm:px-6 pt-5 space-y-6">
         {activeTab === 'feed' && <AlertsFeed alerts={alerts} />}
         {activeTab === 'water' && (
           <WaterRiskSection nearestThree={nearestThree} allWaterBodies={enrichedWaterBodies} />

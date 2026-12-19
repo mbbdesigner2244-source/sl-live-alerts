@@ -64,7 +64,7 @@ export default function AlertsFeed({ alerts }) {
         </div>
 
         {/* 6 Category Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="w-full max-w-full min-w-0 flex flex-wrap items-center gap-1.5 pb-0.5">
           <Filter className="w-3.5 h-3.5 text-muted shrink-0 mr-1" />
           {CATEGORY_KEYS.map((key) => {
             const active = category === key;

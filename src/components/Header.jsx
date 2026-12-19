@@ -38,11 +38,11 @@ export default function Header({ onRefresh, isRefreshing }) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 glass-panel border-b border-border/80">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+    <header className="sticky top-0 z-40 w-full max-w-full glass-panel border-b border-border/80">
+      <div className="w-full max-w-7xl min-w-0 mx-auto px-3 sm:px-6 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Brand */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0 max-w-full">
             <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-danger to-accent text-white shadow-danger shrink-0">
               <ShieldAlert className="w-5 h-5" />
               <span
@@ -52,14 +52,14 @@ export default function Header({ onRefresh, isRefreshing }) {
               />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-base sm:text-lg font-extrabold tracking-tight leading-none truncate">
                   {t.brandName}
                 </h1>
                 {isOnline ? (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-danger/15 text-danger border border-danger/30 shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-danger animate-ping-soft" />
-                    {t.liveBadge}
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold leading-normal bg-danger/15 text-danger border border-danger/30 shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-danger animate-ping-soft shrink-0" />
+                    <span>{t.liveBadge}</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-warning/15 text-warning border border-warning/30 shrink-0">

@@ -64,7 +64,7 @@ export default function StatsStrip({ alerts, waterList, weather, highestNearRisk
   ];
 
   return (
-    <section className="max-w-7xl mx-auto px-3 sm:px-6 pt-3">
+    <section className="w-full max-w-7xl min-w-0 mx-auto px-3 sm:px-6 pt-3">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {cards.map((c, idx) => {
           const Icon = c.icon;

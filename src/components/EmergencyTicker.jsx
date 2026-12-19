@@ -14,13 +14,13 @@ export default function EmergencyTicker({ alerts, onSelect }) {
   const loop = [...urgent, ...urgent];
 
   return (
-    <div className="bg-danger/12 border-b border-danger/30 overflow-hidden">
-      <div className="max-w-7xl mx-auto flex items-center">
+    <div className="w-full max-w-full bg-danger/12 border-b border-danger/30 overflow-hidden">
+      <div className="w-full max-w-7xl min-w-0 mx-auto flex items-center overflow-hidden">
         <div className="bg-danger text-white px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shrink-0 z-10 shadow-md">
           <AlertTriangle className="w-3.5 h-3.5 animate-pulse" />
           <span>URGENT</span>
         </div>
-        <div className="overflow-hidden whitespace-nowrap flex-1 py-1.5">
+        <div className="min-w-0 overflow-hidden whitespace-nowrap flex-1 py-1.5">
           <div className="inline-flex items-center gap-8 animate-marquee hover:[animation-play-state:paused]">
             {loop.map((alert, idx) => (
               <button

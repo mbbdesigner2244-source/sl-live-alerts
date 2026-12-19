@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sl-live-alerts-v1';
-const DATA_CACHE = 'sl-live-alerts-data-v1';
+const CACHE_NAME = 'sl-live-alerts-v2';
+const DATA_CACHE = 'sl-live-alerts-data-v2';
 
 const SHELL_ASSETS = [
   '/',
@@ -49,6 +49,22 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Network-first for HTML navigation requests so deploys/fixes apply immediately
+  if (request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request) || caches.match('/index.html'))
     );
     return;
   }

@@ -14,8 +14,8 @@ export default function NavigationTabs({ counts = {} }) {
   ];
 
   return (
-    <nav className="max-w-7xl mx-auto px-3 sm:px-6 pt-3">
-      <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap no-scrollbar pb-1">
+    <nav className="w-full max-w-7xl min-w-0 mx-auto px-3 sm:px-6 pt-3">
+      <div className="w-full max-w-full min-w-0 flex flex-wrap items-center gap-1.5 sm:gap-2 pb-1">
         {items.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -23,7 +23,7 @@ export default function NavigationTabs({ counts = {} }) {
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`relative flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap border transition-all shrink-0 ${
+              className={`relative flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl text-[11px] sm:text-sm font-bold whitespace-nowrap border transition-all shrink-0 max-w-full ${
                 active
                   ? item.isSos
                     ? 'bg-danger text-white border-danger shadow-danger'

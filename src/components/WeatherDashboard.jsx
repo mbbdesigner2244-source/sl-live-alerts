@@ -157,13 +157,13 @@ export default function WeatherDashboard({ weather, loading, error, onRetry }) {
       </div>
 
       {/* 24-Hour Rain Probability Chart */}
-      <div className="card-border rounded-2xl bg-surface border border-border p-4 sm:p-5">
+      <div className="card-border w-full max-w-full min-w-0 rounded-2xl bg-surface border border-border p-4 sm:p-5 overflow-hidden">
         <h3 className="text-sm font-extrabold text-text mb-4 flex items-center gap-2">
           <CloudRain className="w-4 h-4 text-primary" />
           {t.weather.hourlyTitle}
         </h3>
 
-        <div className="overflow-x-auto no-scrollbar pb-2">
+        <div className="w-full max-w-full overflow-x-auto no-scrollbar pb-2">
           <div className="flex items-end gap-2 min-w-[760px] h-44 px-1">
             {hourly.map((h, i) => {
               const barH = Math.max(6, h.rainProb);
