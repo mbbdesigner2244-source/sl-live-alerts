@@ -1,5 +1,5 @@
 // Cloudflare Pages Function: /api/ai-chat
-// Floating AI Assistant powered by Gemini 2.5 Flash + Google Search Grounding.
+// Floating AI Assistant powered by Gemini 3.5 Flash Lite + Google Search Grounding.
 // Reads GEMINI_API_KEY strictly from context.env (never exposed to browser).
 
 export async function onRequest(context) {
@@ -64,7 +64,7 @@ export async function onRequest(context) {
       { role: 'user', parts: [{ text: message }] },
     ];
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

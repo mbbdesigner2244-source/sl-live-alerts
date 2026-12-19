@@ -1,4 +1,4 @@
-// Netlify Serverless Function: Floating AI Assistant (Gemini 2.5 Flash + Google Search Grounding)
+// Netlify Serverless Function: Floating AI Assistant (Gemini 3.5 Flash Lite + Google Search Grounding)
 // Reads GEMINI_API_KEY strictly from Netlify environment variables (never exposed to browser).
 
 export async function handler(event) {
@@ -56,7 +56,7 @@ export async function handler(event) {
       { role: 'user', parts: [{ text: message }] },
     ];
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

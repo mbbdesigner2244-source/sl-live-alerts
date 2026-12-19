@@ -103,7 +103,7 @@ export default function AiAssistant({ contextSummary = '' }) {
                 <Sparkles className="w-4 h-4" />
                 <div>
                   <div className="text-sm font-extrabold leading-none">SL Live AI Assistant</div>
-                  <div className="text-[10px] opacity-85 mt-0.5">Gemini 2.5 Flash • Google Search</div>
+                  <div className="text-[10px] opacity-85 mt-0.5">Gemini 3.5 Flash Lite • Google Search</div>
                 </div>
               </div>
               <button onClick={closeAi} className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25">

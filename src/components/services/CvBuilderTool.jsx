@@ -1,9 +1,13 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { FileText, Download, Upload, Loader2, Check } from 'lucide-react';
 
-// 10 Layouts × 5 Color Themes = 50 Unique CV Templates
+// Fixed A4 pixel dimensions (exact 210:297 ratio = 794:1123 at 96 DPI)
+const A4_W = 794;
+const A4_H = 1123;
+
+// 10 Layouts × 5 Color Themes = 50 Unique Professional CV Templates
 const LAYOUTS = [
   { id: 'modern', name: 'Modern Split', sidebar: 'left', header: 'clean' },
   { id: 'executive', name: 'Executive Banner', sidebar: 'none', header: 'solid' },
@@ -35,11 +39,329 @@ const TEMPLATES_50 = LAYOUTS.flatMap((layout, li) =>
   }))
 );
 
+// HTML5 <canvas> Center-Crop to exact 1:1 square (400×400px) so html2canvas NEVER stretches photos
+function cropImageToSquareDataUrl(file, size = 400) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.92));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// Shared exact 794×1123 A4 Document (used identically for both Scaled Live Preview & Off-screen HD PDF Export)
+function A4Document({ cv, layout, theme }) {
+  const skillsList = cv.skills
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const fontFamily =
+    layout.header === 'serif'
+      ? 'Georgia, "Times New Roman", serif'
+      : 'Inter, "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif';
+
+  const headingStyle = {
+    fontSize: '13px',
+    fontWeight: 800,
+    textTransform: 'uppercase',
+    letterSpacing: '0.08em',
+    color: theme.primary,
+    marginBottom: '8px',
+    paddingBottom: '4px',
+    borderBottom: `1.5px solid ${theme.soft}`,
+  };
+
+  const bodyStyle = {
+    fontSize: '11.5px',
+    lineHeight: 1.55,
+    color: '#334155',
+    wordBreak: 'normal',
+    overflowWrap: 'break-word',
+    whiteSpace: 'pre-line',
+  };
+
+  return (
+    <div
+      style={{
+        width: `${A4_W}px`,
+        height: `${A4_H}px`,
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        backgroundColor: '#ffffff',
+        color: '#0f172a',
+        display: 'flex',
+        flexDirection: 'row',
+        fontFamily,
+        margin: 0,
+        padding: 0,
+        border: 'none',
+      }}
+    >
+      {/* Left Sidebar Layout */}
+      {layout.sidebar === 'left' && (
+        <aside
+          style={{
+            width: '268px',
+            flexShrink: 0,
+            backgroundColor: theme.primary,
+            color: '#ffffff',
+            padding: '40px 28px',
+            boxSizing: 'border-box',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '26px',
+          }}
+        >
+          {cv.photo && (
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <img
+                src={cv.photo}
+                alt="Profile"
+                style={{
+                  width: '132px',
+                  height: '132px',
+                  borderRadius: '9999px',
+                  border: '4px solid rgba(255,255,255,0.65)',
+                  display: 'block',
+                }}
+              />
+            </div>
+          )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div
+              style={{
+                fontSize: '12px',
+                fontWeight: 800,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                opacity: 0.85,
+                borderBottom: '1px solid rgba(255,255,255,0.25)',
+                paddingBottom: '4px',
+              }}
+            >
+              Contact
+            </div>
+            <div style={{ fontSize: '11px', lineHeight: 1.6, wordBreak: 'break-word' }}>
+              <div>{cv.phone}</div>
+              <div>{cv.email}</div>
+              <div>{cv.address}</div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div
+              style={{
+                fontSize: '12px',
+                fontWeight: 800,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                opacity: 0.85,
+                borderBottom: '1px solid rgba(255,255,255,0.25)',
+                paddingBottom: '4px',
+              }}
+            >
+              Skills
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+              {skillsList.map((s) => (
+                <span
+                  key={s}
+                  style={{
+                    fontSize: '10.5px',
+                    fontWeight: 600,
+                    padding: '4px 9px',
+                    borderRadius: '6px',
+                    backgroundColor: 'rgba(255,255,255,0.18)',
+                  }}
+                >
+                  {s}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div
+              style={{
+                fontSize: '12px',
+                fontWeight: 800,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                opacity: 0.85,
+                borderBottom: '1px solid rgba(255,255,255,0.25)',
+                paddingBottom: '4px',
+              }}
+            >
+              Languages
+            </div>
+            <div style={{ fontSize: '11px', lineHeight: 1.6 }}>{cv.languages}</div>
+          </div>
+        </aside>
+      )}
+
+      {/* Main Column */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        {/* Header */}
+        <header
+          style={{
+            padding: '36px 40px',
+            backgroundColor:
+              layout.header === 'solid'
+                ? theme.primary
+                : layout.header === 'strip' || layout.header === 'card'
+                ? theme.soft
+                : '#ffffff',
+            color: layout.header === 'solid' ? '#ffffff' : '#0f172a',
+            borderBottom: `4px solid ${theme.primary}`,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '24px',
+          }}
+        >
+          {layout.sidebar !== 'left' && cv.photo && (
+            <img
+              src={cv.photo}
+              alt="Profile"
+              style={{
+                width: '104px',
+                height: '104px',
+                borderRadius: '9999px',
+                border:
+                  layout.header === 'solid'
+                    ? '3px solid rgba(255,255,255,0.7)'
+                    : `3px solid ${theme.primary}`,
+                flexShrink: 0,
+                display: 'block',
+              }}
+            />
+          )}
+          <div style={{ minWidth: 0 }}>
+            <h1
+              style={{
+                fontSize: '26px',
+                fontWeight: 900,
+                lineHeight: 1.2,
+                margin: 0,
+                letterSpacing: '-0.01em',
+                wordBreak: 'normal',
+                overflowWrap: 'break-word',
+              }}
+            >
+              {cv.fullName}
+            </h1>
+            <div
+              style={{
+                fontSize: '13.5px',
+                fontWeight: 700,
+                marginTop: '6px',
+                color: layout.header === 'solid' ? 'rgba(255,255,255,0.92)' : theme.primary,
+              }}
+            >
+              {cv.role}
+            </div>
+            {layout.sidebar !== 'left' && (
+              <div style={{ fontSize: '11px', marginTop: '8px', opacity: 0.82 }}>
+                {cv.phone} &nbsp;•&nbsp; {cv.email} &nbsp;•&nbsp; {cv.address}
+              </div>
+            )}
+          </div>
+        </header>
+
+        {/* Content Sections */}
+        <div
+          style={{
+            padding: '32px 40px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '24px',
+            flex: 1,
+          }}
+        >
+          <section>
+            <h2 style={headingStyle}>Profile Summary</h2>
+            <p style={bodyStyle}>{cv.summary}</p>
+          </section>
+
+          <section>
+            <h2 style={headingStyle}>Work Experience</h2>
+            <p style={bodyStyle}>{cv.experience}</p>
+          </section>
+
+          <section>
+            <h2 style={headingStyle}>Education</h2>
+            <p style={bodyStyle}>{cv.education}</p>
+          </section>
+
+          {layout.sidebar !== 'left' && (
+            <>
+              <section>
+                <h2 style={headingStyle}>Skills</h2>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {skillsList.map((s) => (
+                    <span
+                      key={s}
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        padding: '4px 10px',
+                        borderRadius: '6px',
+                        backgroundColor: theme.soft,
+                        color: theme.dark,
+                      }}
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              </section>
+
+              <section>
+                <h2 style={headingStyle}>Languages</h2>
+                <p style={bodyStyle}>{cv.languages}</p>
+              </section>
+            </>
+          )}
+
+          <section>
+            <h2 style={headingStyle}>Referees</h2>
+            <p style={bodyStyle}>{cv.referees}</p>
+          </section>
+        </div>
+      </div>
+
+      {/* Right Accent Strip */}
+      {layout.sidebar === 'right' && (
+        <div style={{ width: '18px', flexShrink: 0, backgroundColor: theme.primary }} />
+      )}
+    </div>
+  );
+}
+
 export default function CvBuilderTool() {
   const [step, setStep] = useState('templates'); // 'templates' | 'edit'
   const [selectedId, setSelectedId] = useState(TEMPLATES_50[0].id);
   const [exporting, setExporting] = useState(false);
-  const previewRef = useRef(null);
+
+  const exportRef = useRef(null);
+  const previewWrapRef = useRef(null);
+  const [previewScale, setPreviewScale] = useState(0.45);
 
   const [cv, setCv] = useState({
     photo: '',
@@ -50,7 +372,8 @@ export default function CvBuilderTool() {
     address: 'Colombo, Sri Lanka',
     summary:
       'Results-driven professional with 4+ years of experience delivering reliable projects, leading cross-functional teams, and solving real-world problems.',
-    experience: 'Senior Executive — ABC Holdings (2022–Present)\n• Improved reporting efficiency by 35%\n• Managed client delivery across Western Province',
+    experience:
+      'Senior Executive — ABC Holdings (2022–Present)\n• Improved reporting efficiency by 35%\n• Managed client delivery across Western Province',
     education: 'BSc (Hons) in Information Technology — University of Colombo (2018–2022)',
     skills: 'Project Management, React, Excel, Communication, Data Analysis, Leadership',
     languages: 'Sinhala (Native), English (Fluent), Tamil (Working)',
@@ -60,28 +383,52 @@ export default function CvBuilderTool() {
   const activeTemplate = TEMPLATES_50.find((x) => x.id === selectedId) || TEMPLATES_50[0];
   const { layout, theme } = activeTemplate;
 
-  const handlePhotoUpload = (e) => {
+  // Keep scaled A4 live preview perfectly fitted to phone & desktop width
+  useEffect(() => {
+    const el = previewWrapRef.current;
+    if (!el) return;
+    const updateScale = () => {
+      const w = el.clientWidth;
+      if (w > 0) setPreviewScale(Math.min(1, w / A4_W));
+    };
+    updateScale();
+    const ro = new ResizeObserver(updateScale);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [step]);
+
+  const handlePhotoUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setCv((prev) => ({ ...prev, photo: String(reader.result || '') }));
-    reader.readAsDataURL(file);
+    try {
+      const croppedUrl = await cropImageToSquareDataUrl(file, 400);
+      setCv((prev) => ({ ...prev, photo: croppedUrl }));
+    } catch (err) {
+      console.error('Photo crop failed:', err);
+    }
   };
 
+  // High-Resolution 300-DPI-grade Zero-Border A4 PDF Export
   const downloadPdf = async () => {
-    if (!previewRef.current) return;
+    if (!exportRef.current) return;
     setExporting(true);
     try {
-      const canvas = await html2canvas(previewRef.current, {
-        scale: 2,
+      const canvas = await html2canvas(exportRef.current, {
+        scale: 3,
         useCORS: true,
         backgroundColor: '#ffffff',
+        width: A4_W,
+        height: A4_H,
+        windowWidth: A4_W,
       });
       const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfW = pdf.internal.pageSize.getWidth();
-      const pdfH = (canvas.height * pdfW) / canvas.width;
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfW, Math.min(pdfH, 297));
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+        compress: true,
+      });
+      pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
       pdf.save(`${(cv.fullName || 'Resume').replace(/\s+/g, '_')}_CV.pdf`);
     } catch (err) {
       console.error('PDF export failed:', err);
@@ -90,15 +437,34 @@ export default function CvBuilderTool() {
     }
   };
 
-  const skillsList = cv.skills.split(',').map((s) => s.trim()).filter(Boolean);
-
   return (
     <div className="space-y-4">
+      {/* Off-screen Fixed A4 Export Container (794×1123px — never stretched or affected by mobile viewport) */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          left: '-9999px',
+          top: 0,
+          width: `${A4_W}px`,
+          height: `${A4_H}px`,
+          overflow: 'hidden',
+          boxSizing: 'border-box',
+          pointerEvents: 'none',
+          zIndex: -1,
+        }}
+      >
+        <div ref={exportRef} style={{ width: `${A4_W}px`, height: `${A4_H}px` }}>
+          <A4Document cv={cv} layout={layout} theme={theme} />
+        </div>
+      </div>
+
+      {/* Controls Bar */}
       <div className="rounded-3xl bg-surface border border-border p-4 flex flex-wrap items-center justify-between gap-2 shadow-sm">
         <div>
           <h3 className="text-base font-extrabold text-text flex items-center gap-2">
             <FileText className="w-5 h-5 text-primary" />
-            <span>50-Template Job CV Builder (Watermark-Free PDF)</span>
+            <span>50-Template Job CV Builder (HD A4 PDF)</span>
           </h3>
           <p className="text-xs text-muted">
             Active: <strong className="text-text">#{activeTemplate.number} {activeTemplate.name}</strong>
@@ -108,7 +474,9 @@ export default function CvBuilderTool() {
           <button
             onClick={() => setStep('templates')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
-              step === 'templates' ? 'bg-primary text-primary-fg border-primary' : 'bg-surface-elevated text-muted border-border'
+              step === 'templates'
+                ? 'bg-primary text-primary-fg border-primary'
+                : 'bg-surface-elevated text-muted border-border'
             }`}
           >
             Templates (50)
@@ -116,7 +484,9 @@ export default function CvBuilderTool() {
           <button
             onClick={() => setStep('edit')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
-              step === 'edit' ? 'bg-primary text-primary-fg border-primary' : 'bg-surface-elevated text-muted border-border'
+              step === 'edit'
+                ? 'bg-primary text-primary-fg border-primary'
+                : 'bg-surface-elevated text-muted border-border'
             }`}
           >
             Edit & Preview
@@ -132,8 +502,9 @@ export default function CvBuilderTool() {
         </div>
       </div>
 
-      {step === 'templates' ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 max-h-[520px] overflow-y-auto pr-1">
+      {/* 50-Template Gallery */}
+      {step === 'templates' && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 max-h-[420px] overflow-y-auto pr-1">
           {TEMPLATES_50.map((tpl) => {
             const active = tpl.id === selectedId;
             return (
@@ -155,7 +526,8 @@ export default function CvBuilderTool() {
                     <div
                       className="h-5 w-full"
                       style={{
-                        background: tpl.layout.header === 'solid' ? tpl.theme.primary : tpl.theme.soft,
+                        background:
+                          tpl.layout.header === 'solid' ? tpl.theme.primary : tpl.theme.soft,
                       }}
                     />
                     <div className="p-1.5 space-y-1">
@@ -165,26 +537,28 @@ export default function CvBuilderTool() {
                     </div>
                   </div>
                   {tpl.layout.sidebar === 'right' && (
-                    <div className="w-1/3 h-full" style={{ background: tpl.theme.soft }} />
+                    <div className="w-2 h-full" style={{ background: tpl.theme.primary }} />
                   )}
                 </div>
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-bold text-text truncate">#{tpl.number} {tpl.name}</span>
+                  <span className="text-[10px] font-bold text-text truncate">
+                    #{tpl.number} {tpl.name}
+                  </span>
                   {active && <Check className="w-3 h-3 text-primary shrink-0" />}
                 </div>
               </button>
             );
           })}
         </div>
-      ) : null}
+      )}
 
-      {/* Form + Live A4 Preview */}
+      {/* Edit Form + Exact Scaled A4 Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         {step === 'edit' && (
           <div className="rounded-3xl bg-surface border border-border p-4 space-y-3 text-xs">
             <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-elevated border border-border cursor-pointer font-bold text-primary">
               <Upload className="w-4 h-4" />
-              <span>Upload Profile Photo</span>
+              <span>Upload Profile Photo (Auto 1:1 Crop)</span>
               <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
             </label>
 
@@ -195,7 +569,7 @@ export default function CvBuilderTool() {
               <input value={cv.email} onChange={(e) => setCv({ ...cv, email: e.target.value })} placeholder="Email" className="bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
             </div>
             <input value={cv.address} onChange={(e) => setCv({ ...cv, address: e.target.value })} placeholder="Address" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
-            <textarea rows={2} value={cv.summary} onChange={(e) => setCv({ ...cv, summary: e.target.value })} placeholder="Professional Summary" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
+            <textarea rows={3} value={cv.summary} onChange={(e) => setCv({ ...cv, summary: e.target.value })} placeholder="Profile Summary" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
             <textarea rows={3} value={cv.experience} onChange={(e) => setCv({ ...cv, experience: e.target.value })} placeholder="Work Experience" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
             <textarea rows={2} value={cv.education} onChange={(e) => setCv({ ...cv, education: e.target.value })} placeholder="Education" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
             <input value={cv.skills} onChange={(e) => setCv({ ...cv, skills: e.target.value })} placeholder="Skills (comma separated)" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
@@ -204,107 +578,21 @@ export default function CvBuilderTool() {
           </div>
         )}
 
-        {/* Crisp Watermark-Free A4 Preview (captured by html2canvas -> jsPDF) */}
-        <div className={step === 'templates' ? 'lg:col-span-2 flex justify-center' : 'flex justify-center'}>
+        {/* Scaled Live A4 Preview matching 100% of the exported PDF */}
+        <div
+          ref={previewWrapRef}
+          className={`${step === 'templates' ? 'lg:col-span-2' : ''} w-full overflow-hidden rounded-2xl shadow-xl bg-white border border-border`}
+          style={{ height: `${Math.round(A4_H * previewScale)}px` }}
+        >
           <div
-            ref={previewRef}
-            className="w-full max-w-[560px] bg-white text-slate-900 rounded-2xl overflow-hidden shadow-xl border border-slate-200 flex min-h-[680px]"
-            style={{ fontFamily: layout.header === 'serif' ? 'Georgia, serif' : 'Inter, sans-serif' }}
+            style={{
+              width: `${A4_W}px`,
+              height: `${A4_H}px`,
+              transform: `scale(${previewScale})`,
+              transformOrigin: 'top left',
+            }}
           >
-            {layout.sidebar === 'left' && (
-              <aside className="w-[34%] p-5 text-white space-y-4 shrink-0" style={{ background: theme.primary }}>
-                {cv.photo && (
-                  <img src={cv.photo} alt="Profile" className="w-20 h-20 rounded-full object-cover border-2 border-white/60 mx-auto" />
-                )}
-                <div className="space-y-1 text-[10px]">
-                  <div className="font-bold uppercase tracking-wider opacity-80">Contact</div>
-                  <div className="break-all">{cv.phone}</div>
-                  <div className="break-all">{cv.email}</div>
-                  <div>{cv.address}</div>
-                </div>
-                <div className="space-y-1.5 text-[10px]">
-                  <div className="font-bold uppercase tracking-wider opacity-80">Skills</div>
-                  <div className="flex flex-wrap gap-1">
-                    {skillsList.map((s) => (
-                      <span key={s} className="px-1.5 py-0.5 rounded bg-white/15">{s}</span>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-1 text-[10px]">
-                  <div className="font-bold uppercase tracking-wider opacity-80">Languages</div>
-                  <div>{cv.languages}</div>
-                </div>
-              </aside>
-            )}
-
-            <div className="flex-1 flex flex-col">
-              {/* Header */}
-              <div
-                className="p-5"
-                style={{
-                  background: layout.header === 'solid' ? theme.primary : layout.header === 'strip' ? theme.soft : '#ffffff',
-                  color: layout.header === 'solid' ? '#ffffff' : '#0f172a',
-                  borderBottom: `3px solid ${theme.primary}`,
-                }}
-              >
-                <div className="flex items-center gap-3">
-                  {layout.sidebar !== 'left' && cv.photo && (
-                    <img src={cv.photo} alt="Profile" className="w-16 h-16 rounded-full object-cover border-2 border-white/70 shrink-0" />
-                  )}
-                  <div>
-                    <h2 className="text-xl font-black leading-tight">{cv.fullName}</h2>
-                    <div className="text-xs font-bold opacity-85">{cv.role}</div>
-                    {layout.sidebar !== 'left' && (
-                      <div className="text-[10px] opacity-75 mt-1">
-                        {cv.phone} • {cv.email} • {cv.address}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Body */}
-              <div className="p-5 space-y-4 text-[11px] leading-relaxed">
-                <div>
-                  <h4 className="font-extrabold uppercase tracking-wider text-[10px] mb-1" style={{ color: theme.primary }}>Profile Summary</h4>
-                  <p className="text-slate-700">{cv.summary}</p>
-                </div>
-                <div>
-                  <h4 className="font-extrabold uppercase tracking-wider text-[10px] mb-1" style={{ color: theme.primary }}>Work Experience</h4>
-                  <p className="text-slate-700 whitespace-pre-line">{cv.experience}</p>
-                </div>
-                <div>
-                  <h4 className="font-extrabold uppercase tracking-wider text-[10px] mb-1" style={{ color: theme.primary }}>Education</h4>
-                  <p className="text-slate-700 whitespace-pre-line">{cv.education}</p>
-                </div>
-                {layout.sidebar !== 'left' && (
-                  <>
-                    <div>
-                      <h4 className="font-extrabold uppercase tracking-wider text-[10px] mb-1" style={{ color: theme.primary }}>Skills</h4>
-                      <div className="flex flex-wrap gap-1">
-                        {skillsList.map((s) => (
-                          <span key={s} className="px-2 py-0.5 rounded font-semibold" style={{ background: theme.soft, color: theme.dark }}>
-                            {s}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <h4 className="font-extrabold uppercase tracking-wider text-[10px] mb-1" style={{ color: theme.primary }}>Languages</h4>
-                      <p className="text-slate-700">{cv.languages}</p>
-                    </div>
-                  </>
-                )}
-                <div>
-                  <h4 className="font-extrabold uppercase tracking-wider text-[10px] mb-1" style={{ color: theme.primary }}>Referees</h4>
-                  <p className="text-slate-700">{cv.referees}</p>
-                </div>
-              </div>
-            </div>
-
-            {layout.sidebar === 'right' && (
-              <aside className="w-[10px] shrink-0" style={{ background: theme.primary }} />
-            )}
+            <A4Document cv={cv} layout={layout} theme={theme} />
           </div>
         </div>
       </div>

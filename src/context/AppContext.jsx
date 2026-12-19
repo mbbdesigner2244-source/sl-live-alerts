@@ -155,19 +155,49 @@ export function AppProvider({ children }) {
         setGpsStatus('active');
         setShowLocationPrompt(false);
 
-        // Pinpoint Village / Town Reverse Geocoding (BigDataCloud free client API)
-        fetch(
-          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&localityLanguage=en`
-        )
-          .then((r) => (r.ok ? r.json() : null))
-          .then((geo) => {
-            const place = geo?.locality || geo?.city || geo?.principalSubdivision || '';
-            if (place) {
-              setLocalityName(place);
-              localStorage.setItem('sl_locality', place);
+        // Pinpoint Village/Town Reverse Geocoding: OpenStreetMap Nominatim primary + BigDataCloud fallback
+        const fetchPinpointLocation = async () => {
+          try {
+            const nomRes = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1`,
+              { headers: { 'Accept-Language': 'en' } }
+            );
+            if (nomRes.ok) {
+              const nom = await nomRes.json();
+              const addr = nom?.address || {};
+              const village = addr.village || addr.suburb || addr.hamlet || addr.town || addr.city || '';
+              const districtRaw = addr.state_district || addr.county || '';
+              const districtClean = districtRaw.replace(/\s*District$/i, '').trim();
+              const label =
+                village && districtClean && village.toLowerCase() !== districtClean.toLowerCase()
+                  ? `${village}, ${districtClean}`
+                  : village || districtClean || '';
+              if (label) {
+                setLocalityName(label);
+                localStorage.setItem('sl_locality', label);
+                return;
+              }
             }
-          })
-          .catch(() => {});
+          } catch {}
+
+          // Fallback: BigDataCloud free client reverse geocoding
+          try {
+            const bdcRes = await fetch(
+              `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&localityLanguage=en`
+            );
+            if (bdcRes.ok) {
+              const geo = await bdcRes.json();
+              const village = geo?.locality || geo?.city || '';
+              const district = (geo?.principalSubdivision || '').replace(/\s*Province$/i, '').trim();
+              const label = village && district ? `${village}, ${district}` : village || district || '';
+              if (label) {
+                setLocalityName(label);
+                localStorage.setItem('sl_locality', label);
+              }
+            }
+          } catch {}
+        };
+        fetchPinpointLocation();
       },
       () => {
         setGpsStatus('denied');
@@ -175,7 +205,7 @@ export function AppProvider({ children }) {
           setShowLocationPrompt(true);
         }
       },
-      { enableHighAccuracy: true, timeout: 9000, maximumAge: 180000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   }, []);
 
