@@ -36,6 +36,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "chore(data): auto-update live alerts & water levels [skip ci]"
+            git commit -m "chore(data): auto-update live alerts & water levels"
             git push
           fi
