@@ -22,7 +22,7 @@ export function AppProvider({ children }) {
   const [activeTab, setActiveTab] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
-    return ['feed', 'news', 'water', 'map', 'emergency'].includes(tab) ? tab : 'feed';
+    return ['feed', 'news', 'rates', 'water', 'map', 'emergency'].includes(tab) ? tab : 'feed';
   });
 
   // Location state (Smart Auto-GPS + District fallback)

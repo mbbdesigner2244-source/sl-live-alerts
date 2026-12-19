@@ -27,7 +27,7 @@ export default function ArticleReaderModal() {
 
   const title = pickText(data.title, lang);
   const summary = pickText(data.summary, lang);
-  const fullBody = pickText(data.body, lang) || summary;
+  const fullBody = pickText(data.fullContent, lang) || pickText(data.body, lang) || summary;
   const timeStr = formatTimeAgo(data.timestamp, lang);
   const dateStr = data.timestamp ? new Date(data.timestamp).toLocaleString(lang === 'si' ? 'si-LK' : 'en-GB') : '';
 

@@ -8,13 +8,14 @@ import { evaluateAndNotifyAlerts } from './services/notificationService';
 import { getNearestWaterBodies, computeFloodImpact } from './utils/geo';
 
 import Header from './components/Header';
-import BottomNav from './components/BottomNav';
 import LocationBar from './components/LocationBar';
 import LocationPromptBanner from './components/LocationPromptBanner';
 import HighRiskBanner from './components/HighRiskBanner';
 import StatsStrip from './components/StatsStrip';
+import CommunityPulse from './components/CommunityPulse';
 import AlertsFeed from './components/AlertsFeed';
 import NewsSection from './components/NewsSection';
+import RatesSection from './components/RatesSection';
 import WaterWeatherSection from './components/WaterWeatherSection';
 import LiveMapSection from './components/LiveMapSection';
 import EmergencyPage from './components/EmergencyPage';
@@ -37,7 +38,6 @@ function DashboardShell() {
   const [weatherError, setWeatherError] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Load alerts, water levels, and news JSON feeds
   const loadFeeds = useCallback(async () => {
     setIsRefreshing(true);
     try {
@@ -65,7 +65,6 @@ function DashboardShell() {
     return () => clearInterval(interval);
   }, [loadFeeds]);
 
-  // Fetch live Open-Meteo Weather when coordinates change
   const loadWeather = useCallback(async () => {
     setWeatherLoading(true);
     setWeatherError(false);
@@ -83,7 +82,6 @@ function DashboardShell() {
     loadWeather();
   }, [loadWeather]);
 
-  // Merge 48 water bodies + water_levels.json + live GloFAS discharge
   const enrichedWaterBodies = useMemo(() => {
     return SRI_LANKA_WATER_BODIES.map((wb) => {
       const jsonRow = waterMap[wb.id] || {};
@@ -105,13 +103,11 @@ function DashboardShell() {
     });
   }, [waterMap, gloFasMap]);
 
-  // Top 3 nearest via Haversine distance
   const nearestThree = useMemo(
     () => getNearestWaterBodies(coords.lat, coords.lng, enrichedWaterBodies, 3),
     [coords.lat, coords.lng, enrichedWaterBodies]
   );
 
-  // Fetch live GloFAS for nearest 3
   const nearestIdsKey = nearestThree.map((w) => w.id).join(',');
   useEffect(() => {
     if (!nearestThree.length) return;
@@ -154,10 +150,13 @@ function DashboardShell() {
 
   return (
     <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden flex flex-col">
-      <Header onRefresh={handleRefreshAll} isRefreshing={isRefreshing || weatherLoading} />
+      <Header
+        onRefresh={handleRefreshAll}
+        isRefreshing={isRefreshing || weatherLoading}
+        counts={{ alerts: alerts.length, highWater: highWaterCount }}
+      />
       <LocationPromptBanner />
       <HighRiskBanner alert={highRiskBanner} />
-      <BottomNav counts={{ alerts: alerts.length, highWater: highWaterCount }} />
       <LocationBar lastUpdated={lastUpdated} />
       <StatsStrip
         alerts={alerts}
@@ -166,9 +165,15 @@ function DashboardShell() {
         highestNearRisk={highestNearRisk}
       />
 
-      <main className="flex-1 w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 pt-5 space-y-6">
-        {activeTab === 'feed' && <AlertsFeed alerts={alerts} />}
+      <main className="flex-1 w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 pt-5 space-y-5">
+        {activeTab === 'feed' && (
+          <>
+            <CommunityPulse />
+            <AlertsFeed alerts={alerts} />
+          </>
+        )}
         {activeTab === 'news' && <NewsSection news={news} />}
+        {activeTab === 'rates' && <RatesSection />}
         {activeTab === 'water' && (
           <WaterWeatherSection
             weather={weather}

@@ -26,9 +26,39 @@ export const translations = {
     nav: {
       feed: 'Alerts',
       news: 'පුවත්',
-      water: 'ජල & කාලගුණ',
+      rates: 'මිල ගණන්',
+      water: 'ජලය & කාලගුණය',
       map: 'සිතියම',
       emergency: 'SOS',
+    },
+
+    pulse: {
+      title: 'ඔබේ ප්‍රදේශයේ දැන් තත්ත්වය?',
+      sub: 'එක් ක්ලික් එකකින් ඔබේ ප්‍රදේශයේ තත්ත්වය බෙදාගන්න',
+      totalVotes: 'වාර්තා',
+      rain: '🌧️ වහිනවා',
+      noPower: '⚡ ලයිට් නෑ',
+      traffic: '🚗 ට්‍රැෆික්',
+      normal: '☀️ සාමාන්‍යයි',
+    },
+
+    rates: {
+      title: 'දෛනික තොරතුරු සහ මිල ගණන්',
+      fxTitle: 'සජීවී විනිමය අනුපාත (LKR)',
+      fxSub: 'ජාත්‍යන්තර මුදල් ඒකක 1ක් සඳහා ශ්‍රී ලංකා රුපියල්',
+      fuelTitle: 'ඉන්ධන මිල (ලංකා ඛනිජ තෙල්)',
+      gasTitle: 'ගෘහස්ථ ගෑස් මිල (Litro / Laugfs)',
+      goldTitle: 'රන් මිල (වෙළඳපොළ යොමු අගය)',
+      holidaysTitle: 'ළඟම නිවාඩු දින & රාහු කාලය',
+      nextPoya: 'ළඟම පෝය දිනය',
+      nextHoliday: 'ළඟම රජයේ/බැංකු නිවාඩුව',
+      daysLeft: 'දින {d}කින්',
+      todayLabel: 'අදයි!',
+      rahuTitle: 'අද දවසේ රාහු කාලය',
+      perLiter: 'ලීටරය',
+      perUnit: 'සිලින්ඩරය',
+      sovereign: 'පවුම (8g)',
+      referenceNote: 'සටහන: ඉන්ධන, ගෑස් සහ රන් මිල සාමාන්‍ය වෙළඳපොළ යොමු අගයන් වේ.',
     },
 
     notifications: {
@@ -250,9 +280,39 @@ export const translations = {
     nav: {
       feed: 'Alerts',
       news: 'News',
+      rates: 'Rates',
       water: 'Water & Weather',
       map: 'Map',
       emergency: 'SOS',
+    },
+
+    pulse: {
+      title: 'How is it in your area right now?',
+      sub: 'Live 1-tap community check-in',
+      totalVotes: 'reports',
+      rain: '🌧️ Raining',
+      noPower: '⚡ No Power',
+      traffic: '🚗 Traffic',
+      normal: '☀️ Normal',
+    },
+
+    rates: {
+      title: 'Daily Rates & Sri Lanka Info',
+      fxTitle: 'Live Exchange Rates (LKR)',
+      fxSub: 'Sri Lankan Rupees per 1 foreign unit',
+      fuelTitle: 'Fuel Prices (Ceypetco Reference)',
+      gasTitle: 'Cooking Gas (Litro / Laugfs)',
+      goldTitle: 'Gold Prices (Market Reference)',
+      holidaysTitle: 'Upcoming Holidays & Rahu Kalaya',
+      nextPoya: 'Next Poya Day',
+      nextHoliday: 'Next Public / Bank Holiday',
+      daysLeft: 'In {d} days',
+      todayLabel: 'Today!',
+      rahuTitle: 'Today\'s Rahu Kalaya',
+      perLiter: 'per Liter',
+      perUnit: 'Cylinder',
+      sovereign: '1 Sovereign (8g)',
+      referenceNote: 'Note: Fuel, Gas & Gold figures are local Sri Lanka market reference prices.',
     },
 
     notifications: {
@@ -474,9 +534,39 @@ export const translations = {
     nav: {
       feed: 'Alerts',
       news: 'செய்திகள்',
+      rates: 'விலைகள்',
       water: 'நீர் & வானிலை',
       map: 'வரைபடம்',
       emergency: 'SOS',
+    },
+
+    pulse: {
+      title: 'உங்கள் பகுதியில் இப்போது நிலை என்ன?',
+      sub: 'ஒரே கிளிக்கில் நேரலை சமூகத் தகவல்',
+      totalVotes: 'பதிவுகள்',
+      rain: '🌧️ மழை',
+      noPower: '⚡ மின்சாரம் இல்லை',
+      traffic: '🚗 நெரிசல்',
+      normal: '☀️ சாதாரணம்',
+    },
+
+    rates: {
+      title: 'தினசரி விலைகள் & இலங்கை தகவல்கள்',
+      fxTitle: 'நேரலை நாணய மாற்று விகிதம் (LKR)',
+      fxSub: '1 வெளிநாட்டு நாணயத்திற்கான இலங்கை ரூபாய் மதிப்பு',
+      fuelTitle: 'எரிபொருள் விலைகள் (குறிப்பு)',
+      gasTitle: 'சமையல் எரிவாயு (Litro / Laugfs)',
+      goldTitle: 'தங்க விலை (சந்தை குறிப்பு)',
+      holidaysTitle: 'விடுமுறை நாட்கள் & ராகு காலம்',
+      nextPoya: 'அடுத்த பௌர்ணமி தினம்',
+      nextHoliday: 'அடுத்த பொது / வங்கி விடுமுறை',
+      daysLeft: '{d} நாட்களில்',
+      todayLabel: 'இன்று!',
+      rahuTitle: 'இன்றைய ராகு காலம்',
+      perLiter: 'லிட்டர்',
+      perUnit: 'சிலிண்டர்',
+      sovereign: '1 பவுன் (8g)',
+      referenceNote: 'குறிப்பு: எரிபொருள், எரிவாயு மற்றும் தங்க விலைகள் சந்தை குறிப்பு மதிப்புகளாகும்.',
     },
 
     notifications: {

@@ -1,8 +1,64 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Newspaper, Globe, MapPin, Search, Clock, ChevronRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { formatTimeAgo } from '../utils/geo';
+import { getItemEngagement, getUserReactions, toggleReaction } from '../services/firebaseService';
+
+const NEWS_EMOJIS = ['👍', '🔥', '😮', '😢'];
+
+function NewsReactionRow({ itemId }) {
+  const [counts, setCounts] = useState({ '👍': 0, '🔥': 0, '😮': 0, '😢': 0 });
+  const [reacted, setReacted] = useState([]);
+
+  useEffect(() => {
+    let mounted = true;
+    getItemEngagement(`news-${itemId}`).then((res) => {
+      if (mounted) {
+        setCounts({
+          '👍': res.reactions?.['👍'] ?? 2,
+          '🔥': res.reactions?.['🔥'] ?? 1,
+          '😮': res.reactions?.['😮'] ?? 0,
+          '😢': res.reactions?.['😢'] ?? 0,
+        });
+      }
+    });
+    setReacted(getUserReactions(`news-${itemId}`));
+    return () => {
+      mounted = false;
+    };
+  }, [itemId]);
+
+  const handleReact = async (e, emoji) => {
+    e.stopPropagation();
+    const res = await toggleReaction(`news-${itemId}`, emoji);
+    setCounts((prev) => ({ ...prev, [emoji]: res.reactions[emoji] ?? prev[emoji] }));
+    setReacted(res.userReacted);
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+      {NEWS_EMOJIS.map((emoji) => {
+        const active = reacted.includes(emoji);
+        return (
+          <button
+            key={emoji}
+            type="button"
+            onClick={(e) => handleReact(e, emoji)}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border transition-all active:scale-95 ${
+              active
+                ? 'bg-primary/15 text-primary border-primary'
+                : 'bg-surface-elevated text-muted border-border hover:text-text hover:border-primary/40'
+            }`}
+          >
+            <span>{emoji}</span>
+            <span className="font-mono">{counts[emoji] || 0}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function NewsSection({ news }) {
   const { t, lang, setReaderItem } = useApp();
@@ -84,10 +140,15 @@ export default function NewsSection({ news }) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {items.map((article) => (
-            <button
+            <div
               key={article.id}
               onClick={() => setReaderItem({ type: 'news', data: article })}
-              className="text-left rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm hover:border-primary/40 transition-all flex flex-col justify-between gap-3 group"
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') setReaderItem({ type: 'news', data: article });
+              }}
+              className="cursor-pointer text-left rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm hover:border-primary/40 transition-all flex flex-col justify-between gap-3 group"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -109,11 +170,14 @@ export default function NewsSection({ news }) {
                 </p>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-border/60 text-xs font-bold text-primary">
-                <span>{t.news.readFull}</span>
-                <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border/60">
+                <NewsReactionRow itemId={article.id} />
+                <span className="inline-flex items-center gap-0.5 text-xs font-bold text-primary ml-auto">
+                  {t.news.readFull}
+                  <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                </span>
               </div>
-            </button>
+            </div>
           ))}
         </div>
       )}

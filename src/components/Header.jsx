@@ -9,6 +9,11 @@ import {
   Check,
   WifiOff,
   RefreshCw,
+  Newspaper,
+  Coins,
+  CloudSun,
+  Map as MapIcon,
+  PhoneCall,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LANGUAGES, THEME_MODES, pickText } from '../i18n/translations';
@@ -35,7 +40,7 @@ function BrandShieldLogo() {
   );
 }
 
-export default function Header({ onRefresh, isRefreshing }) {
+export default function Header({ onRefresh, isRefreshing, counts = {} }) {
   const {
     lang,
     setLang,
@@ -48,7 +53,23 @@ export default function Header({ onRefresh, isRefreshing }) {
     isOnline,
     isInstalled,
     triggerInstall,
+    activeTab,
+    setActiveTab,
   } = useApp();
+
+  const navItems = [
+    { id: 'feed', label: t.nav.feed, icon: Bell, badge: counts.alerts },
+    { id: 'news', label: t.nav.news, icon: Newspaper },
+    { id: 'rates', label: t.nav.rates, icon: Coins },
+    { id: 'water', label: t.nav.water, icon: CloudSun, badge: counts.highWater },
+    { id: 'map', label: t.nav.map, icon: MapIcon },
+    { id: 'emergency', label: t.nav.emergency, icon: PhoneCall, isSos: true },
+  ];
+
+  const handleTabClick = (id) => {
+    setActiveTab(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const currentThemeObj = THEME_MODES.find((m) => m.id === themeMode) || THEME_MODES[0];
   const ThemeIcon = themeMode === 'light' ? Sun : themeMode === 'dark' ? Moon : Monitor;
@@ -167,6 +188,46 @@ export default function Header({ onRefresh, isRefreshing }) {
             </button>
           </div>
         </div>
+
+        {/* Sticky Top Scrollable Icon Navigation Bar (Zero Netlify Badge Overlap) */}
+        <nav
+          aria-label="Primary Navigation"
+          className="w-full max-w-full min-w-0 pt-2.5 mt-2 border-t border-border/50"
+        >
+          <div className="w-full max-w-full flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => handleTabClick(item.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all shrink-0 ${
+                    active
+                      ? item.isSos
+                        ? 'bg-danger text-white border-danger shadow-sm'
+                        : 'bg-primary text-primary-fg border-primary shadow-sm'
+                      : item.isSos
+                      ? 'bg-danger/10 text-danger border-danger/25 hover:bg-danger/15'
+                      : 'bg-surface-elevated/80 text-muted border-transparent hover:text-text hover:border-border'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{item.label}</span>
+                  {item.badge > 0 && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[9px] font-extrabold leading-none ${
+                        active ? 'bg-black/20 text-white' : 'bg-surface text-text'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </div>
     </header>
   );
