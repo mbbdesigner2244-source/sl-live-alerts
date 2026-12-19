@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-19T22:24:55Z",
+  "updatedAt": "2026-12-19T22:56:45Z",
   "local": [
     {
       "id": "news-lk-1",
       "region": "local",
       "category": "Weather & Civic",
       "source": "SL Civic Desk",
-      "timestamp": "2026-12-19T21:54:55Z",
+      "timestamp": "2026-12-19T22:26:45Z",
       "link": "https://www.meteo.gov.lk/",
       "title": {
         "si": "පළාත් කිහිපයකට ඉදිරි පැය 48 තුළ සවස් කාලයේ වැසි වැඩි වන ලකුණු",
@@ -29,7 +29,7 @@
       "region": "local",
       "category": "Transport",
       "source": "Highway & Rail Desk",
-      "timestamp": "2026-12-19T21:06:55Z",
+      "timestamp": "2026-12-19T21:38:45Z",
       "link": "https://www.rda.gov.lk/",
       "title": {
         "si": "අධිවේගී මාර්ග පිටවීම්වල තදබදය අවම කිරීමට අමතර කවුළු",
@@ -52,7 +52,7 @@
       "region": "local",
       "category": "Digital Safety",
       "source": "Sri Lanka CERT",
-      "timestamp": "2026-12-19T20:00:55Z",
+      "timestamp": "2026-12-19T20:32:45Z",
       "link": "https://www.cert.gov.lk/",
       "title": {
         "si": "SMS සහ WhatsApp ඔස්සේ එන ව්‍යාජ බැංකු Links ගැන විමසිලිමත් වන්න",
@@ -75,7 +75,7 @@
       "region": "local",
       "category": "Economy & Digital",
       "source": "SL Tech & Finance",
-      "timestamp": "2026-12-19T18:36:55Z",
+      "timestamp": "2026-12-19T19:08:45Z",
       "link": "https://www.cbsl.gov.lk/",
       "title": {
         "si": "ඩිජිටල් ගෙවීම් සහ QR ගනුදෙනු දිවයින පුරා සීඝ්‍රයෙන් ඉහළට",
@@ -100,7 +100,7 @@
       "region": "international",
       "category": "Global Climate",
       "source": "BBC World / WMO",
-      "timestamp": "2026-12-19T21:18:55Z",
+      "timestamp": "2026-12-19T21:50:45Z",
       "link": "https://www.bbc.com/news/world",
       "title": {
         "si": "ඉන්දියන් සාගර කලාපයේ කාලගුණ අනාවැකි වේගවත් කිරීමට නව චන්ද්‍රිකා දත්ත",
@@ -123,7 +123,7 @@
       "region": "international",
       "category": "Tech & Safety",
       "source": "Al Jazeera / Tech",
-      "timestamp": "2026-12-19T19:48:55Z",
+      "timestamp": "2026-12-19T20:20:45Z",
       "link": "https://www.aljazeera.com/news/",
       "title": {
         "si": "Offline පවා වැඩ කරන Civic Web Apps ලොව පුරා ජනප්‍රිය වෙයි",
@@ -146,7 +146,7 @@
       "region": "international",
       "category": "Aviation & Maritime",
       "source": "Reuters World",
-      "timestamp": "2026-12-19T18:12:55Z",
+      "timestamp": "2026-12-19T18:44:45Z",
       "link": "https://www.reuters.com/world/",
       "title": {
         "si": "ආසියානු ගුවන් හා නාවික මාර්ග සඳහා සජීවී කාලගුණ හුවමාරුව ශක්තිමත් කෙරේ",
@@ -169,7 +169,7 @@
       "region": "international",
       "category": "Energy & Science",
       "source": "Global Science Desk",
-      "timestamp": "2026-12-19T16:54:55Z",
+      "timestamp": "2026-12-19T17:26:45Z",
       "link": "https://www.iea.org/",
       "title": {
         "si": "සූර්ය බලශක්ති සහ බැටරි ගබඩා පද්ධති මිල ගණන් වාර්තාගත ලෙස පහළට",
