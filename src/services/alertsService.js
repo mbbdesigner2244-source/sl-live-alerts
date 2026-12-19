@@ -122,10 +122,10 @@ export async function loadLotteryFeed() {
   return { lastUpdated: '', draws: [] };
 }
 
-// Real-time Netlify Serverless Function feed (30-50+ News + ESPN Multi-Sports Scoreboards)
+// Real-time Cloudflare Pages Function feed (30-50+ News + ESPN Multi-Sports Scoreboards)
 export async function loadLiveFeed() {
   try {
-    const res = await fetch(`/.netlify/functions/live-feed?t=${Math.floor(Date.now() / 120000)}`);
+    const res = await fetch(`/api/live-feed?t=${Math.floor(Date.now() / 120000)}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const ct = res.headers.get('content-type') || '';
     if (!ct.includes('application/json')) throw new Error('Not JSON');

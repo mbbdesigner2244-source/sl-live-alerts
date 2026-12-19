@@ -39,7 +39,7 @@ export default function AiAssistant({ contextSummary = '' }) {
     setLoading(true);
 
     try {
-      const res = await fetch('/.netlify/functions/ai-chat', {
+      const res = await fetch('/api/ai-chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -65,8 +65,8 @@ export default function AiAssistant({ contextSummary = '' }) {
           role: 'assistant',
           text:
             lang === 'en'
-              ? 'AI Assistant runs via Netlify Functions (`/.netlify/functions/ai-chat`) with GEMINI_API_KEY configured on Netlify.'
-              : 'AI Assistant ක්‍රියාත්මක වන්නේ Netlify Functions (`/.netlify/functions/ai-chat`) මඟිනි. Netlify හි `GEMINI_API_KEY` සැකසූ විට මෙය සජීවීව පිළිතුරු ලබා දේ.',
+              ? 'AI Assistant runs via Cloudflare Pages Functions (`/api/ai-chat`) with GEMINI_API_KEY configured on Cloudflare Pages.'
+              : 'AI Assistant ක්‍රියාත්මක වන්නේ Cloudflare Pages Functions (`/api/ai-chat`) මඟිනි. Cloudflare Pages හි `GEMINI_API_KEY` සැකසූ විට මෙය සජීවීව පිළිතුරු ලබා දේ.',
         },
       ]);
     } finally {
