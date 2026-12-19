@@ -121,3 +121,16 @@ export async function loadLotteryFeed() {
   } catch {}
   return { lastUpdated: '', draws: [] };
 }
+
+// Real-time Netlify Serverless Function feed (30-50+ News + ESPN Multi-Sports Scoreboards)
+export async function loadLiveFeed() {
+  try {
+    const res = await fetch(`/.netlify/functions/live-feed?t=${Math.floor(Date.now() / 120000)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) throw new Error('Not JSON');
+    return await res.json();
+  } catch {
+    return null;
+  }
+}

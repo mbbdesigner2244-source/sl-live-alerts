@@ -5,7 +5,7 @@ import { SRI_LANKA_DISTRICTS } from '../data/sriLankaDistricts';
 import { pickText } from '../i18n/translations';
 
 export default function LocationBar({ lastUpdated }) {
-  const { lang, t, districtId, selectDistrict, coords, gpsStatus, detectGps } = useApp();
+  const { lang, t, districtId, selectDistrict, coords, localityName, gpsStatus, detectGps } = useApp();
 
   return (
     <div className="w-full max-w-7xl min-w-0 mx-auto px-3 sm:px-6 pt-3">
@@ -57,7 +57,12 @@ export default function LocationBar({ lastUpdated }) {
           )}
         </div>
 
-        <div className="flex items-center gap-3 text-[11px] text-muted font-mono">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted font-mono">
+          {localityName && (
+            <span className="font-sans font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+              📍 {localityName}
+            </span>
+          )}
           <span>
             {coords.lat.toFixed(3)}°N, {coords.lng.toFixed(3)}°E
           </span>

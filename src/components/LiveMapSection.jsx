@@ -349,6 +349,18 @@ export default function LiveMapSection({ waterList, alerts, nearestThree }) {
             />
           )}
         </div>
+
+        {/* Always-Visible Map Color Legend */}
+        <div className="rounded-2xl bg-surface-elevated border border-border/80 p-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-semibold text-muted">
+          <span className="font-extrabold text-text uppercase tracking-wider text-[10px]">
+            {lang === 'si' ? 'වර්ණ විස්තරය:' : lang === 'ta' ? 'நிற விளக்கம்:' : 'Map Color Legend:'}
+          </span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> {lang === 'si' ? 'සාමාන්‍ය ජල මට්ටම' : 'Normal Water'}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> {lang === 'si' ? 'අවධානයෙන් / වාන්' : 'Watch / Spill'}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /> {lang === 'si' ? 'ගංවතුර / අධි අවදානම්' : 'Flood / Critical'}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> {lang === 'si' ? 'සාමාන්‍ය Alert' : 'General Alert'}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-sky-400 ring-2 ring-white/50" /> {lang === 'si' ? 'ඔබේ GPS ස්ථානය' : 'Your GPS'}</span>
+        </div>
       </div>
     </section>
   );

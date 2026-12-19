@@ -7,12 +7,16 @@ import {
   Ticket,
   TrainFront,
   Droplet,
+  Droplets,
   ClipboardCheck,
+  Calculator,
+  Hospital,
+  Fuel,
+  FileText,
+  UtensilsCrossed,
+  Trophy,
   ArrowLeft,
   AlertTriangle,
-  Sunrise,
-  Sunset,
-  Clock,
   Share2,
   CheckCircle2,
 } from 'lucide-react';
@@ -20,45 +24,14 @@ import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { SRI_LANKA_DISTRICTS } from '../data/sriLankaDistricts';
 import RatesSection from './RatesSection';
-
-// Complete 2027 Sri Lanka Official Holidays (All 12 Poya Days + Public/Bank/Mercantile)
-const SL_HOLIDAYS_2027 = [
-  { date: '2027-01-15', type: 'Public/Bank/Merc', name: { si: 'තෛපොංගල් දිනය', en: 'Tamil Thai Pongal Day', ta: 'தைப்பொங்கல் தினம்' } },
-  { date: '2027-01-22', type: 'Poya', name: { si: 'දුරුතු පුර පසළොස්වක පෝය', en: 'Duruthu Full Moon Poya', ta: 'துருது பௌர்ணமி' } },
-  { date: '2027-02-04', type: 'Public/Bank/Merc', name: { si: 'ජාතික නිදහස් දිනය', en: 'National Independence Day', ta: 'தேசிய சுதந்திர தினம்' } },
-  { date: '2027-02-20', type: 'Poya', name: { si: 'නවම් පුර පසළොස්වක පෝය', en: 'Navam Full Moon Poya', ta: 'நவம் பௌர்ணமி' } },
-  { date: '2027-03-06', type: 'Public/Bank', name: { si: 'මහා ශිව රාත්‍රී දිනය', en: 'Maha Sivarathri Day', ta: 'மகா சிவராத்திரி' } },
-  { date: '2027-03-10', type: 'Public/Bank', name: { si: 'ඊදුල් ෆිතර් (රාමසාන්)', en: 'Id-Ul-Fitr (Ramazan)', ta: 'ஈதுல் பித்ர்' } },
-  { date: '2027-03-22', type: 'Poya', name: { si: 'මැදින් පුර පසළොස්වක පෝය', en: 'Medin Full Moon Poya', ta: 'மெதின் பௌர்ணமி' } },
-  { date: '2027-03-26', type: 'Public/Bank', name: { si: 'මහ සිකුරාදා', en: 'Good Friday', ta: 'புனித வெள்ளி' } },
-  { date: '2027-04-13', type: 'Public/Bank/Merc', name: { si: 'අලුත් අවුරුදු පෙර දිනය', en: 'Sinhala & Tamil New Year Eve', ta: 'புத்தாண்டு முன் தினம்' } },
-  { date: '2027-04-14', type: 'Public/Bank/Merc', name: { si: 'සිංහල හා දෙමළ අලුත් අවුරුද්ද', en: 'Sinhala & Tamil New Year Day', ta: 'தமிழ் சிங்கள புத்தாண்டு' } },
-  { date: '2027-04-20', type: 'Poya', name: { si: 'බක් පුර පසළොස්වක පෝය', en: 'Bak Full Moon Poya', ta: 'பக் பௌர்ணமி' } },
-  { date: '2027-05-01', type: 'Public/Bank/Merc', name: { si: 'ලෝක කම්කරු දිනය', en: 'May Day', ta: 'மே தினம்' } },
-  { date: '2027-05-17', type: 'Public/Bank', name: { si: 'ඊදුල් අල්හා (හජ්ජි)', en: 'Id-Ul-Alha (Hadji)', ta: 'ஹஜ்ஜுப் பெருநாள்' } },
-  { date: '2027-05-20', type: 'Poya', name: { si: 'වෙසක් පුර පසළොස්වක පෝය', en: 'Vesak Full Moon Poya', ta: 'வெசாக் பௌர்ணமி' } },
-  { date: '2027-05-21', type: 'Public/Bank/Merc', name: { si: 'වෙසක් පසු දිනය', en: 'Day Following Vesak Poya', ta: 'வெசாக் மறுநாள்' } },
-  { date: '2027-06-18', type: 'Poya', name: { si: 'පොසොන් පුර පසළොස්වක පෝය', en: 'Poson Full Moon Poya', ta: 'பொசன் பௌர்ணமி' } },
-  { date: '2027-07-18', type: 'Poya', name: { si: 'ඇසළ පුර පසළොස්වක පෝය', en: 'Esala Full Moon Poya', ta: 'எசல பௌர்ணமி' } },
-  { date: '2027-08-16', type: 'Poya', name: { si: 'නිකිණි පුර පසළොස්වක පෝය', en: 'Nikini Full Moon Poya', ta: 'நிக்கினி பௌர்ணமி' } },
-  { date: '2027-08-16', type: 'Public/Bank/Merc', name: { si: 'මිලාද්-උන්-නබි', en: 'Milad-Un-Nabi', ta: 'மீலாதுன் நபி' } },
-  { date: '2027-09-15', type: 'Poya', name: { si: 'බිනර පුර පසළොස්වක පෝය', en: 'Binara Full Moon Poya', ta: 'பினர பௌர்ணமி' } },
-  { date: '2027-10-14', type: 'Poya', name: { si: 'වප් පුර පසළොස්වක පෝය', en: 'Vap Full Moon Poya', ta: 'வப் பௌர்ணமி' } },
-  { date: '2027-10-29', type: 'Public/Bank', name: { si: 'දීපවාලි උත්සව දිනය', en: 'Deepavali Festival Day', ta: 'தீபாவளி பண்டிகை' } },
-  { date: '2027-11-13', type: 'Poya', name: { si: 'ඉල් පුර පසළොස්වක පෝය', en: 'Il Full Moon Poya', ta: 'இல் பௌர்ணமி' } },
-  { date: '2027-12-13', type: 'Poya', name: { si: 'උඳුවප් පුර පසළොස්වක පෝය', en: 'Unduvap Full Moon Poya', ta: 'உந்துவப் பௌர்ணமி' } },
-  { date: '2027-12-25', type: 'Public/Bank/Merc', name: { si: 'නත්තල් දිනය', en: 'Christmas Day', ta: 'நத்தார் தினம்' } },
-];
-
-const RAHU_WEEK = [
-  { day: { si: 'ඉරිදා', en: 'Sunday', ta: 'ஞாயிறு' }, time: '04:30 PM – 06:00 PM' },
-  { day: { si: 'සඳුදා', en: 'Monday', ta: 'திங்கள்' }, time: '07:30 AM – 09:00 AM' },
-  { day: { si: 'අඟහරුවාදා', en: 'Tuesday', ta: 'செவ்வாய்' }, time: '03:00 PM – 04:30 PM' },
-  { day: { si: 'බදාදා', en: 'Wednesday', ta: 'புதன்' }, time: '12:00 PM – 01:30 PM' },
-  { day: { si: 'බ්‍රහස්පතින්දා', en: 'Thursday', ta: 'வியாழன்' }, time: '01:30 PM – 03:00 PM' },
-  { day: { si: 'සිකුරාදා', en: 'Friday', ta: 'வெள்ளி' }, time: '10:30 AM – 12:00 PM' },
-  { day: { si: 'සෙනසුරාදා', en: 'Saturday', ta: 'சனி' }, time: '09:00 AM – 10:30 AM' },
-];
+import MultiSportsHub from './MultiSportsHub';
+import CalculatorTool from './services/CalculatorTool';
+import WaterBillTool from './services/WaterBillTool';
+import HolidayCalendarTool from './services/HolidayCalendarTool';
+import HealthFacilitiesTool from './services/HealthFacilitiesTool';
+import NearbyStationsMapTool from './services/NearbyStationsMapTool';
+import CvBuilderTool from './services/CvBuilderTool';
+import RecipesHubTool from './services/RecipesHubTool';
 
 // 2026 PUCSL Domestic CEB Tariff Estimator (with Fixed Charge + 2.5% SSCL)
 function calculateCebBill(unitsRaw) {
@@ -67,7 +40,6 @@ function calculateCebBill(unitsRaw) {
   let fixed = 0;
 
   if (u <= 60) {
-    // Low-usage domestic block
     if (u <= 30) {
       energy = u * 6.0;
       fixed = 100;
@@ -76,7 +48,6 @@ function calculateCebBill(unitsRaw) {
       fixed = 250;
     }
   } else {
-    // Standard domestic block (>60 kWh)
     const b1 = Math.min(u, 60);
     const b2 = Math.max(0, Math.min(u, 90) - 60);
     const b3 = Math.max(0, Math.min(u, 120) - 90);
@@ -205,55 +176,6 @@ function DambullaVegTool({ lang }) {
   );
 }
 
-function Holidays2027Tool({ lang }) {
-  const todayRahu = RAHU_WEEK[new Date().getDay()];
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="rounded-3xl bg-surface border border-border p-4 space-y-1">
-          <div className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-            <Clock className="w-4 h-4" />
-            <span>{lang === 'si' ? 'අද රාහු කාලය' : "Today's Rahu Kalaya"} • {pickText(todayRahu.day, lang)}</span>
-          </div>
-          <div className="font-mono text-lg font-black text-text">{todayRahu.time}</div>
-        </div>
-        <div className="rounded-3xl bg-surface border border-border p-4 flex items-center justify-between">
-          <div>
-            <div className="text-[11px] text-muted flex items-center gap-1"><Sunrise className="w-3.5 h-3.5 text-amber-500" /> Sunrise</div>
-            <div className="font-mono text-base font-black text-text">06:18 AM</div>
-          </div>
-          <div>
-            <div className="text-[11px] text-muted flex items-center gap-1"><Sunset className="w-3.5 h-3.5 text-orange-500" /> Sunset</div>
-            <div className="font-mono text-base font-black text-text">06:01 PM</div>
-          </div>
-        </div>
-      </div>
-
-      <div className="rounded-3xl bg-surface border border-border p-4 sm:p-5 space-y-3">
-        <h3 className="text-sm font-extrabold text-text flex items-center gap-2">
-          <CalendarDays className="w-4 h-4 text-primary" />
-          <span>2027 Sri Lanka Official Holidays & All 12 Poya Days</span>
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-96 overflow-y-auto pr-1">
-          {SL_HOLIDAYS_2027.map((h, i) => (
-            <div key={i} className="flex items-center justify-between gap-2 rounded-2xl bg-surface-elevated border border-border/70 px-3 py-2">
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-text truncate">{pickText(h.name, lang)}</div>
-                <div className="text-[10px] text-muted font-mono">{h.date} • {h.type}</div>
-              </div>
-              {h.type === 'Poya' && (
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-primary/12 text-primary shrink-0">
-                  POYA
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function LotteryTool({ lottery, lang }) {
   return (
     <div className="rounded-3xl bg-surface border border-border p-5 space-y-3 shadow-sm">
@@ -280,10 +202,7 @@ function LotteryTool({ lottery, lang }) {
                 </span>
               )}
               {(d.numbers || []).map((num, idx) => (
-                <span
-                  key={idx}
-                  className="w-7 h-7 rounded-full bg-surface border border-border font-mono text-xs font-extrabold text-text flex items-center justify-center"
-                >
+                <span key={idx} className="w-7 h-7 rounded-full bg-surface border border-border font-mono text-xs font-extrabold text-text flex items-center justify-center">
                   {num}
                 </span>
               ))}
@@ -350,7 +269,7 @@ function TransportTool({ lang }) {
                       : 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
                   }`}
                 >
-                  {isDelayed ? 'Delayed (Passenger)' : 'On Time'}
+                  {isDelayed ? 'Delayed' : 'On Time'}
                 </button>
               </div>
             );
@@ -449,10 +368,7 @@ function BloodRequestsTool({ lang }) {
                 <div className="text-[11px] text-muted">{r.district} • {r.phone}</div>
               </div>
             </div>
-            <button
-              onClick={() => shareBloodWa(r)}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#25D366] text-black text-xs font-extrabold shrink-0"
-            >
+            <button onClick={() => shareBloodWa(r)} className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#25D366] text-black text-xs font-extrabold shrink-0">
               <Share2 className="w-3.5 h-3.5" />
               <span>WhatsApp</span>
             </button>
@@ -463,12 +379,66 @@ function BloodRequestsTool({ lang }) {
   );
 }
 
-function GovDocsChecklistTool() {
+// 100% Trilingual Gov Docs Checklist (Sinhala, English, Tamil)
+function GovDocsChecklistTool({ lang }) {
   const DOCS = [
-    { id: 'passport', title: 'Passport (All-Island / One-Day)', items: ['Completed Form K35A', 'Original Birth Certificate + Copy', 'Original NIC + Copy', 'Studio Photo Slip (Authorized)', 'Current Passport (if renewal)'] },
-    { id: 'license', title: 'Driving License (DMT)', items: ['National Identity Card (NIC)', 'NTMI Medical Fitness Certificate', 'Original Birth Certificate', 'Existing License (for renewal)'] },
-    { id: 'nic', title: 'National Identity Card (DRP)', items: ['Application Form (V1/V7/V8 via GN)', 'Original Birth Certificate', 'Studio Photo Receipt', 'Police Report (only if lost)'] },
-    { id: 'revenue', title: 'e-Revenue License (Vehicle)', items: ['Previous Year Revenue License', 'Valid Insurance Certificate', 'Valid Vehicle Emission Test (VET)', 'Credit/Debit Card for online pay'] },
+    {
+      id: 'passport',
+      title: {
+        si: 'විදේශ ගමන් බලපත්‍රය (Passport)',
+        en: 'Passport (All-Island / One-Day)',
+        ta: 'கடவுச்சீட்டு (Passport)',
+      },
+      items: [
+        { si: 'සම්පූර්ණ කළ K35A අයදුම්පත', en: 'Completed Form K35A', ta: 'பூர்த்தி செய்யப்பட்ட K35A படிவம்' },
+        { si: 'උප්පැන්න සහතිකයේ මුල් පිටපත සහ ඡායා පිටපතක්', en: 'Original Birth Certificate + Copy', ta: 'பிறப்புச் சான்றிதழ் அசல் மற்றும் நகல்' },
+        { si: 'ජාතික හැඳුනුම්පතේ මුල් පිටපත සහ ඡායා පිටපතක්', en: 'Original NIC + Copy', ta: 'தேசிய அடையாள அட்டை அசல் மற்றும் நகல்' },
+        { si: 'අනුමත ස්ටූඩියෝ ප්‍රමාණයේ වර්ණ ඡායාරූප කුවිතාන්සිය', en: 'Authorized Studio Photo Receipt', ta: 'அங்கீகரிக்கப்பட்ட ஸ்டுடியோ புகைப்பட ரசீது' },
+        { si: 'දැනට ඇති Passport එක (අලුත් කිරීමට නම්)', en: 'Current Passport (if renewal)', ta: 'தற்போதைய கடவுச்சீட்டு (புதுப்பிப்பதற்கு)' },
+      ],
+    },
+    {
+      id: 'license',
+      title: {
+        si: 'රියැදුරු බලපත්‍රය (Driving License)',
+        en: 'Driving License (DMT)',
+        ta: 'சாரதி அனுமதிப்பத்திரம்',
+      },
+      items: [
+        { si: 'ජාතික හැඳුනුම්පතේ මුල් පිටපත (NIC)', en: 'Original National Identity Card (NIC)', ta: 'தேசிய அடையாள அட்டை (அசல்)' },
+        { si: 'NTMI වෛද්‍ය යෝග්‍යතා සහතිකය', en: 'NTMI Medical Fitness Certificate', ta: 'NTMI மருத்துவ தகுதிச் சான்றிதழ்' },
+        { si: 'උප්පැන්න සහතිකයේ මුල් පිටපත', en: 'Original Birth Certificate', ta: 'பிறப்புச் சான்றிதழ் (அசல்)' },
+        { si: 'පැරණි රියැදුරු බලපත්‍රය (අලුත් කිරීමට නම්)', en: 'Existing License (for renewal)', ta: 'பழைய சாரதி அனுமதிப்பத்திரம்' },
+      ],
+    },
+    {
+      id: 'nic',
+      title: {
+        si: 'ජාතික හැඳුනුම්පත (NIC)',
+        en: 'National Identity Card (DRP)',
+        ta: 'தேசிய அடையாள அட்டை (NIC)',
+      },
+      items: [
+        { si: 'ග්‍රාම නිලධාරී සහතික කළ අයදුම්පත (V1/V7/V8)', en: 'Application Form certified by GN (V1/V7/V8)', ta: 'கிராம சேவகர் சான்றளித்த விண்ணப்பம்' },
+        { si: 'උප්පැන්න සහතිකයේ මුල් පිටපත', en: 'Original Birth Certificate', ta: 'பிறப்புச் சான்றிதழ் (அசல்)' },
+        { si: 'ස්ටූඩියෝ වර්ණ ඡායාරූප කුවිතාන්සිය', en: 'Studio Photo Receipt', ta: 'ஸ்டுடியோ புகைப்பட ரசீது' },
+        { si: 'පොලිස් වාර්තාව (හැඳුනුම්පත නැති වුවහොත් පමණක්)', en: 'Police Report (only if lost)', ta: 'பொலிஸ் அறிக்கை (காணாமல் போனால் மட்டும்)' },
+      ],
+    },
+    {
+      id: 'revenue',
+      title: {
+        si: 'වාහන ආදායම් බලපත්‍රය (e-Revenue License)',
+        en: 'e-Revenue License (Vehicle)',
+        ta: 'வாகன வருமான உரிமம் (e-Revenue)',
+      },
+      items: [
+        { si: 'පසුගිය වසරේ ආදායම් බලපත්‍රය', en: 'Previous Year Revenue License', ta: 'கடந்த ஆண்டின் வருமான உரிமம்' },
+        { si: 'වලංගු රක්ෂණ සහතිකය (Insurance Card)', en: 'Valid Insurance Certificate', ta: 'செல்லுபடியாகும் காப்புறுதிச் சான்றிதழ்' },
+        { si: 'වලංගු දුම් පරීක්ෂණ වාර්තාව (Emission Test)', en: 'Valid Vehicle Emission Test (VET)', ta: 'புகைப் பரிசோதனை அறிக்கை (VET)' },
+        { si: 'ඔන්ලයින් ගෙවීමට බැංකු කාඩ්පතක් (Debit/Credit)', en: 'Debit/Credit Card for online payment', ta: 'ஆன்லைன் கட்டணத்திற்கு வங்கி அட்டை' },
+      ],
+    },
   ];
 
   const [checked, setChecked] = useState(() => {
@@ -492,8 +462,8 @@ function GovDocsChecklistTool() {
       {DOCS.map((doc) => (
         <div key={doc.id} className="rounded-3xl bg-surface border border-border p-4 space-y-2.5">
           <h4 className="text-sm font-extrabold text-text flex items-center gap-1.5">
-            <ClipboardCheck className="w-4 h-4 text-primary" />
-            <span>{doc.title}</span>
+            <ClipboardCheck className="w-4 h-4 text-primary shrink-0" />
+            <span>{pickText(doc.title, lang)}</span>
           </h4>
           <div className="space-y-1.5">
             {doc.items.map((item, idx) => {
@@ -506,7 +476,9 @@ function GovDocsChecklistTool() {
                   className="w-full text-left flex items-center gap-2 rounded-xl bg-surface-elevated px-2.5 py-2 text-xs hover:bg-primary/5 transition-colors"
                 >
                   <CheckCircle2 className={`w-4 h-4 shrink-0 ${done ? 'text-emerald-500' : 'text-muted/40'}`} />
-                  <span className={done ? 'line-through text-muted' : 'text-text font-medium'}>{item}</span>
+                  <span className={done ? 'line-through text-muted' : 'text-text font-medium'}>
+                    {pickText(item, lang)}
+                  </span>
                 </button>
               );
             })}
@@ -517,15 +489,22 @@ function GovDocsChecklistTool() {
   );
 }
 
-export default function ServicesHubSection({ lottery }) {
+export default function ServicesHubSection({ lottery, sports }) {
   const { t, lang } = useApp();
-  const [activeTool, setActiveTool] = useState(null); // null = App Drawer Grid
+  const [activeTool, setActiveTool] = useState(null);
 
   const tiles = [
     { id: 'rates', title: t.services.ratesTitle, sub: t.services.ratesSub, icon: Coins, tone: 'text-sky-600 dark:text-sky-400 bg-sky-500/12' },
     { id: 'ceb', title: t.services.cebTitle, sub: t.services.cebSub, icon: Zap, tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/12' },
+    { id: 'waterbill', title: lang === 'si' ? 'ජල බිල්පත් ගණකය' : lang === 'ta' ? 'நீர் கட்டணக் கணிப்பான்' : 'NWSDB Water Bill', sub: lang === 'si' ? 'NWSDB ගාස්තු + VAT' : 'Domestic + 18% VAT', icon: Droplets, tone: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/12' },
+    { id: 'calc', title: lang === 'si' ? 'කැල්කියුලේටරය' : lang === 'ta' ? 'கணிப்பான்' : 'Calculator', sub: lang === 'si' ? 'Standard + History' : 'Fast with History', icon: Calculator, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
+    { id: 'cv', title: lang === 'si' ? '50-Template CV Builder' : '50-Template CV Builder', sub: lang === 'si' ? 'Watermark-Free PDF' : '10 Layouts × 5 Colors', icon: FileText, tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/12' },
+    { id: 'recipes', title: lang === 'si' ? 'ඉවුම් පිහුම් & බීම' : 'Recipes & Drinks', sub: lang === 'si' ? 'SL + World + AI Chef' : 'TheMealDB + AI Chef', icon: UtensilsCrossed, tone: 'text-orange-600 dark:text-orange-400 bg-orange-500/12' },
+    { id: 'stations', title: lang === 'si' ? 'EV & ඉන්ධන සිතියම' : 'EV & Fuel Map', sub: 'CEYPETCO, LIOC, Sinopec', icon: Fuel, tone: 'text-rose-600 dark:text-rose-400 bg-rose-500/12' },
+    { id: 'health', title: lang === 'si' ? 'රෝහල් & ෆාමසි' : 'Hospitals & Pharmacies', sub: lang === 'si' ? 'Open Status & Directions' : 'Live Google Maps Check', icon: Hospital, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
+    { id: 'sports', title: lang === 'si' ? 'Multi-Sports Hub' : 'Multi-Sports Hub', sub: 'Cricket, Football, F1, NBA', icon: Trophy, tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/12' },
     { id: 'veg', title: t.services.vegTitle, sub: t.services.vegSub, icon: Sprout, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
-    { id: 'holidays', title: t.services.holidaysTitle, sub: t.services.holidaysSub, icon: CalendarDays, tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/12' },
+    { id: 'holidays', title: t.services.holidaysTitle, sub: lang === 'si' ? '2026/2027 දින දර්ශනය' : '2026/2027 Calendar', icon: CalendarDays, tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/12' },
     { id: 'lottery', title: t.services.lotteryTitle, sub: t.services.lotterySub, icon: Ticket, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
     { id: 'transport', title: t.services.transportTitle, sub: t.services.transportSub, icon: TrainFront, tone: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/12' },
     { id: 'blood', title: t.services.bloodTitle, sub: t.services.bloodSub, icon: Droplet, tone: 'text-rose-600 dark:text-rose-400 bg-rose-500/12' },
@@ -545,12 +524,19 @@ export default function ServicesHubSection({ lottery }) {
 
         {activeTool === 'rates' && <RatesSection />}
         {activeTool === 'ceb' && <CebCalculatorTool lang={lang} />}
+        {activeTool === 'waterbill' && <WaterBillTool lang={lang} />}
+        {activeTool === 'calc' && <CalculatorTool lang={lang} />}
+        {activeTool === 'cv' && <CvBuilderTool />}
+        {activeTool === 'recipes' && <RecipesHubTool />}
+        {activeTool === 'stations' && <NearbyStationsMapTool />}
+        {activeTool === 'health' && <HealthFacilitiesTool />}
+        {activeTool === 'sports' && <MultiSportsHub sports={sports} />}
         {activeTool === 'veg' && <DambullaVegTool lang={lang} />}
-        {activeTool === 'holidays' && <Holidays2027Tool lang={lang} />}
+        {activeTool === 'holidays' && <HolidayCalendarTool lang={lang} />}
         {activeTool === 'lottery' && <LotteryTool lottery={lottery} lang={lang} />}
         {activeTool === 'transport' && <TransportTool lang={lang} />}
         {activeTool === 'blood' && <BloodRequestsTool lang={lang} />}
-        {activeTool === 'docs' && <GovDocsChecklistTool />}
+        {activeTool === 'docs' && <GovDocsChecklistTool lang={lang} />}
       </section>
     );
   }
@@ -563,7 +549,7 @@ export default function ServicesHubSection({ lottery }) {
       </div>
 
       {/* Clean 2-Column Mobile App-Drawer Icon Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {tiles.map((tile) => {
           const Icon = tile.icon;
           return (

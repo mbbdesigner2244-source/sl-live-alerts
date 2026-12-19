@@ -25,7 +25,7 @@ import { formatTimeAgo } from '../utils/geo';
 const REACTION_EMOJIS = ['👍', '⚠️', '🙏', '🔥'];
 
 export default function EngagementBar({ itemId, shareText, posterPayload, onSmartShare }) {
-  const { t, lang, setPosterPayload } = useApp();
+  const { t, lang, setPosterPayload, setCommentsTarget } = useApp();
 
   const [engagement, setEngagement] = useState({
     reactions: { '👍': 0, '⚠️': 0, '🙏': 0, '🔥': 0 },
@@ -162,12 +162,17 @@ export default function EngagementBar({ itemId, shareText, posterPayload, onSmar
 
         <div className="flex flex-wrap items-center gap-1.5">
           <button
-            onClick={() => setCommentsOpen((o) => !o)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
-              commentsOpen
-                ? 'bg-primary text-primary-fg border-primary'
-                : 'bg-surface-elevated text-text border-border hover:border-primary/50'
-            }`}
+            onClick={() =>
+              setCommentsTarget({
+                id: itemId,
+                title: posterPayload?.data?.title
+                  ? typeof posterPayload.data.title === 'string'
+                    ? posterPayload.data.title
+                    : posterPayload.data.title[lang] || posterPayload.data.title.en
+                  : posterPayload?.data?.name || '',
+              })
+            }
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-surface-elevated text-text border-border hover:border-primary/50 transition-all"
           >
             <MessageSquare className="w-3.5 h-3.5" />
             <span>{t.community.comments}</span>

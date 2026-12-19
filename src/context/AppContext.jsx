@@ -31,6 +31,7 @@ export function AppProvider({ children }) {
     const d = getDistrictById(localStorage.getItem('sl_district') || 'colombo');
     return { lat: d.lat, lng: d.lng, isGps: false };
   });
+  const [localityName, setLocalityName] = useState(() => localStorage.getItem('sl_locality') || '');
   const [gpsStatus, setGpsStatus] = useState('idle'); // 'idle' | 'loading' | 'active' | 'denied'
   const [showLocationPrompt, setShowLocationPrompt] = useState(false);
 
@@ -50,9 +51,18 @@ export function AppProvider({ children }) {
   );
   const [showInstallModal, setShowInstallModal] = useState(false);
 
-  // Modals: Status Poster & Full Article Reader
+  // Modals: Status Poster, Full Article Reader, Public Comments, AI Assistant
   const [posterPayload, setPosterPayload] = useState(null);
   const [readerItem, setReaderItem] = useState(null); // { type: 'alert' | 'news', data }
+  const [commentsTarget, setCommentsTarget] = useState(null); // { id, title }
+  const [aiState, setAiState] = useState({ open: false, initialPrompt: '' });
+
+  const openAiWithPrompt = useCallback((prompt = '') => {
+    setAiState({ open: true, initialPrompt: prompt });
+  }, []);
+  const closeAi = useCallback(() => {
+    setAiState((prev) => ({ ...prev, open: false, initialPrompt: '' }));
+  }, []);
 
   const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 
@@ -121,6 +131,8 @@ export function AppProvider({ children }) {
     const d = getDistrictById(id);
     setDistrictId(d.id);
     localStorage.setItem('sl_district', d.id);
+    setLocalityName('');
+    localStorage.removeItem('sl_locality');
     setCoords({ lat: d.lat, lng: d.lng, isGps: false });
     setGpsStatus('idle');
   }, []);
@@ -142,6 +154,20 @@ export function AppProvider({ children }) {
         localStorage.setItem('sl_district', nearest.id);
         setGpsStatus('active');
         setShowLocationPrompt(false);
+
+        // Pinpoint Village / Town Reverse Geocoding (BigDataCloud free client API)
+        fetch(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&localityLanguage=en`
+        )
+          .then((r) => (r.ok ? r.json() : null))
+          .then((geo) => {
+            const place = geo?.locality || geo?.city || geo?.principalSubdivision || '';
+            if (place) {
+              setLocalityName(place);
+              localStorage.setItem('sl_locality', place);
+            }
+          })
+          .catch(() => {});
       },
       () => {
         setGpsStatus('denied');
@@ -230,6 +256,7 @@ export function AppProvider({ children }) {
         activeDistrict,
         selectDistrict,
         coords,
+        localityName,
         gpsStatus,
         detectGps,
         showLocationPrompt,
@@ -248,6 +275,11 @@ export function AppProvider({ children }) {
         setPosterPayload,
         readerItem,
         setReaderItem,
+        commentsTarget,
+        setCommentsTarget,
+        aiState,
+        openAiWithPrompt,
+        closeAi,
       }}
     >
       {children}

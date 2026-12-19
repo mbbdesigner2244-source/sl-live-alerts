@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Newspaper, Globe, MapPin, Trophy, Search, Clock, ChevronRight } from 'lucide-react';
+import { Newspaper, Globe, MapPin, Trophy, Search, Clock, ChevronRight, MessageSquare } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { formatTimeAgo } from '../utils/geo';
 import { getItemEngagement, getUserReactions, toggleReaction } from '../services/firebaseService';
+import MultiSportsHub from './MultiSportsHub';
 
 const NEWS_EMOJIS = ['👍', '🔥', '😮', '😢'];
 
@@ -61,12 +62,14 @@ function NewsReactionRow({ itemId }) {
 }
 
 export default function NewsSection({ news, sports, initialRegion = 'local' }) {
-  const { t, lang, setReaderItem } = useApp();
+  const { t, lang, setReaderItem, setCommentsTarget } = useApp();
   const [region, setRegion] = useState(initialRegion); // 'local' | 'international' | 'sports'
   const [search, setSearch] = useState('');
+  const [visibleCount, setVisibleCount] = useState(12);
 
   useEffect(() => {
     setRegion(initialRegion);
+    setVisibleCount(12);
   }, [initialRegion]);
 
   const items = useMemo(() => {
@@ -153,53 +156,84 @@ export default function NewsSection({ news, sports, initialRegion = 'local' }) {
         </div>
       </div>
 
-      {/* News Cards */}
-      {items.length === 0 ? (
+      {/* Sports Hub vs News Cards */}
+      {region === 'sports' ? (
+        <MultiSportsHub sports={sports} />
+      ) : items.length === 0 ? (
         <div className="rounded-3xl bg-surface border border-border p-10 text-center text-sm text-muted">
           {t.news.empty}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {items.map((article) => (
-            <div
-              key={article.id}
-              onClick={() => setReaderItem({ type: 'news', data: article })}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') setReaderItem({ type: 'news', data: article });
-              }}
-              className="cursor-pointer text-left rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm hover:border-primary/40 transition-all flex flex-col justify-between gap-3 group"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="px-2.5 py-0.5 rounded-full font-bold bg-primary/10 text-primary border border-primary/20 truncate">
-                    {article.source}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-muted shrink-0">
-                    <Clock className="w-3 h-3" />
-                    {formatTimeAgo(article.timestamp, lang)}
-                  </span>
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {items.slice(0, visibleCount).map((article) => (
+              <div
+                key={article.id}
+                onClick={() => setReaderItem({ type: 'news', data: article })}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') setReaderItem({ type: 'news', data: article });
+                }}
+                className="cursor-pointer text-left rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm hover:border-primary/40 transition-all flex flex-col justify-between gap-3 group"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="px-2.5 py-0.5 rounded-full font-bold bg-primary/10 text-primary border border-primary/20 truncate">
+                      {article.source}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-muted shrink-0">
+                      <Clock className="w-3 h-3" />
+                      {formatTimeAgo(article.timestamp, lang)}
+                    </span>
+                  </div>
+
+                  <h3 className="text-base font-extrabold text-text leading-snug group-hover:text-primary transition-colors">
+                    {pickText(article.title, lang)}
+                  </h3>
+
+                  <p className="text-xs sm:text-sm text-muted leading-relaxed line-clamp-3">
+                    {pickText(article.summary, lang)}
+                  </p>
                 </div>
 
-                <h3 className="text-base font-extrabold text-text leading-snug group-hover:text-primary transition-colors">
-                  {pickText(article.title, lang)}
-                </h3>
-
-                <p className="text-xs sm:text-sm text-muted leading-relaxed line-clamp-3">
-                  {pickText(article.summary, lang)}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border/60">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <NewsReactionRow itemId={article.id} />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCommentsTarget({
+                          id: `news-${article.id}`,
+                          title: pickText(article.title, lang),
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-surface-elevated border border-border text-muted hover:text-primary"
+                    >
+                      <MessageSquare className="w-3 h-3" />
+                      <span>{t.community.comments}</span>
+                    </button>
+                  </div>
+                  <span className="inline-flex items-center gap-0.5 text-xs font-bold text-primary ml-auto">
+                    {t.news.readFull}
+                    <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                  </span>
+                </div>
               </div>
+            ))}
+          </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border/60">
-                <NewsReactionRow itemId={article.id} />
-                <span className="inline-flex items-center gap-0.5 text-xs font-bold text-primary ml-auto">
-                  {t.news.readFull}
-                  <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                </span>
-              </div>
+          {items.length > visibleCount && (
+            <div className="text-center">
+              <button
+                onClick={() => setVisibleCount((c) => c + 12)}
+                className="px-5 py-2.5 rounded-2xl bg-surface border border-border text-xs font-extrabold text-primary hover:border-primary/50"
+              >
+                Load More ({items.length - visibleCount} remaining)
+              </button>
             </div>
-          ))}
+          )}
         </div>
       )}
     </section>

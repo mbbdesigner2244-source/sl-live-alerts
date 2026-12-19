@@ -7,6 +7,7 @@ import {
   loadNewsFeed,
   loadSportsFeed,
   loadLotteryFeed,
+  loadLiveFeed,
 } from './services/alertsService';
 import { fetchLiveWeather, fetchLiveAqi } from './services/weatherService';
 import { fetchBatchDischarge } from './services/floodService';
@@ -27,15 +28,17 @@ import ServicesHubSection from './components/ServicesHubSection';
 import EmergencyPage from './components/EmergencyPage';
 import StatusPosterModal from './components/StatusPosterModal';
 import ArticleReaderModal from './components/ArticleReaderModal';
+import CommentsModal from './components/CommentsModal';
+import AiAssistant from './components/AiAssistant';
 import InstallModal from './components/InstallModal';
 import Footer from './components/Footer';
 
 function DashboardShell() {
-  const { activeTab, setActiveTab, coords, districtId, lang } = useApp();
+  const { activeTab, setActiveTab, coords, localityName, activeDistrict, districtId, lang } = useApp();
 
   const [alerts, setAlerts] = useState([]);
   const [news, setNews] = useState({ local: [], international: [] });
-  const [sports, setSports] = useState({ liveMatch: null, articles: [] });
+  const [sports, setSports] = useState({ liveMatch: null, scoreboards: {}, articles: [] });
   const [lottery, setLottery] = useState({ lastUpdated: '', draws: [] });
   const [newsInitialRegion, setNewsInitialRegion] = useState('local');
   const [highRiskBanner, setHighRiskBanner] = useState(null);
@@ -51,20 +54,36 @@ function DashboardShell() {
   const loadFeeds = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      const [alertRes, waterRes, newsRes, sportsRes, lotteryRes] = await Promise.all([
+      const [alertRes, waterRes, newsRes, sportsRes, lotteryRes, liveRes] = await Promise.all([
         loadAlertsFeed(),
         loadWaterLevels(),
         loadNewsFeed(),
         loadSportsFeed(),
         loadLotteryFeed(),
+        loadLiveFeed(),
       ]);
       const loadedAlerts = alertRes.alerts || [];
       setAlerts(loadedAlerts);
       setWaterMap(waterRes.waterBodies || {});
-      setNews(newsRes || { local: [], international: [] });
-      setSports(sportsRes || { liveMatch: null, articles: [] });
+
+      // Merge real-time Netlify Function news (30-50+ items) ahead of static trilingual fallback
+      if (liveRes?.news) {
+        setNews({
+          local: [...(newsRes?.local || []), ...(liveRes.news.local || [])],
+          international: [...(newsRes?.international || []), ...(liveRes.news.international || [])],
+        });
+      } else {
+        setNews(newsRes || { local: [], international: [] });
+      }
+
+      setSports({
+        liveMatch: sportsRes?.liveMatch || null,
+        scoreboards: liveRes?.sports?.scoreboards || {},
+        articles: [...(sportsRes?.articles || []), ...(liveRes?.sports?.articles || [])],
+      });
+
       setLottery(lotteryRes || { lastUpdated: '', draws: [] });
-      setLastUpdated(alertRes.updatedAt || waterRes.updatedAt || new Date().toISOString());
+      setLastUpdated(liveRes?.updatedAt || alertRes.updatedAt || waterRes.updatedAt || new Date().toISOString());
 
       const { highRiskBanner: banner } = evaluateAndNotifyAlerts(loadedAlerts, districtId, lang);
       setHighRiskBanner(banner);
@@ -162,6 +181,12 @@ function DashboardShell() {
     [enrichedWaterBodies]
   );
 
+  const aiContextSummary = useMemo(() => {
+    const topAlerts = alerts.slice(0, 5).map((a) => `- [${a.severity}] ${a.title?.en}`).join('\n');
+    const wxText = weather ? `Temp: ${weather.current.temp}°C, Rain: ${weather.current.isRainingNow ? 'Yes' : 'No'}, AQI: ${aqi?.aqi ?? 'N/A'}` : 'N/A';
+    return `Location: ${localityName || activeDistrict.name.en}\nWeather: ${wxText}\nTop Alerts:\n${topAlerts}`;
+  }, [alerts, weather, aqi, localityName, activeDistrict]);
+
   const handleRefreshAll = async () => {
     await Promise.all([loadFeeds(), loadWeather()]);
   };
@@ -213,11 +238,13 @@ function DashboardShell() {
             alerts={alerts}
           />
         )}
-        {activeTab === 'services' && <ServicesHubSection lottery={lottery} />}
+        {activeTab === 'services' && <ServicesHubSection lottery={lottery} sports={sports} />}
         {activeTab === 'emergency' && <EmergencyPage />}
       </main>
 
       <Footer lastUpdated={lastUpdated} />
+      <CommentsModal />
+      <AiAssistant contextSummary={aiContextSummary} />
       <ArticleReaderModal />
       <StatusPosterModal />
       <InstallModal />

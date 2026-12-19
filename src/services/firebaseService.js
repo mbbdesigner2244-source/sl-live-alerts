@@ -11,6 +11,7 @@ import {
   getDoc,
   setDoc,
   getDocs,
+  onSnapshot,
   query,
   orderBy,
   limit,
@@ -199,6 +200,31 @@ export async function submitVote(itemId, type) {
 }
 
 // --- Comments ---
+export function subscribeComments(itemId, callback) {
+  if (db) {
+    try {
+      const col = collection(db, 'comments', itemId, 'entries');
+      const q = query(col, orderBy('createdAtMs', 'desc'), limit(60));
+      return onSnapshot(
+        q,
+        (snap) => {
+          const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          callback(rows, true);
+        },
+        () => {
+          const all = readJson(LS_COMMENTS, {});
+          callback(all[itemId] || [], false);
+        }
+      );
+    } catch {
+      // fall through
+    }
+  }
+  const all = readJson(LS_COMMENTS, {});
+  callback(all[itemId] || [], false);
+  return () => {};
+}
+
 export async function getComments(itemId) {
   if (db) {
     try {
