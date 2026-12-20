@@ -54,6 +54,9 @@ function FlagImg({ iso, logo, fallback }) {
 }
 
 function getBottomStripText(m, lang) {
+  if (m.chaseSummary && typeof m.chaseSummary === 'object' && m.chaseSummary[lang]) {
+    if (m.state === 'in') return m.chaseSummary[lang];
+  }
   if (m.statusText && typeof m.statusText === 'object' && m.statusText[lang]) {
     if (m.state === 'in') return m.statusText[lang];
   }

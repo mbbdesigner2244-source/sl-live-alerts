@@ -309,7 +309,7 @@ function DashboardShell() {
         highestNearRisk={highestNearRisk}
       />
 
-      <main className="flex-1 w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 pt-5 space-y-5">
+      <main className="flex-1 w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 pt-5 pb-28 space-y-5">
         {activeTab === 'feed' && (
           <>
             <CricketScoreBar

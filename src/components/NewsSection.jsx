@@ -6,8 +6,11 @@ import { formatTimeAgo } from '../utils/geo';
 import { getItemEngagement, getUserReactions, toggleReaction } from '../services/firebaseService';
 import MultiSportsHub from './MultiSportsHub';
 
-function formatSriLankaTime(isoStr, lang) {
-  if (!isoStr) return '';
+function formatSriLankaTime(isoStr, lang, dateLabel = '') {
+  if (!isoStr) {
+    if (dateLabel) return dateLabel;
+    return lang === 'si' ? 'අද' : lang === 'ta' ? 'இன்று' : 'Today';
+  }
   const dt = new Date(isoStr);
   if (Number.isNaN(dt.getTime())) return '';
   const diffMin = Math.floor((Date.now() - dt.getTime()) / 60000);
@@ -268,7 +271,7 @@ export default function NewsSection({
                       </span>
                       <span className="inline-flex items-center gap-1 text-muted shrink-0 font-semibold">
                         <Clock className="w-3 h-3" />
-                        {formatSriLankaTime(article.timestamp, lang)}
+                        {formatSriLankaTime(article.timestamp, lang, article.dateLabel)}
                       </span>
                     </div>
 

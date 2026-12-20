@@ -141,20 +141,63 @@ async function translateParagraphs(paragraphs, targetLang, env) {
   const joinedSample = paragraphs.slice(0, 3).join(' ');
   if (!isMostlyEnglish(joinedSample)) return paragraphs;
 
-  // Method 1: Fast chunked Google Translate (chunks <= 850 chars)
+  const langName = targetLang === 'si' ? 'Sinhala' : 'Tamil';
+  const batch = paragraphs.slice(0, 12).map((x) => x.slice(0, 650));
+
+  // Cache translated paragraphs for 30 minutes at edge
+  const cacheUrl = new Request(
+    `https://sl-live-alerts.cache/art-tr-v2/${targetLang}/${encodeURIComponent(batch[0].slice(0, 100))}/${batch.length}`
+  );
+  let cache = null;
   try {
-    const out = [];
-    for (const p of paragraphs.slice(0, 14)) {
-      const piece = p.slice(0, 800);
-      const tr = await translateChunkGtx(piece, targetLang);
-      out.push(tr?.trim() || p);
+    cache = typeof caches !== 'undefined' ? caches.default : null;
+    if (cache) {
+      const hit = await cache.match(cacheUrl);
+      if (hit) {
+        const cached = await hit.json();
+        if (Array.isArray(cached) && cached.length > 0) return cached;
+      }
     }
-    if (out.some((t, i) => t !== paragraphs[i])) return out;
   } catch {}
 
-  // Method 2: AI JSON batch (DeepSeek or Gemini)
-  const langName = targetLang === 'si' ? 'Sinhala' : 'Tamil';
-  const prompt = `Translate each paragraph in this JSON array into natural, fluent ${langName}. Return ONLY JSON: {"p": ["...", ...]}.\nInput: ${JSON.stringify(paragraphs.slice(0, 10).map((x) => x.slice(0, 600)))}`;
+  const saveCache = async (arr) => {
+    if (!cache || !arr?.length) return;
+    try {
+      await cache.put(
+        cacheUrl,
+        new Response(JSON.stringify(arr), {
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800' },
+        })
+      );
+    } catch {}
+  };
+
+  // Method 1 (Primary): Gemini 3.5 Flash Lite single JSON batch (100% works on Cloudflare Workers!)
+  const prompt = `Translate EVERY paragraph in this JSON array into natural, fluent ${langName} (Sri Lankan news style). Preserve exact array length (${batch.length}). Return ONLY valid JSON: {"p": ["...", ...]}.\nInput: ${JSON.stringify(batch)}`;
+  if (env?.GEMINI_API_KEY) {
+    for (const model of ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+          }),
+        });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+        if (Array.isArray(parsed.p) && parsed.p.length > 0 && parsed.p.some((t, i) => t !== batch[i])) {
+          await saveCache(parsed.p);
+          return parsed.p;
+        }
+      } catch {}
+    }
+  }
+
+  // Method 2: DeepSeek JSON batch
   if (env?.DEEPSEEK_API_KEY) {
     try {
       const res = await fetch('https://api.deepseek.com/chat/completions', {
@@ -170,29 +213,26 @@ async function translateParagraphs(paragraphs, targetLang, env) {
       if (res.ok) {
         const data = await res.json();
         const parsed = JSON.parse(data?.choices?.[0]?.message?.content || '{}');
-        if (Array.isArray(parsed.p) && parsed.p.length > 0) return parsed.p;
+        if (Array.isArray(parsed.p) && parsed.p.length > 0) {
+          await saveCache(parsed.p);
+          return parsed.p;
+        }
       }
     } catch {}
   }
 
-  if (env?.GEMINI_API_KEY) {
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
-        if (Array.isArray(parsed.p) && parsed.p.length > 0) return parsed.p;
-      }
-    } catch {}
-  }
+  // Method 3: Chunked Google Translate fallback
+  try {
+    const out = [];
+    for (const p of batch) {
+      const tr = await translateChunkGtx(p, targetLang);
+      out.push(tr?.trim() || p);
+    }
+    if (out.some((t, i) => t !== batch[i])) {
+      await saveCache(out);
+      return out;
+    }
+  } catch {}
 
   return paragraphs;
 }

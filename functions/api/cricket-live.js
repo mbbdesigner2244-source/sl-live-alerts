@@ -146,12 +146,15 @@ function enrichMatch(m) {
     isoB: m.isoB || getIso(m.teamB),
     scoreA,
     scoreB,
+    displayScoreA: scoreA,
+    displayScoreB: scoreB,
     target,
     isTest,
     runsNeeded,
     ballsRemaining,
     crr,
     rrr,
+    chaseSummary: statusText,
     statusText,
   };
 }

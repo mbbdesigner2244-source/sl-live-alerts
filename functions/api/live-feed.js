@@ -290,31 +290,52 @@ function parseAdaDeranaHtml(html, feedMeta, region) {
   return items;
 }
 
-// HTML parser for Hiru News homepage (latest Sinhala headlines)
+// HTML parser for Hiru News homepage (<a class="card-v2"> — real HD image + real date, ZERO synthetic Date.now()!)
 function parseHiruHtml(html, feedMeta, region) {
   const items = [];
   const seen = new Set();
-  const re = /<a[^>]+href=["'](https?:\/\/(?:www\.)?hirunews\.lk\/\d+\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const cardRe = /<a[^>]*class=["'][^"']*card-v2[^"']*["'][^>]*href=["'](https?:\/\/(?:www\.)?hirunews\.lk\/\d+\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
-  while ((m = re.exec(html)) !== null && items.length < 15) {
+  while ((m = cardRe.exec(html)) !== null && items.length < 15) {
     const href = m[1].trim();
-    const rawText = stripTags(m[2]);
-    if (!rawText || rawText.length < 12 || seen.has(href)) continue;
-    if (!/[\u0D80-\u0DFF]/.test(rawText)) continue; // keep real Sinhala headlines only
+    const block = m[2];
+    if (seen.has(href)) continue;
+
+    const titleMatch = block.match(/<h[1-6][^>]*class=["'][^"']*card-title[^"']*["'][^>]*>([\s\S]*?)<\/h[1-6]>/i);
+    const rawText = titleMatch ? stripTags(titleMatch[1]) : stripTags(block);
+    if (!rawText || rawText.length < 10 || !/[\u0D80-\u0DFF]/.test(rawText)) continue;
     seen.add(href);
+
+    const imgMatch = block.match(/<img[^>]+(?:data-src|src)=["']([^"']+)["']/i);
+    const image = imgMatch?.[1] ? enforceHttps(imgMatch[1].trim()) : '';
+
+    // Parse real date from card (e.g., "20 December 2026" or "2026-12-20 13:18")
+    const fullTimeMatch = block.match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)/);
+    const dayMatch = block.match(/(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+202\d)/i);
+    let timestamp = null;
+    let dateLabel = '';
+    if (fullTimeMatch) {
+      const parsed = Date.parse(`${fullTimeMatch[1].replace(' ', 'T')}+05:30`);
+      if (!Number.isNaN(parsed)) timestamp = new Date(parsed).toISOString();
+    } else if (dayMatch) {
+      dateLabel = dayMatch[1];
+      // Do NOT invent a fake minute-ago time when only day is shown!
+      timestamp = null;
+    }
 
     const { title, summary } = cleanTitleAndSummary(rawText, '');
     items.push({
-      id: `live-hiru-${items.length}`,
+      id: `live-hiru-${href.match(/\/(\d+)\//)?.[1] || items.length}`,
       region,
       origLang: 'si',
       source: feedMeta.source,
-      timestamp: new Date(Date.now() - items.length * 240000).toISOString(),
+      timestamp,
+      dateLabel: dateLabel || (timestamp ? '' : 'අද'),
       link: href,
-      image: '',
+      image,
       category: 'Sri Lanka',
       title: { si: title, en: title, ta: title },
-      summary: { si: summary, en: summary, ta: summary },
+      summary: { si: summary || `${feedMeta.source} — සම්පූර්ණ විස්තරය කියවන්න.`, en: summary || `${feedMeta.source} — Read full story.`, ta: summary || `${feedMeta.source}` },
       fullContent: { si: rawText, en: rawText, ta: rawText },
     });
   }
@@ -333,7 +354,11 @@ function dedupByTitle(items) {
     seen.add(key);
     out.push(it);
   }
-  return out.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+  return out.sort((a, b) => {
+    const ta = a.timestamp ? Date.parse(a.timestamp) : 0;
+    const tb = b.timestamp ? Date.parse(b.timestamp) : 0;
+    return tb - ta;
+  });
 }
 
 async function fetchSingleFeed(f, region) {
@@ -426,7 +451,7 @@ async function translateWithGemini(titles, targetLang, apiKey) {
   throw new Error(errs.join(' | '));
 }
 
-// Single combined batch translation across local + global + sports (stays WAY under Cloudflare 50 subrequest limit!)
+// Single combined batch translation across local + global + sports (titles + summaries, stays under Cloudflare 50 subrequest limit!)
 async function translateAllGroupsOnce(localItems, globalItems, sportsItems, targetLang, env) {
   if (targetLang === 'en') {
     return { local: localItems, global: globalItems, sports: sportsItems, method: 'none', translatedCount: 0, debug: {} };
@@ -436,7 +461,10 @@ async function translateAllGroupsOnce(localItems, globalItems, sportsItems, targ
   const collect = (arr, group) => {
     arr.forEach((it, idx) => {
       if (it.origLang !== targetLang && /[A-Za-z]{3,}/.test(it.title?.en || '')) {
-        allRefs.push({ group, idx, text: it.title.en.slice(0, 140) });
+        allRefs.push({ group, idx, field: 'title', text: it.title.en.slice(0, 140) });
+      }
+      if (it.origLang !== targetLang && group === 'global' && idx < 8 && /[A-Za-z]{3,}/.test(it.summary?.en || '')) {
+        allRefs.push({ group, idx, field: 'summary', text: it.summary.en.slice(0, 180) });
       }
     });
   };
@@ -449,8 +477,8 @@ async function translateAllGroupsOnce(localItems, globalItems, sportsItems, targ
   }
 
   const titles = allRefs.map((r) => r.text);
-  const keyStr = `${targetLang}:all:${titles.slice(0, 6).join('|').slice(0, 160)}:${titles.length}`;
-  const cacheUrl = new Request(`https://sl-live-alerts.cache/tr-v4/${encodeURIComponent(keyStr)}`);
+  const keyStr = `${targetLang}:all2:${titles.slice(0, 6).join('|').slice(0, 160)}:${titles.length}`;
+  const cacheUrl = new Request(`https://sl-live-alerts.cache/tr-v5/${encodeURIComponent(keyStr)}`);
   let cache = null;
   let translated = null;
   let method = 'none';
@@ -515,14 +543,21 @@ async function translateAllGroupsOnce(localItems, globalItems, sportsItems, targ
       if (tr && tr !== ref.text) {
         translatedCount++;
         const item = buckets[ref.group][ref.idx];
-        buckets[ref.group][ref.idx] = {
-          ...item,
-          title: { ...item.title, [targetLang]: tr },
-          summary: {
-            ...item.summary,
-            [targetLang]: item.summary?.[targetLang] && item.origLang === targetLang ? item.summary[targetLang] : '',
-          },
-        };
+        if (ref.field === 'summary') {
+          buckets[ref.group][ref.idx] = {
+            ...item,
+            summary: { ...item.summary, [targetLang]: tr },
+          };
+        } else {
+          buckets[ref.group][ref.idx] = {
+            ...item,
+            title: { ...item.title, [targetLang]: tr },
+            summary: {
+              ...item.summary,
+              [targetLang]: item.summary?.[targetLang] && item.origLang === targetLang ? item.summary[targetLang] : item.summary?.[targetLang] || '',
+            },
+          };
+        }
       }
     });
   }
