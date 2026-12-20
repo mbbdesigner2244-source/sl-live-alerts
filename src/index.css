@@ -162,6 +162,66 @@
   will-change: opacity, transform;
 }
 
+/* World-Class 60fps Launch Choreography (transform & opacity only) */
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translate3d(0, -10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.anim-header-drop {
+  animation: fadeSlideDown 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes fadeScaleIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.anim-banner-scale {
+  opacity: 0;
+  animation: fadeScaleIn 300ms cubic-bezier(0.22, 1, 0.36, 1) 70ms forwards;
+  will-change: transform, opacity;
+}
+
+.anim-search-up {
+  opacity: 0;
+  animation: fadeSlideUp 300ms cubic-bezier(0.22, 1, 0.36, 1) 130ms forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes heroSettle {
+  from { opacity: 0; transform: scale(0.97) translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+}
+
+.anim-hero-settle {
+  opacity: 0;
+  animation: heroSettle 380ms cubic-bezier(0.16, 1, 0.3, 1) 180ms forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes floatPopIn {
+  0% { opacity: 0; transform: translate3d(0, 22px, 0) scale(0.86); }
+  70% { opacity: 1; transform: translate3d(0, -3px, 0) scale(1.03); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.anim-float-pop {
+  opacity: 0;
+  animation: floatPopIn 350ms cubic-bezier(0.22, 1, 0.36, 1) 280ms forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes aiHaloPulse {
+  0%, 100% { box-shadow: 0 8px 24px -4px rgba(6, 182, 212, 0.45), 0 0 0 0 rgba(16, 185, 129, 0.35); }
+  50% { box-shadow: 0 8px 28px -2px rgba(99, 102, 241, 0.5), 0 0 0 6px rgba(16, 185, 129, 0); }
+}
+
+.ai-pulse-halo {
+  animation: floatPopIn 350ms cubic-bezier(0.22, 1, 0.36, 1) 280ms forwards, aiHaloPulse 2.8s ease-in-out 700ms infinite;
+}
+
 @keyframes hatGentleTilt {
   0%, 100% { transform: rotate(-12deg) translateY(0); }
   50% { transform: rotate(-8deg) translateY(-1px); }

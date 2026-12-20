@@ -25,7 +25,7 @@ export default function FloatingSosButton() {
           ? 'அவசர அழைப்புகள் (SOS)'
           : 'Emergency SOS'
       }
-      className="no-print fixed bottom-5 left-4 z-50 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-rose-600 text-white font-extrabold text-sm shadow-lg ring-2 ring-white/30 hover:bg-rose-700 active:scale-95 transition-all"
+      className="no-print anim-float-pop fixed bottom-5 left-4 z-50 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-rose-600 text-white font-extrabold text-sm shadow-lg ring-2 ring-white/30 hover:bg-rose-700 active:scale-95 transition-all"
     >
       <PhoneCall className="w-4 h-4 shrink-0" />
       <span>SOS</span>

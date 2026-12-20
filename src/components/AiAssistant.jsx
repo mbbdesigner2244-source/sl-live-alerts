@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles, X, Send, Loader2, ExternalLink } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { ButtonSnowCap } from './SnowCap';
 
 export default function AiAssistant({ contextSummary = '' }) {
   const { aiState, openAiWithPrompt, closeAi, lang } = useApp();
@@ -82,20 +81,7 @@ export default function AiAssistant({ contextSummary = '' }) {
 
   return (
     <>
-      {/* Compact Circular Floating AI Button at Bottom-Right */}
-      {!aiState.open && (
-        <button
-          onClick={() => openAiWithPrompt('')}
-          aria-label="Open AI Assistant"
-          title="SL Live AI Assistant"
-          className="snow-cap-btn fixed bottom-4 right-3 z-40 w-12 h-12 rounded-full bg-gradient-to-br from-teal-600 to-sky-600 text-white shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform ring-2 ring-white/20"
-        >
-          <ButtonSnowCap round />
-          <Sparkles className="w-5 h-5" />
-        </button>
-      )}
-
-      {/* Slide-up Chat Drawer */}
+      {/* Slide-up Chat Drawer (triggered by FloatingAiButton at bottom-right) */}
       {aiState.open && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center sm:justify-end sm:p-5">
           <div className="bg-surface border border-border rounded-t-3xl sm:rounded-3xl w-full sm:w-[400px] h-[82vh] sm:h-[580px] flex flex-col shadow-2xl overflow-hidden">

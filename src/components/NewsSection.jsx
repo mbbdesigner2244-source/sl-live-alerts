@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
+import { getOptimizedImageUrl, normalizeImageUrl } from '../utils/imageOptimizer';
 
-// Strict backup filters matching backend (Sports excluded from Local/World, Blacklist+Whitelist for Business)
 const SPORTS_EXCLUDE_RE = /\b(icc|ipl|odi|t20|t20i|bbl|lpl|psl|fifa|uefa|epl|nba|atp|wta|f1|cricket|football|rugby|tennis|basketball|olympic|world cup|championship|tournament|scoreboard|wicket|innings|batting|bowling|match)\b|(ක්‍රිකට්|ටෙස්ට්|ශූරතා|ලකුණු සටහන|කඩුලු|පාපන්දු|රග්බි|ටෙනිස්|ක්‍රීඩා|තරගාවලි|கிரிக்கெட்|கால்பந்து|ரக்பி|விளையாட்டு)/i;
 
 const BIZ_BLACKLIST_RE = /(මිය|මරණ|අනතුර|ගිලී|අතුරුදන්|ඝාතන|වෙඩි|අත්අඩංගුව|මත්ද්‍රව්‍ය|පොලිස්|උසාවි|අධිකරණ|රිය අනතුර|බස් අනතුර|ක්‍රිකට්|ක්‍රීඩා|\b(accident|killed|dead|death|drowned|murder|shooting|arrested|police|crime|robbery|suicide|missing|court|suspect|narcotics|cricket|icc|ipl|football|rugby|tennis|match)\b)/i;
@@ -23,6 +23,40 @@ const BIZ_WHITELIST_RE = /(ආර්ථික|ව්‍යාපාර|බැං
 
 function itemBlob(it) {
   return `${it?.title?.en || ''} ${it?.title?.si || ''} ${it?.summary?.en || ''} ${it?.summary?.si || ''} ${it?.link || ''} ${it?.category || ''}`;
+}
+
+/**
+ * Low-Data WebP image with automatic fallback: wsrv.nl -> original https -> branded gradient.
+ */
+function SmartNewsImage({ src, variant = 'thumb', className = '', eager = false }) {
+  const original = normalizeImageUrl(src);
+  const optimized = getOptimizedImageUrl(original, variant);
+  const [stage, setStage] = useState(0); // 0=wsrv, 1=original, 2=failed
+
+  useEffect(() => {
+    setStage(0);
+  }, [src]);
+
+  if (!original || stage === 2) {
+    if (variant === 'hero') {
+      return <div className="w-full h-full bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900" />;
+    }
+    return null;
+  }
+
+  const currentSrc = stage === 0 ? optimized : original;
+  return (
+    <img
+      src={currentSrc}
+      alt=""
+      referrerPolicy="no-referrer"
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchPriority={eager ? 'high' : undefined}
+      className={className}
+      onError={() => setStage((s) => (s === 0 ? 1 : 2))}
+    />
+  );
 }
 
 function formatSriLankaTime(isoStr, lang, dateLabel = '', nowMs = Date.now()) {
@@ -78,7 +112,7 @@ function formatSriLankaTime(isoStr, lang, dateLabel = '', nowMs = Date.now()) {
 function NewsShimmerSkeleton() {
   return (
     <div className="space-y-4" aria-hidden="true">
-      <div className="skeleton-shimmer rounded-3xl bg-surface-elevated aspect-[16/9] sm:aspect-[21/9]" />
+      <div className="skeleton-shimmer rounded-3xl bg-surface-elevated aspect-[16/10] sm:aspect-[21/9]" />
       <div className="space-y-3.5">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="skeleton-shimmer rounded-3xl bg-surface-elevated h-28" />
@@ -90,9 +124,7 @@ function NewsShimmerSkeleton() {
 
 export default function NewsSection({ news, initialRegion = 'local', isLoading = false }) {
   const { t, lang, setReaderItem, setActiveTab } = useApp();
-  const [region, setRegion] = useState(
-    initialRegion === 'sports' ? 'local' : initialRegion
-  ); // 'local' | 'international' | 'business'
+  const [region, setRegion] = useState(initialRegion === 'sports' ? 'local' : initialRegion);
   const [search, setSearch] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -104,7 +136,6 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
     setVisibleCount(20);
   }, [initialRegion]);
 
-  // Calm 30-second tick for relative timestamps
   useEffect(() => {
     const tick = setInterval(() => {
       if (!document.hidden) setNowMs(Date.now());
@@ -144,6 +175,16 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
     return list.filter((item) => itemBlob(item).toLowerCase().includes(q));
   }, [news, region, search]);
 
+  // Hero Story Image Guarantee: pick newest story with a valid image among first 5 items
+  const { hero, listItems } = useMemo(() => {
+    if (search.trim() || items.length === 0) return { hero: null, listItems: items.slice(0, visibleCount) };
+    const topFiveIdx = items.slice(0, 5).findIndex((it) => Boolean(normalizeImageUrl(it.image)));
+    const heroIdx = topFiveIdx >= 0 ? topFiveIdx : 0;
+    const chosen = items[heroIdx];
+    const rest = items.filter((_, i) => i !== heroIdx).slice(0, visibleCount);
+    return { hero: chosen, listItems: rest };
+  }, [items, search, visibleCount]);
+
   const readLabel = lang === 'si' ? 'කියවන්න →' : lang === 'ta' ? 'படிக்க →' : 'Read →';
 
   const quickDiscoverItems = [
@@ -173,13 +214,10 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
     },
   ];
 
-  const hero = !search.trim() && items.length > 0 ? items[0] : null;
-  const listItems = (hero ? items.slice(1) : items).slice(0, visibleCount);
-
   return (
     <section className="space-y-4">
-      {/* Clean Search & Untruncated Senior-Friendly Category Pills */}
-      <div className="space-y-3">
+      {/* Search & Untruncated Category Pills (animated entrance) */}
+      <div className="anim-search-up space-y-3">
         <div className="relative">
           <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input
@@ -225,49 +263,38 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
             }`}
           >
             <Briefcase className="w-4 h-4 shrink-0" />
-            <span>
-              {lang === 'si' ? 'ව්‍යාපාර' : lang === 'ta' ? 'வணிகம்' : 'Business'}
-            </span>
+            <span>{lang === 'si' ? 'ව්‍යාපාර' : lang === 'ta' ? 'வணிகம்' : 'Business'}</span>
           </button>
         </div>
       </div>
 
-      {/* Shimmer Skeleton while loading initial empty feed */}
-      {items.length === 0 && isLoading ? (
-        <NewsShimmerSkeleton />
-      ) : items.length === 0 ? (
-        <div className="rounded-3xl bg-surface p-10 text-center text-base text-muted shadow-sm">
-          {region === 'business'
-            ? lang === 'si'
-              ? 'දැනට නව ව්‍යාපාර/ආර්ථික පුවත් ලැබෙමින් පවතී...'
-              : 'Loading latest verified business & economy stories...'
-            : t.news.empty}
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {/* High-Impact Clickable Hero Top Story Card (22–24px Bold Headline) */}
-          {hero && (() => {
-            const heroImg = hero.image ? String(hero.image).replace(/^http:\/\//i, 'https://') : '';
-            return (
+      {/* Category Switch Cross-Fade Panel */}
+      <div key={region} className="anim-tab-panel space-y-4">
+        {items.length === 0 && isLoading ? (
+          <NewsShimmerSkeleton />
+        ) : items.length === 0 ? (
+          <div className="rounded-3xl bg-surface p-10 text-center text-base text-muted shadow-sm">
+            {region === 'business'
+              ? lang === 'si'
+                ? 'දැනට නව ව්‍යාපාර/ආර්ථික පුවත් ලැබෙමින් පවතී...'
+                : 'Loading latest verified business & economy stories...'
+              : t.news.empty}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {/* High-Impact Hero Story Card (Eager WebP + Zoom Settle Animation) */}
+            {hero && (
               <button
                 type="button"
                 onClick={() => setReaderItem({ type: 'news', data: hero })}
-                className="anim-card-enter w-full text-left relative rounded-3xl overflow-hidden bg-surface shadow-md group block aspect-[16/10] sm:aspect-[21/9] active:scale-[0.985] transition-transform"
+                className="anim-hero-settle w-full text-left relative rounded-3xl overflow-hidden bg-surface shadow-md group block aspect-[16/10] sm:aspect-[21/9] active:scale-[0.985] transition-transform"
               >
-                {heroImg ? (
-                  <img
-                    src={heroImg}
-                    alt=""
-                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                    loading="eager"
-                    decoding="async"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900" />
-                )}
+                <SmartNewsImage
+                  src={hero.image}
+                  variant="hero"
+                  eager
+                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                />
                 <div
                   className="absolute inset-0"
                   style={{
@@ -292,38 +319,28 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
                     {pickText(hero.title, lang)}
                   </h3>
                   <div className="flex justify-end pt-0.5">
-                    <span className="text-xs sm:text-sm font-bold text-amber-300">
-                      {readLabel}
-                    </span>
+                    <span className="text-xs sm:text-sm font-bold text-amber-300">{readLabel}</span>
                   </div>
                 </div>
               </button>
-            );
-          })()}
+            )}
 
-          {/* First 3 Calm, Decluttered News Cards (ZERO emoji clutter, 17–18px readable text) */}
-          <div className="space-y-3.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
-            {listItems.slice(0, 3).map((article, idx) => {
-              const imgUrl = article.image ? String(article.image).replace(/^http:\/\//i, 'https://') : '';
-              return (
+            {/* First 3 News Cards (Cascade Stagger) */}
+            <div className="space-y-3.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
+              {listItems.slice(0, 3).map((article, idx) => (
                 <button
                   key={article.id}
                   type="button"
                   onClick={() => setReaderItem({ type: 'news', data: article })}
-                  style={{ animationDelay: `${Math.min(idx + 1, 6) * 45}ms` }}
+                  style={{ animationDelay: `${Math.min(idx + 1, 8) * 45}ms` }}
                   className="anim-card-enter w-full text-left rounded-3xl bg-surface shadow-sm hover:shadow-md active:scale-[0.985] transition-all flex gap-3.5 p-4 items-center group"
                 >
-                  {imgUrl && (
+                  {normalizeImageUrl(article.image) && (
                     <div className="w-24 h-24 sm:w-28 sm:h-24 rounded-2xl overflow-hidden bg-surface-elevated shrink-0">
-                      <img
-                        src={imgUrl}
-                        alt=""
+                      <SmartNewsImage
+                        src={article.image}
+                        variant="thumb"
                         className="w-full h-full object-cover"
-                        loading="lazy"
-                        decoding="async"
-                        onError={(e) => {
-                          e.currentTarget.parentElement.style.display = 'none';
-                        }}
                       />
                     </div>
                   )}
@@ -339,102 +356,92 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
                       {pickText(article.title, lang)}
                     </h3>
                     <div className="flex justify-end">
-                      <span className="text-xs font-bold text-primary whitespace-nowrap">
-                        {readLabel}
-                      </span>
+                      <span className="text-xs font-bold text-primary whitespace-nowrap">{readLabel}</span>
                     </div>
                   </div>
                 </button>
-              );
-            })}
+              ))}
+            </div>
+
+            {/* Quick Discovery Strip after first 3 news cards */}
+            {listItems.length >= 3 && (
+              <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
+                {quickDiscoverItems.map((q) => {
+                  const Icon = q.icon;
+                  return (
+                    <button
+                      key={q.label}
+                      type="button"
+                      onClick={q.action}
+                      className={`min-h-[44px] inline-flex items-center gap-2 px-4 rounded-2xl text-sm font-bold whitespace-nowrap active:scale-95 transition-transform shrink-0 ${q.tone}`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span>{q.label}</span>
+                      <ChevronRight className="w-4 h-4 opacity-70" />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Remaining News Cards */}
+            {listItems.length > 3 && (
+              <div className="space-y-3.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
+                {listItems.slice(3).map((article, idx) => {
+                  const stagger = idx < 5;
+                  return (
+                    <button
+                      key={article.id}
+                      type="button"
+                      onClick={() => setReaderItem({ type: 'news', data: article })}
+                      style={stagger ? { animationDelay: `${(idx + 4) * 45}ms` } : undefined}
+                      className={`cv-auto ${
+                        stagger ? 'anim-card-enter' : ''
+                      } w-full text-left rounded-3xl bg-surface shadow-sm hover:shadow-md active:scale-[0.985] transition-all flex gap-3.5 p-4 items-center group`}
+                    >
+                      {normalizeImageUrl(article.image) && (
+                        <div className="w-24 h-24 sm:w-28 sm:h-24 rounded-2xl overflow-hidden bg-surface-elevated shrink-0">
+                          <SmartNewsImage
+                            src={article.image}
+                            variant="thumb"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-bold text-primary truncate">{article.source}</span>
+                          <span className="inline-flex items-center gap-1 text-muted shrink-0 font-medium">
+                            <Clock className="w-3.5 h-3.5" />
+                            {formatSriLankaTime(article.timestamp, lang, article.dateLabel, nowMs)}
+                          </span>
+                        </div>
+                        <h3 className="text-[17px] sm:text-lg font-semibold text-text line-clamp-2 leading-relaxed group-hover:text-primary transition-colors">
+                          {pickText(article.title, lang)}
+                        </h3>
+                        <div className="flex justify-end">
+                          <span className="text-xs font-bold text-primary whitespace-nowrap">{readLabel}</span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {items.length > visibleCount && (
+              <div className="text-center pt-2">
+                <button
+                  onClick={() => setVisibleCount((c) => c + 12)}
+                  className="min-h-[44px] px-6 py-2.5 rounded-2xl bg-surface shadow-sm text-sm font-bold text-primary hover:bg-surface-elevated active:scale-95 transition-all"
+                >
+                  Load More ({items.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
           </div>
-
-          {/* Subtle Quick Discovery Strip after first 3 news cards */}
-          {listItems.length >= 3 && (
-            <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
-              {quickDiscoverItems.map((q) => {
-                const Icon = q.icon;
-                return (
-                  <button
-                    key={q.label}
-                    type="button"
-                    onClick={q.action}
-                    className={`min-h-[44px] inline-flex items-center gap-2 px-4 rounded-2xl text-sm font-bold whitespace-nowrap active:scale-95 transition-transform shrink-0 ${q.tone}`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{q.label}</span>
-                    <ChevronRight className="w-4 h-4 opacity-70" />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Remaining Calm, Decluttered News Cards */}
-          {listItems.length > 3 && (
-            <div className="space-y-3.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
-              {listItems.slice(3).map((article, idx) => {
-                const imgUrl = article.image ? String(article.image).replace(/^http:\/\//i, 'https://') : '';
-                const animate = idx < 2;
-                return (
-                  <button
-                    key={article.id}
-                    type="button"
-                    onClick={() => setReaderItem({ type: 'news', data: article })}
-                    style={animate ? { animationDelay: `${(idx + 4) * 45}ms` } : undefined}
-                    className={`cv-auto ${
-                      animate ? 'anim-card-enter' : ''
-                    } w-full text-left rounded-3xl bg-surface shadow-sm hover:shadow-md active:scale-[0.985] transition-all flex gap-3.5 p-4 items-center group`}
-                  >
-                    {imgUrl && (
-                      <div className="w-24 h-24 sm:w-28 sm:h-24 rounded-2xl overflow-hidden bg-surface-elevated shrink-0">
-                        <img
-                          src={imgUrl}
-                          alt=""
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                          decoding="async"
-                          onError={(e) => {
-                            e.currentTarget.parentElement.style.display = 'none';
-                          }}
-                        />
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0 space-y-2">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-bold text-primary truncate">{article.source}</span>
-                        <span className="inline-flex items-center gap-1 text-muted shrink-0 font-medium">
-                          <Clock className="w-3.5 h-3.5" />
-                          {formatSriLankaTime(article.timestamp, lang, article.dateLabel, nowMs)}
-                        </span>
-                      </div>
-                      <h3 className="text-[17px] sm:text-lg font-semibold text-text line-clamp-2 leading-relaxed group-hover:text-primary transition-colors">
-                        {pickText(article.title, lang)}
-                      </h3>
-                      <div className="flex justify-end">
-                        <span className="text-xs font-bold text-primary whitespace-nowrap">
-                          {readLabel}
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {items.length > visibleCount && (
-            <div className="text-center pt-2">
-              <button
-                onClick={() => setVisibleCount((c) => c + 12)}
-                className="min-h-[44px] px-6 py-2.5 rounded-2xl bg-surface shadow-sm text-sm font-bold text-primary hover:bg-surface-elevated active:scale-95 transition-all"
-              >
-                Load More ({items.length - visibleCount} remaining)
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

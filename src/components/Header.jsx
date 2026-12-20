@@ -133,34 +133,34 @@ export default function Header({
     <header className="sticky top-0 z-40 w-full max-w-full glass-panel header-ice-edge">
       <FairyLightsStrand />
       <div className="w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 pt-2.5 pb-2 space-y-2">
-        {/* ROW 1: Large Clear Brand Name (Left) + 40px Soft Utility Icons (Right) */}
-        <div className="flex items-center justify-between gap-2 min-w-0">
-          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+        {/* ROW 1: Clear Brand Name (Left) + Balanced Icons strictly inside viewport (Right) */}
+        <div className="anim-header-drop flex items-center justify-between gap-1.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 shrink">
             <BrandShieldLogo />
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg sm:text-[22px] font-extrabold tracking-tight text-text whitespace-nowrap leading-none">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <h1 className="text-[16px] sm:text-[22px] font-extrabold tracking-tight text-text whitespace-nowrap leading-none">
                 {t.brandName}
               </h1>
               {isOnline ? (
                 <span
                   title={t.liveBadge}
-                  className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"
+                  className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"
                 />
               ) : (
-                <WifiOff className="w-4 h-4 text-amber-500 shrink-0" title={t.offlineBadge} />
+                <WifiOff className="w-3.5 h-3.5 text-amber-500 shrink-0" title={t.offlineBadge} />
               )}
             </div>
           </div>
 
-          <div className="ml-auto flex items-center gap-1 shrink-0">
+          <div className="ml-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
             {onOpenLocation && (
               <button
                 onClick={onOpenLocation}
                 title={`${t.location.title}: ${locationLabel}`}
                 aria-label={`${t.location.title}: ${locationLabel}`}
-                className="w-10 h-10 sm:w-auto sm:px-3 rounded-2xl bg-surface-elevated/90 text-primary hover:bg-primary/10 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+                className="w-9 h-9 sm:w-auto sm:h-10 sm:px-3 rounded-2xl bg-surface-elevated/90 text-primary hover:bg-primary/10 active:scale-95 transition-all flex items-center justify-center gap-1.5"
               >
-                <MapPin className="w-5 h-5 shrink-0" />
+                <MapPin className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                 <span className="hidden md:inline text-xs font-bold text-text max-w-[110px] truncate">
                   {locationLabel}
                 </span>
@@ -179,22 +179,22 @@ export default function Header({
                   ? t.notifications.muted
                   : t.notifications.enable
               }
-              className={`w-10 h-10 rounded-2xl active:scale-95 transition-all flex items-center justify-center ${
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-2xl active:scale-95 transition-all flex items-center justify-center ${
                 notifActive
                   ? 'bg-primary/15 text-primary'
                   : 'bg-surface-elevated/90 text-muted hover:text-text'
               }`}
             >
-              {notifActive ? <Bell className="w-5 h-5" /> : <BellOff className="w-5 h-5" />}
+              {notifActive ? <Bell className="w-4 h-4 sm:w-5 sm:h-5" /> : <BellOff className="w-4 h-4 sm:w-5 sm:h-5" />}
             </button>
 
             <button
               onClick={cycleThemeMode}
               aria-label="Theme"
               title={`${t.theme}: ${pickText(currentThemeObj.label, lang)}`}
-              className="w-10 h-10 rounded-2xl bg-surface-elevated/90 text-muted hover:text-primary active:scale-95 transition-all flex items-center justify-center"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-surface-elevated/90 text-muted hover:text-primary active:scale-95 transition-all flex items-center justify-center"
             >
-              <ThemeIcon className="w-5 h-5" />
+              <ThemeIcon className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
 
             {onRefresh && (
@@ -203,16 +203,16 @@ export default function Header({
                 disabled={isRefreshing}
                 aria-label="Refresh"
                 title={t.refresh}
-                className="w-10 h-10 rounded-2xl bg-surface-elevated/90 text-muted hover:text-primary active:scale-95 transition-all flex items-center justify-center"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-surface-elevated/90 text-muted hover:text-primary active:scale-95 transition-all flex items-center justify-center"
               >
-                <RefreshCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin text-primary' : ''}`} />
+                <RefreshCw className={`w-4 h-4 sm:w-5 sm:h-5 ${isRefreshing ? 'animate-spin text-primary' : ''}`} />
               </button>
             )}
           </div>
         </div>
 
-        {/* ROW 2: Roomy 40px+ Language Buttons + Calm Centered Christmas Banner + Install */}
-        <div className="flex items-center justify-between gap-2 min-w-0">
+        {/* ROW 2: Roomy Language Buttons + Calm Centered Christmas Banner + Install */}
+        <div className="anim-banner-scale flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center rounded-2xl bg-surface-elevated/90 p-1 shrink-0">
             {LANGUAGES.map((item) => {
               const active = lang === item.code;

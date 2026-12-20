@@ -146,17 +146,38 @@ function cleanTitleAndSummary(rawTitle = '', rawDesc = '') {
   };
 }
 
-function extractImage(block = '') {
+function resolveAbsoluteHttps(raw = '', baseUrl = '') {
+  if (!raw) return '';
+  let u = decodeEntities(String(raw).trim()).replace(/&amp;/gi, '&');
+  if (!u || u.startsWith('data:')) return '';
+  if (u.startsWith('//')) return `https:${u}`;
+  if (!/^https?:\/\//i.test(u) && baseUrl) {
+    try {
+      u = new URL(u, baseUrl).href;
+    } catch {
+      return '';
+    }
+  }
+  if (!/^https?:\/\//i.test(u)) return '';
+  return u.replace(/^http:\/\//i, 'https://');
+}
+
+function extractImage(block = '', baseUrl = '') {
   const patterns = [
-    /<media:thumbnail[^>]+url=["']([^"']+)["']/i,
     /<media:content[^>]+url=["']([^"']+)["']/i,
-    /<enclosure[^>]+url=["']([^"']+)["']/i,
+    /<media:thumbnail[^>]+url=["']([^"']+)["']/i,
+    /<enclosure[^>]+type=["']image\/[^"']*["'][^>]+url=["']([^"']+)["']/i,
+    /<enclosure[^>]+url=["']([^"']+)["'][^>]+type=["']image\/[^"']*["']/i,
+    /<enclosure[^>]+url=["']([^"']+\.(?:jpe?g|png|webp|gif)(?:\?[^"']*)?)["']/i,
     /<coverImages[^>]*>([^<]+)<\/coverImages>/i,
-    /<img[^>]+src=["']([^"']+)["']/i,
+    /<img[^>]+(?:data-src|src)=["']([^"']+)["']/i,
   ];
   for (const re of patterns) {
     const m = block.match(re);
-    if (m?.[1] && /^(https?:)?\/\//i.test(m[1].trim())) return enforceHttps(m[1].trim());
+    if (m?.[1]) {
+      const resolved = resolveAbsoluteHttps(m[1], baseUrl);
+      if (resolved) return resolved;
+    }
   }
   return '';
 }
@@ -230,7 +251,8 @@ function parseRssItems(xml, feedMeta, region) {
     const desc = stripTags(rawDesc);
     const link = extractLink(block);
     const pubDate = stripTags(extractTag(block, ['pubDate', 'published', 'updated', 'dc:date']));
-    const image = extractImage(block) || extractImage(rawDesc);
+    const baseOrigin = link || feedMeta.url || '';
+    const image = extractImage(block, baseOrigin) || extractImage(rawDesc, baseOrigin);
     if (!rawTitle || rawTitle.length < 4) continue;
 
     let isoTime = new Date().toISOString();

@@ -31,6 +31,7 @@ import ArticleReaderModal from './components/ArticleReaderModal';
 import CommentsModal from './components/CommentsModal';
 import AiAssistant from './components/AiAssistant';
 import FloatingSosButton from './components/FloatingSosButton';
+import FloatingAiButton from './components/FloatingAiButton';
 import NotificationPromptModal from './components/NotificationPromptModal';
 import ChristmasSnowfall from './components/ChristmasSnowfall';
 import InstallGuideModal from './components/InstallGuideModal';
@@ -504,6 +505,7 @@ function DashboardShell() {
       />
       <CommentsModal />
       <FloatingSosButton />
+      <FloatingAiButton />
       <AiAssistant contextSummary={aiContextSummary} />
       <ArticleReaderModal />
       <NotificationPromptModal />
