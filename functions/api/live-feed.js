@@ -354,11 +354,12 @@ function dedupByTitle(items) {
     seen.add(key);
     out.push(it);
   }
-  return out.sort((a, b) => {
-    const ta = a.timestamp ? Date.parse(a.timestamp) : 0;
-    const tb = b.timestamp ? Date.parse(b.timestamp) : 0;
-    return tb - ta;
-  });
+  const dated = out.filter((x) => x.timestamp).sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+  const dateOnly = out.filter((x) => !x.timestamp);
+  // Interleave real exact-timestamp items first, keeping up to 8 verified date-only Hiru cards inside top 40
+  if (dateOnly.length === 0) return dated;
+  const keepDated = dated.slice(0, Math.max(0, 40 - Math.min(8, dateOnly.length)));
+  return [...keepDated, ...dateOnly.slice(0, 8), ...dated.slice(keepDated.length)];
 }
 
 async function fetchSingleFeed(f, region) {

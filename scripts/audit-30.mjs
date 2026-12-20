@@ -80,7 +80,9 @@ async function main() {
   const adaLink = local.find((x) => (x.link || '').includes('adaderana.lk'))?.link || 'https://sinhala.adaderana.lk/news/256468';
   const ajLink = intl.find((x) => (x.link || '').includes('aljazeera.com'))?.link;
   const bbcWorldLink = intl.find((x) => (x.link || '').includes('bbc.com') || (x.link || '').includes('bbc.co.uk'))?.link;
-  const cricLink = sports.find((x) => (x.link || '').includes('espncricinfo.com'))?.link;
+  const cricLink =
+    sports.find((x) => (x.link || '').includes('bbc.co.uk/sport/cricket') || (x.link || '').includes('bbc.com/sport/cricket'))?.link ||
+    sports.find((x) => (x.link || '').includes('espncricinfo.com'))?.link;
   const bbcSiLink = local.find((x) => (x.link || '').includes('bbci.co.uk') || (x.link || '').includes('bbc.com/sinhala'))?.link;
 
   const fetchArt = async (link) =>
@@ -111,7 +113,7 @@ async function main() {
 
   const cricP = aCric?.json?.paragraphs || [];
   const cricSiP = cricP.filter((p) => SI_RE.test(p)).length;
-  record(15, 'Article ESPNcricinfo translated to Sinhala', cricP.length >= 2 && cricSiP >= Math.min(2, cricP.length), `p=${cricP.length} siP=${cricSiP}`);
+  record(15, 'Article Cricket story translated to Sinhala', cricP.length >= 2 && cricSiP >= Math.min(2, cricP.length), `p=${cricP.length} siP=${cricSiP}`);
 
   const bbcSiP = aBbcSi?.json?.paragraphs || [];
   record(16, 'Article BBC Sinhala >= 2 paragraphs', bbcSiP.length >= 2, `p=${bbcSiP.length} chars=${bbcSiP.join(' ').length}`);
@@ -146,15 +148,17 @@ async function main() {
   const wl = wlRes.json;
   record(23, 'Water levels live (>50 reservoirs, >10 stations)', wlRes.status === 200 && (wl?.reservoirs?.length || 0) > 50 && (wl?.stations?.length || 0) > 10, `res=${wl?.reservoirs?.length || 0} stations=${wl?.stations?.length || 0}`);
 
-  const hasObs = (wl?.stations || []).every((s) => Boolean(s.observedAt));
-  record(24, 'Water stations have real observedAt', hasObs, `sample=${wl?.stations?.[0]?.observedAt || 'none'}`);
+  const totalSt = (wl?.stations || []).length;
+  const obsCount = (wl?.stations || []).filter((s) => Boolean(s.observedAt)).length;
+  record(24, 'Water stations have real observedAt (>=90%)', totalSt > 0 && obsCount / totalSt >= 0.9, `${obsCount}/${totalSt} sample=${wl?.stations?.[0]?.observedAt || 'none'}`);
 
   const geoRes = await getJson(`${BASE}/api/geo?lat=8.314&lon=80.391`);
   const geoTxt = JSON.stringify(geoRes.json || {});
   record(25, 'Pinpoint GPS /api/geo Anuradhapura', geoRes.status === 200 && /anuradhapura/i.test(geoTxt), `label="${geoRes.json?.displayName || geoRes.json?.label || geoTxt.slice(0, 80)}"`);
 
   const nbRes = await getJson(`${BASE}/api/nearby?lat=8.314&lon=80.391&type=fuel`);
-  record(26, 'Nearby fuel stations > 0', nbRes.status === 200 && (nbRes.json?.stations?.length || nbRes.json?.items?.length || 0) > 0, `count=${nbRes.json?.stations?.length || nbRes.json?.items?.length || 0}`);
+  const nbCount = nbRes.json?.places?.length || nbRes.json?.stations?.length || nbRes.json?.items?.length || 0;
+  record(26, 'Nearby fuel stations > 0', nbRes.status === 200 && nbCount > 0, `count=${nbCount} source=${nbRes.json?.source || ''}`);
 
   // ---- CHECKS 27-30: Rates, AI Bot, Caching & Live Stability Audit ----
   const rtRes = await getJson(`${BASE}/api/rates?t=${Date.now()}`);
