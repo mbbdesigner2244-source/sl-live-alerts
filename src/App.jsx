@@ -35,6 +35,7 @@ import FloatingAiButton from './components/FloatingAiButton';
 import NotificationPromptModal from './components/NotificationPromptModal';
 import ChristmasSnowfall from './components/ChristmasSnowfall';
 import InstallGuideModal from './components/InstallGuideModal';
+import InstallPromoPopup from './components/InstallPromoPopup';
 import LocationPickerModal from './components/LocationPickerModal';
 import Footer from './components/Footer';
 import { usePwaInstall } from './hooks/usePwaInstall';
@@ -498,6 +499,10 @@ function DashboardShell() {
         open={pwa.showGuideModal}
         onClose={() => pwa.setShowGuideModal(false)}
         mode={pwa.guideMode}
+      />
+      <InstallPromoPopup
+        isInstalled={pwa.isInstalled}
+        onInstallClick={pwa.promptInstall}
       />
       <LocationPickerModal
         open={locationModalOpen}
