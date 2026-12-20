@@ -2,22 +2,33 @@ import React from 'react';
 import { PhoneCall } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
-export default function FloatingSOSButton() {
-  const { activeTab, setActiveTab } = useApp();
+/**
+ * High-contrast Floating SOS Pill at bottom-left (never collides with AI button at bottom-right).
+ * Always reachable in 1 tap from any screen.
+ */
+export default function FloatingSosButton() {
+  const { activeTab, setActiveTab, lang } = useApp();
+
   if (activeTab === 'emergency') return null;
 
   return (
     <button
+      type="button"
       onClick={() => {
         setActiveTab('emergency');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }}
-      aria-label="Open Emergency SOS & Dialer"
-      className="fixed bottom-20 right-4 sm:right-6 z-40 group flex items-center gap-2 pl-3.5 pr-4 py-3 rounded-full bg-danger text-white font-black text-sm shadow-danger hover:scale-105 active:scale-95 transition-transform"
+      aria-label={
+        lang === 'si'
+          ? 'හදිසි ඇමතුම් (SOS)'
+          : lang === 'ta'
+          ? 'அவசர அழைப்புகள் (SOS)'
+          : 'Emergency SOS'
+      }
+      className="no-print fixed bottom-5 left-4 z-50 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-rose-600 text-white font-extrabold text-sm shadow-lg ring-2 ring-white/30 hover:bg-rose-700 active:scale-95 transition-all"
     >
-      <span className="absolute inset-0 rounded-full bg-danger animate-ping-soft opacity-50 -z-10" />
-      <PhoneCall className="w-5 h-5" />
-      <span className="tracking-wider">SOS</span>
+      <PhoneCall className="w-4 h-4 shrink-0" />
+      <span>SOS</span>
     </button>
   );
 }

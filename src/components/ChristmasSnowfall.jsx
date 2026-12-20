@@ -151,10 +151,10 @@ function ChristmasSnowfallInner() {
       const spriteIdx = roll < 0.48 ? 0 : roll < 0.8 ? 1 : roll < 0.9 ? 2 : 3;
       const size =
         spriteIdx === 0
-          ? 7 + Math.random() * 5
+          ? 6 + Math.random() * 4
           : spriteIdx === 1
-          ? 12 + Math.random() * 6
-          : 15 + Math.random() * 9;
+          ? 10 + Math.random() * 4
+          : 12 + Math.random() * 6;
       return {
         x: Math.random() * width,
         y: randomY ? Math.random() * height : -size - Math.random() * 24,
@@ -162,16 +162,16 @@ function ChristmasSnowfallInner() {
         half: size / 2,
         speedY:
           spriteIdx === 0
-            ? 0.42 + Math.random() * 0.42
+            ? 0.38 + Math.random() * 0.38
             : spriteIdx === 1
-            ? 0.78 + Math.random() * 0.58
-            : 0.62 + Math.random() * 0.48,
-        swayAmp: spriteIdx === 0 ? 0.25 + Math.random() * 0.35 : 0.48 + Math.random() * 0.65,
+            ? 0.65 + Math.random() * 0.45
+            : 0.52 + Math.random() * 0.38,
+        swayAmp: spriteIdx === 0 ? 0.22 + Math.random() * 0.3 : 0.4 + Math.random() * 0.5,
         swayFreq: 0.0007 + Math.random() * 0.0009,
         phase: Math.random() * Math.PI * 2,
         rotation: Math.random() * Math.PI * 2,
         rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (0.004 + Math.random() * 0.008),
-        alpha: spriteIdx === 0 ? 0.58 : spriteIdx === 1 ? 0.82 : 0.92,
+        alpha: spriteIdx === 0 ? 0.42 : spriteIdx === 1 ? 0.56 : 0.64,
         spriteIdx,
       };
     };

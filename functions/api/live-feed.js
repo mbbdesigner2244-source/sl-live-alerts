@@ -859,6 +859,33 @@ async function fetchOtherScoreboards() {
   return out;
 }
 
+// Strict Category Filters (Sports exclusion for Local/World, Whitelist+Blacklist for Business)
+const SPORTS_EXCLUDE_RE = /\b(icc|ipl|odi|t20|t20i|bbl|lpl|psl|fifa|uefa|epl|nba|atp|wta|f1|formula 1|cricket|football|rugby|tennis|basketball|volleyball|hockey|olympic|world cup|championship|tournament|scoreboard|wicket|innings|batting|bowling|match|squad|coach|batsman|bowler)\b|(ක්‍රිකට්|ටෙස්ට්|ශූරතා|ලකුණු සටහන|කඩුලු|පාපන්දු|රග්බි|ටෙනිස්|ක්‍රීඩා|තරගාවලි|තරගයේ|කඩුල්ල|இலங்கை கிரிக்கெட்|கிரிக்கெட்|கால்பந்து|ரக்பி|விளையாட்டு)/i;
+
+const BIZ_BLACKLIST_RE = /(මිය|මරණ|අනතුර|ගිලී|අතුරුදන්|ඝාතන|වෙඩි|අත්අඩංගුව|මත්ද්‍රව්‍ය|පොලිස්|උසාවි|අධිකරණ|සිරදඬුවම්|සැකකරු|වංචාකරු|පහරදී|ස්ත්‍රී දූෂණ|සියදිවි|රිය අනතුර|බස් අනතුර|ක්‍රිකට්|ක්‍රීඩා|\b(accident|killed|dead|death|drowned|murder|shooting|arrested|police|crime|robbery|rape|suicide|missing|court|suspect|narcotics|heroin|ice drug|cricket|icc|ipl|football|rugby|tennis|match)\b)/i;
+
+const BIZ_WHITELIST_RE = /(ආර්ථික|ව්‍යාපාර|බැංකු|මහ බැංකුව|ඩොලර්|රුපියල්|කොටස්|බදු|විදුලි ගාස්තු|ඉන්ධන|පෙට්‍රල්|ඩීසල්|රන් මිල|රන්|ආයෝජන|අපනයන|ආනයන|සංචාරක|තාක්ෂණ|ඩිජිටල්|වෙළෙඳපොළ|ණය|පොලී|උද්ධමන|අයවැය|\b(economy|economic|business|bank|banking|cbsl|imf|cse|rupee|dollar|usd|lkr|inflation|tax|tariff|export|import|investment|market|stock|gold|fuel|petrol|diesel|gas price|budget|interest rate|tourism|tech|technology|ai|artificial intelligence|software|startup|telecom|digital|fintech)\b)/i;
+
+const BUSINESS_TECH_FEEDS = [
+  { key: 'biz_economynext', source: 'EconomyNext', url: 'https://economynext.com/feed/', origLang: 'en' },
+  { key: 'biz_bbc_biz', source: 'BBC Business', url: 'https://feeds.bbci.co.uk/news/business/rss.xml', origLang: 'en' },
+  { key: 'biz_bbc_tech', source: 'BBC Tech', url: 'https://feeds.bbci.co.uk/news/technology/rss.xml', origLang: 'en' },
+];
+
+function itemTextBlob(it) {
+  return `${it?.title?.en || ''} ${it?.title?.si || ''} ${it?.summary?.en || ''} ${it?.summary?.si || ''} ${it?.link || ''} ${it?.category || ''}`;
+}
+
+function isSportsItem(it) {
+  return SPORTS_EXCLUDE_RE.test(itemTextBlob(it));
+}
+
+function isStrictBusinessItem(it) {
+  const txt = itemTextBlob(it);
+  if (BIZ_BLACKLIST_RE.test(txt)) return false;
+  return BIZ_WHITELIST_RE.test(txt);
+}
+
 export async function onRequestGet(context) {
   const url = new URL(context.request.url);
   const lang = ['si', 'en', 'ta'].includes(url.searchParams.get('lang'))
@@ -874,20 +901,50 @@ export async function onRequestGet(context) {
   try {
     const localFeeds = LOCAL_FEEDS[lang] || LOCAL_FEEDS.si;
 
-    const [localRes, globalRes, sportsRes, scoreboards] = await Promise.all([
+    const [localRes, globalRes, bizRes, sportsRes, scoreboards] = await Promise.all([
       fetchFeedGroup(localFeeds, 'local'),
       fetchFeedGroup(INTERNATIONAL_FEEDS, 'international'),
+      fetchFeedGroup(BUSINESS_TECH_FEEDS, 'business'),
       fetchFeedGroup(GLOBAL_SPORTS_FEEDS, 'sports'),
       fetchOtherScoreboards(),
     ]);
 
+    // Strict filtering: zero sports inside Local or World; zero deaths/accidents/sports inside Business!
+    const movedSports = [
+      ...localRes.items.filter(isSportsItem),
+      ...globalRes.items.filter(isSportsItem),
+    ];
+    const cleanLocal = localRes.items.filter((it) => !isSportsItem(it));
+    const cleanGlobal = globalRes.items.filter((it) => !isSportsItem(it));
+
+    const bizPool = dedupByTitle([
+      ...bizRes.items,
+      ...cleanLocal.filter(isStrictBusinessItem),
+      ...cleanGlobal.filter(isStrictBusinessItem),
+    ]);
+    const cleanBiz = bizPool.filter(isStrictBusinessItem);
+
+    const combinedSports = dedupByTitle([...sportsRes.items, ...movedSports]);
+
     const trRes = await translateAllGroupsOnce(
-      localRes.items.slice(0, 40),
-      globalRes.items.slice(0, 18),
-      sportsRes.items.slice(0, 24),
+      cleanLocal.slice(0, 35),
+      cleanGlobal.slice(0, 16),
+      combinedSports.slice(0, 22),
       lang,
       context.env
     );
+
+    // Also translate business titles in the same helper if needed
+    let finalBiz = cleanBiz.slice(0, 18);
+    if (lang !== 'en' && finalBiz.length > 0) {
+      const bizTr = await translateAllGroupsOnce([], finalBiz, [], lang, context.env);
+      finalBiz = bizTr.global;
+    }
+
+    // Re-run strict safety guard post-translation
+    const safeLocal = trRes.local.filter((it) => !isSportsItem(it));
+    const safeGlobal = trRes.global.filter((it) => !isSportsItem(it));
+    const safeBiz = finalBiz.filter(isStrictBusinessItem);
 
     return new Response(
       JSON.stringify({
@@ -896,6 +953,7 @@ export async function onRequestGet(context) {
         feedStatus: {
           ...localRes.status,
           ...globalRes.status,
+          ...bizRes.status,
           ...sportsRes.status,
         },
         translationStatus: {
@@ -903,8 +961,17 @@ export async function onRequestGet(context) {
           translatedCount: trRes.translatedCount,
         },
         translationDebug: trRes.debug,
-        counts: { local: trRes.local.length, international: trRes.global.length, sports: trRes.sports.length },
-        news: { local: trRes.local, international: trRes.global },
+        counts: {
+          local: safeLocal.length,
+          international: safeGlobal.length,
+          business: safeBiz.length,
+          sports: trRes.sports.length,
+        },
+        news: {
+          local: safeLocal,
+          international: safeGlobal,
+          business: safeBiz,
+        },
         sports: { scoreboards, articles: trRes.sports },
       }),
       { status: 200, headers }

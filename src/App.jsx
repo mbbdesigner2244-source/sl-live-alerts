@@ -30,6 +30,7 @@ import AlertsFeed from './components/AlertsFeed';
 import ArticleReaderModal from './components/ArticleReaderModal';
 import CommentsModal from './components/CommentsModal';
 import AiAssistant from './components/AiAssistant';
+import FloatingSosButton from './components/FloatingSosButton';
 import NotificationPromptModal from './components/NotificationPromptModal';
 import ChristmasSnowfall from './components/ChristmasSnowfall';
 import InstallGuideModal from './components/InstallGuideModal';
@@ -66,8 +67,12 @@ function DashboardShell() {
   const [news, setNews] = useState(() => {
     const cached = readSwrCache(`live_feed_${lang}`);
     return cached?.news
-      ? { local: cached.news.local || [], international: cached.news.international || [] }
-      : { local: [], international: [] };
+      ? {
+          local: cached.news.local || [],
+          international: cached.news.international || [],
+          business: cached.news.business || [],
+        }
+      : { local: [], international: [], business: [] };
   });
   const [pendingNews, setPendingNews] = useState({ local: [], international: [] });
   const [sports, setSports] = useState(() => {
@@ -156,18 +161,22 @@ function DashboardShell() {
       setNews((current) => {
         const localSeen = new Set(current.local.map(normalizeNewsKey));
         const globalSeen = new Set(current.international.map(normalizeNewsKey));
+        const bizSeen = new Set((current.business || []).map(normalizeNewsKey));
         const newLocal = (liveRes.news.local || []).filter((it) => !localSeen.has(normalizeNewsKey(it)));
         const newGlobal = (liveRes.news.international || []).filter((it) => !globalSeen.has(normalizeNewsKey(it)));
+        const newBiz = (liveRes.news.business || []).filter((it) => !bizSeen.has(normalizeNewsKey(it)));
         if (current.local.length === 0 && current.international.length === 0) {
           return {
             local: liveRes.news.local || [],
             international: liveRes.news.international || [],
+            business: liveRes.news.business || [],
           };
         }
-        if (newLocal.length === 0 && newGlobal.length === 0) return current;
+        if (newLocal.length === 0 && newGlobal.length === 0 && newBiz.length === 0) return current;
         return {
           local: [...newLocal, ...current.local].slice(0, 60),
           international: [...newGlobal, ...current.international].slice(0, 35),
+          business: [...newBiz, ...(current.business || [])].slice(0, 30),
         };
       });
     }
@@ -211,6 +220,7 @@ function DashboardShell() {
         setNews({
           local: liveRes.news.local || [],
           international: liveRes.news.international || [],
+          business: liveRes.news.business || [],
         });
       }
 
@@ -493,6 +503,7 @@ function DashboardShell() {
         onClose={() => setLocationModalOpen(false)}
       />
       <CommentsModal />
+      <FloatingSosButton />
       <AiAssistant contextSummary={aiContextSummary} />
       <ArticleReaderModal />
       <NotificationPromptModal />

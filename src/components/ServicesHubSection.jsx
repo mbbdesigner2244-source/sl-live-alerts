@@ -37,6 +37,7 @@ import {
   QrCode,
   GraduationCap,
   Search,
+  PhoneCall,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
@@ -532,7 +533,7 @@ function GovDocsChecklistTool({ lang }) {
 }
 
 export default function ServicesHubSection({ lottery, sports }) {
-  const { t, lang, openAiWithPrompt } = useApp();
+  const { t, lang, openAiWithPrompt, setActiveTab } = useApp();
   const [activeTool, setActiveTool] = useState(null);
   const [aiQuery, setAiQuery] = useState('');
   const [catFilter, setCatFilter] = useState('all');
@@ -653,6 +654,41 @@ export default function ServicesHubSection({ lottery, sports }) {
 
   return (
     <section className="space-y-4">
+      {/* Prominent Offline Emergency SOS Card at the top of Services */}
+      <button
+        type="button"
+        onClick={() => {
+          setActiveTab('emergency');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        className="w-full text-left rounded-3xl bg-gradient-to-r from-rose-600 to-red-600 text-white p-4 sm:p-5 shadow-md flex items-center justify-between gap-3 active:scale-[0.985] transition-transform"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+            <PhoneCall className="w-6 h-6" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-base sm:text-lg font-extrabold leading-tight">
+              {lang === 'si'
+                ? 'හදිසි ඇමතුම් (Offline SOS)'
+                : lang === 'ta'
+                ? 'அவசர அழைப்புகள் (Offline SOS)'
+                : 'Emergency Contacts (Offline SOS)'}
+            </div>
+            <p className="text-xs sm:text-sm text-white/90 mt-0.5">
+              {lang === 'si'
+                ? '119 පොලීසිය • 1990 සුවසැරිය • 117 ආපදා • 110 ගිනි නිවීම'
+                : lang === 'ta'
+                ? '119 காவல்துறை • 1990 சுவசெரிய • 117 பேரிடர் • 110 தீயணைப்பு'
+                : '119 Police • 1990 Suwaseriya • 117 DMC • 110 Fire'}
+            </p>
+          </div>
+        </div>
+        <span className="px-3.5 py-2 rounded-2xl bg-white text-rose-600 text-xs sm:text-sm font-extrabold shrink-0">
+          {lang === 'si' ? 'විවෘත කරන්න' : lang === 'ta' ? 'திறக்க' : 'Open'}
+        </span>
+      </button>
+
       {/* Prominent SL Live AI Assistant Hub Card */}
       <div className="rounded-3xl bg-gradient-to-br from-teal-600 to-sky-700 text-white p-4 sm:p-5 shadow-md space-y-3">
         <div className="flex items-start justify-between gap-3">
