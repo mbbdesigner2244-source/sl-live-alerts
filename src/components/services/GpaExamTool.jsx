@@ -85,7 +85,22 @@ const OFFICIAL_EXAMS = [
   },
 ];
 
-const CUSTOM_KEY = 'sl_custom_exams_v1';
+const CUSTOM_KEY = 'sl_private_custom_exams_v1';
+const LEGACY_KEY = 'sl_custom_exams_v1';
+
+function formatDisplayTime(timeStr = '08:30', lang = 'si') {
+  const [hRaw, mRaw] = String(timeStr || '08:30').split(':');
+  const h = Number(hRaw);
+  const m = Number(mRaw);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return timeStr;
+  const isPm = h >= 12;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const hh = String(h12).padStart(2, '0');
+  const mm = String(m).padStart(2, '0');
+  if (lang === 'si') return `${isPm ? 'ප.ව.' : 'පෙ.ව.'} ${hh}:${mm}`;
+  if (lang === 'ta') return `${isPm ? 'பி.ப' : 'மு.ப'} ${hh}:${mm}`;
+  return `${hh}:${mm} ${isPm ? 'PM' : 'AM'}`;
+}
 
 function computeRemaining(targetIso) {
   const diff = Math.max(0, new Date(targetIso).getTime() - Date.now());
@@ -182,10 +197,11 @@ export default function GpaExamTool() {
   const { lang } = useApp();
   const [subTab, setSubTab] = useState('countdown'); // 'countdown' | 'gpa'
 
-  // Custom exams persisted in localStorage
+  // 100% private device-only custom exams persisted in localStorage (lazy init prevents empty overwrite!)
   const [customExams, setCustomExams] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]');
+      const raw = localStorage.getItem(CUSTOM_KEY) ?? localStorage.getItem(LEGACY_KEY) ?? '[]';
+      const saved = JSON.parse(raw);
       return Array.isArray(saved) ? saved : [];
     } catch {
       return [];
@@ -194,6 +210,7 @@ export default function GpaExamTool() {
   const [showAdd, setShowAdd] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newDate, setNewDate] = useState('');
+  const [newTime, setNewTime] = useState('08:30');
 
   // GPA calculator rows
   const [rows, setRows] = useState([
@@ -209,11 +226,14 @@ export default function GpaExamTool() {
     e.preventDefault();
     const title = newTitle.trim();
     if (!title || !newDate) return;
+    const safeTime = /^\d{2}:\d{2}$/.test(newTime) ? newTime : '08:30';
     const item = {
       id: `custom-${Date.now()}`,
       title,
-      iso: `${newDate}T08:30:00+05:30`,
-      dateLabel: `${newDate} · 08:30 AM`,
+      date: newDate,
+      time: safeTime,
+      iso: `${newDate}T${safeTime}:00+05:30`,
+      dateLabel: `${newDate} · ${safeTime}`,
     };
     const next = [...customExams, item];
     setCustomExams(next);
@@ -222,6 +242,7 @@ export default function GpaExamTool() {
     } catch {}
     setNewTitle('');
     setNewDate('');
+    setNewTime('08:30');
     setShowAdd(false);
   };
 
@@ -294,18 +315,30 @@ export default function GpaExamTool() {
               />
             ))}
 
-            {customExams.map((ex) => (
-              <ExamCountdownCard
-                key={ex.id}
-                title={ex.title}
-                dateLabel={ex.dateLabel}
-                targetIso={ex.iso}
-                accent="from-sky-500/15 to-blue-500/10 border-sky-500/30 text-sky-700 dark:text-sky-300"
-                badgeText={lang === 'si' ? 'මගේ විභාගය' : lang === 'ta' ? 'என் தேர்வு' : 'Custom'}
-                lang={lang}
-                onDelete={() => handleDeleteCustom(ex.id)}
-              />
-            ))}
+            {customExams.map((ex) => {
+              const displayTime = formatDisplayTime(ex.time || '08:30', lang);
+              const displayDate = ex.date
+                ? `${ex.date} · ${displayTime}`
+                : ex.dateLabel || displayTime;
+              return (
+                <ExamCountdownCard
+                  key={ex.id}
+                  title={ex.title}
+                  dateLabel={displayDate}
+                  targetIso={ex.iso}
+                  accent="from-sky-500/15 to-blue-500/10 border-sky-500/30 text-sky-700 dark:text-sky-300"
+                  badgeText={
+                    lang === 'si'
+                      ? '🔒 පුද්ගලිකයි (මෙම දුරකථනයේ පමණයි)'
+                      : lang === 'ta'
+                      ? '🔒 தனிப்பட்டது · இந்த சாதனத்தில் மட்டும்'
+                      : '🔒 Private · This device only'
+                  }
+                  lang={lang}
+                  onDelete={() => handleDeleteCustom(ex.id)}
+                />
+              );
+            })}
           </div>
 
           {!showAdd ? (
@@ -326,9 +359,12 @@ export default function GpaExamTool() {
           ) : (
             <form
               onSubmit={handleAddExam}
-              className="rounded-2xl bg-surface-elevated border border-border p-3.5 space-y-2.5"
+              className="rounded-2xl bg-surface-elevated border border-border p-3.5 space-y-3"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-muted">
+                  {lang === 'si' ? 'විභාගයේ නම' : lang === 'ta' ? 'தேர்வின் பெயர்' : 'Exam Name'}
+                </label>
                 <input
                   type="text"
                   required
@@ -336,21 +372,47 @@ export default function GpaExamTool() {
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder={
                     lang === 'si'
-                      ? 'විභාගයේ නම (උදා: IELTS, ICBT)'
+                      ? 'උදා: IELTS, ICBT, Driving Exam'
                       : lang === 'ta'
-                      ? 'தேர்வின் பெயர் (எ.கா: IELTS)'
-                      : 'Exam name (e.g. IELTS, ICBT)'
+                      ? 'எ.கா: IELTS, ICBT'
+                      : 'e.g. IELTS, ICBT, Driving Exam'
                   }
-                  className="bg-surface border border-border rounded-xl px-3 py-2 text-xs sm:text-sm text-text focus:outline-none focus:border-primary"
-                />
-                <input
-                  type="date"
-                  required
-                  value={newDate}
-                  onChange={(e) => setNewDate(e.target.value)}
-                  className="bg-surface border border-border rounded-xl px-3 py-2 text-xs sm:text-sm text-text focus:outline-none focus:border-primary"
+                  className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs sm:text-sm text-text focus:outline-none focus:border-primary"
                 />
               </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-muted">
+                    {lang === 'si' ? 'දිනය' : lang === 'ta' ? 'தேதி' : 'Date'}
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={newDate}
+                    onChange={(e) => setNewDate(e.target.value)}
+                    className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs sm:text-sm text-text focus:outline-none focus:border-primary"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-muted">
+                    {lang === 'si' ? 'වේලාව' : lang === 'ta' ? 'நேரம்' : 'Time'}
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    value={newTime}
+                    onChange={(e) => setNewTime(e.target.value)}
+                    className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs sm:text-sm text-text focus:outline-none focus:border-primary"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-muted font-medium">
+                {lang === 'si'
+                  ? '🔒 මෙය ඔබේ දුරකථනයේ පමණක් සුරැකේ — වෙනත් කිසිවෙකුට නොපෙනේ.'
+                  : lang === 'ta'
+                  ? '🔒 இது உங்கள் சாதனத்தில் மட்டுமே சேமிக்கப்படும் — வேறு யாருக்கும் தெரியாது.'
+                  : '🔒 Saved privately on this device only — never uploaded or visible to others.'}
+              </p>
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
