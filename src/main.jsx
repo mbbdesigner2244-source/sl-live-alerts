@@ -6,7 +6,11 @@ import './styles/christmas-snowcaps.css';
 
 // Register Safe Network-First Service Worker for PWA installability without stale API/UI caching.
 // (/api/* requests are 100% Network-Only inside public/sw.js.)
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+if (
+  typeof window !== 'undefined' &&
+  'serviceWorker' in navigator &&
+  !['localhost', '127.0.0.1'].includes(window.location.hostname)
+) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('/sw.js', { scope: '/', updateViaCache: 'none' })
