@@ -3,6 +3,9 @@ import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import './index.css';
 import './styles/christmas-snowcaps.css';
+import { initScrollCompactEngine } from './utils/scrollCompactEngine';
+
+initScrollCompactEngine();
 
 // Register Safe Network-First Service Worker for PWA installability without stale API/UI caching.
 // (/api/* requests are 100% Network-Only inside public/sw.js.)

@@ -15,7 +15,6 @@ import {
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { getOptimizedImageUrl, normalizeImageUrl } from '../utils/imageOptimizer';
-import { useScrolledHysteresis } from '../hooks/useScrolledHysteresis';
 
 const SPORTS_EXCLUDE_RE = /\b(icc|ipl|odi|t20|t20i|bbl|lpl|psl|fifa|uefa|epl|nba|atp|wta|f1|cricket|football|rugby|tennis|basketball|olympic|world cup|championship|tournament|scoreboard|wicket|innings|batting|bowling|match)\b|(ක්‍රිකට්|ටෙස්ට්|ශූරතා|ලකුණු සටහන|කඩුලු|පාපන්දු|රග්බි|ටෙනිස්|ක්‍රීඩා|තරගාවලි|கிரிக்கெட்|கால்பந்து|ரக்பி|விளையாட்டு)/i;
 
@@ -130,14 +129,13 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
   const [search, setSearch] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const isScrolled = useScrolledHysteresis(56, 16);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const searchInputRef = useRef(null);
-  const showFullSearch = !isScrolled || isSearchExpanded || Boolean(search.trim());
+  const expanded = isSearchExpanded || Boolean(search.trim());
 
   const openInlineSearch = () => {
     setIsSearchExpanded(true);
-    setTimeout(() => searchInputRef.current?.focus(), 60);
+    setTimeout(() => searchInputRef.current?.focus(), 80);
   };
 
   const closeInlineSearch = () => {
@@ -232,106 +230,88 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
 
   return (
     <section className="space-y-4">
-      {/* Smart Scroll-Collapsing Search & Compact Category Pills */}
+      {/* 120Hz Pure GPU Scroll-Collapsing Search & Category Row (ZERO React re-render on scroll!) */}
       <div
-        className={`sticky z-30 -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-border/40 anim-search-up transition-all duration-250 ease-out ${
-          showFullSearch ? 'pt-2 pb-2.5 space-y-2.5' : 'py-1.5 space-y-0'
-        }`}
-        style={{ top: 'var(--sl-header-h, 152px)' }}
+        className="sticky-gpu-bar sticky z-30 -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 pt-2 pb-2 bg-white/98 dark:bg-[#060b14]/98 border-b border-border/40"
+        style={{ top: 'var(--sl-header-h, 148px)' }}
       >
-        {/* Collapsible Full-Width Search Input */}
-        <div
-          className={`relative transition-all duration-250 ease-out ${
-            showFullSearch
-              ? 'max-h-14 opacity-100'
-              : 'max-h-0 opacity-0 my-0 py-0 pointer-events-none overflow-hidden'
-          }`}
-        >
-          <Search className="w-4 h-4 sm:w-5 sm:h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t.news.searchPlaceholder}
-            tabIndex={showFullSearch ? 0 : -1}
-            className="w-full min-h-[44px] bg-surface rounded-2xl pl-11 pr-10 py-2 text-sm sm:text-base text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 transition-shadow shadow-sm"
-          />
-          {(isSearchExpanded || search.trim()) && (
-            <button
-              type="button"
-              onClick={closeInlineSearch}
-              aria-label="Close search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-elevated text-muted hover:text-text flex items-center justify-center active:scale-95 transition-transform"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
+        <div className="news-search-collapse" data-expanded={expanded ? 'true' : 'false'}>
+          <div className="news-search-collapse-inner pb-2">
+            <div className="relative">
+              <Search className="w-4 h-4 sm:w-5 sm:h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t.news.searchPlaceholder}
+                className="w-full min-h-[42px] bg-surface rounded-2xl pl-11 pr-10 py-2 text-sm sm:text-base text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 shadow-sm"
+              />
+              {expanded && (
+                <button
+                  type="button"
+                  onClick={closeInlineSearch}
+                  aria-label="Close search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-elevated text-muted hover:text-text flex items-center justify-center active:scale-95"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
-        {/* Category Pills + Right-Aligned Compact Search Icon when Scrolled */}
-        <div className="flex items-center gap-1.5 min-w-0">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 flex-1 min-w-0">
+        {/* Single-row Category Pills + Right-Side GPU Search Icon (320px+ safe) */}
+        <div
+          className="news-cat-row flex flex-nowrap items-center justify-between gap-1.5 min-w-0"
+          data-expanded={expanded ? 'true' : 'false'}
+        >
+          <div className="news-cat-pills flex flex-nowrap items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar">
             <button
               onClick={() => setRegion('local')}
-              className={`inline-flex items-center rounded-full font-semibold whitespace-nowrap shrink-0 transition-all duration-250 active:scale-95 ${
-                showFullSearch
-                  ? 'min-h-[40px] px-4 text-sm gap-2'
-                  : 'h-8 px-3 text-xs gap-1.5'
-              } ${
+              className={`min-h-[36px] px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 ${
                 region === 'local'
                   ? 'bg-primary text-primary-fg shadow-sm'
                   : 'bg-surface text-muted hover:text-text shadow-sm'
               }`}
             >
-              <MapPin className={showFullSearch ? 'w-4 h-4 shrink-0' : 'w-3.5 h-3.5 shrink-0'} />
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
               <span>{t.news.localTab}</span>
             </button>
 
             <button
               onClick={() => setRegion('international')}
-              className={`inline-flex items-center rounded-full font-semibold whitespace-nowrap shrink-0 transition-all duration-250 active:scale-95 ${
-                showFullSearch
-                  ? 'min-h-[40px] px-4 text-sm gap-2'
-                  : 'h-8 px-3 text-xs gap-1.5'
-              } ${
+              className={`min-h-[36px] px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 ${
                 region === 'international'
                   ? 'bg-primary text-primary-fg shadow-sm'
                   : 'bg-surface text-muted hover:text-text shadow-sm'
               }`}
             >
-              <Globe className={showFullSearch ? 'w-4 h-4 shrink-0' : 'w-3.5 h-3.5 shrink-0'} />
+              <Globe className="w-3.5 h-3.5 shrink-0" />
               <span>{t.news.globalTab}</span>
             </button>
 
             <button
               onClick={() => setRegion('business')}
-              className={`inline-flex items-center rounded-full font-semibold whitespace-nowrap shrink-0 transition-all duration-250 active:scale-95 ${
-                showFullSearch
-                  ? 'min-h-[40px] px-4 text-sm gap-2'
-                  : 'h-8 px-3 text-xs gap-1.5'
-              } ${
+              className={`min-h-[36px] px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 ${
                 region === 'business'
                   ? 'bg-primary text-primary-fg shadow-sm'
                   : 'bg-surface text-muted hover:text-text shadow-sm'
               }`}
             >
-              <Briefcase className={showFullSearch ? 'w-4 h-4 shrink-0' : 'w-3.5 h-3.5 shrink-0'} />
+              <Briefcase className="w-3.5 h-3.5 shrink-0" />
               <span>{lang === 'si' ? 'ව්‍යාපාර' : lang === 'ta' ? 'வணிகம்' : 'Business'}</span>
             </button>
           </div>
 
-          {/* Compact Search Icon Button (appears when scrolled) */}
-          {!showFullSearch && (
-            <button
-              type="button"
-              onClick={openInlineSearch}
-              aria-label={t.news.searchPlaceholder}
-              className="ml-auto shrink-0 w-8 h-8 rounded-full bg-surface border border-border text-primary hover:border-primary/50 flex items-center justify-center shadow-sm active:scale-95 transition-all duration-200"
-            >
-              <Search className="w-4 h-4" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={openInlineSearch}
+            aria-label={t.news.searchPlaceholder}
+            className="news-compact-search-btn ml-auto shrink-0 w-8 h-8 rounded-full bg-surface border border-border text-primary flex items-center justify-center shadow-sm active:scale-95"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
       </div>
 

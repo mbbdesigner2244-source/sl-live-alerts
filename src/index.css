@@ -330,6 +330,64 @@
 .magic-star-2 { animation-delay: 0.14s; }
 .magic-star-3 { animation-delay: 0.28s; }
 
+/* ============================================================================
+   120Hz Zero-Reflow GPU Scroll-Collapse Search & Category Row
+   Triggered purely by <html data-compact="true"> (ZERO React re-renders!)
+   ============================================================================ */
+.sticky-gpu-bar {
+  transform: translateZ(0);
+  contain: layout style;
+}
+
+.news-search-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.news-search-collapse-inner {
+  overflow: hidden;
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out;
+  will-change: transform, opacity;
+}
+
+[data-compact='true'] .news-search-collapse:not([data-expanded='true']) {
+  grid-template-rows: 0fr;
+}
+
+[data-compact='true'] .news-search-collapse:not([data-expanded='true']) .news-search-collapse-inner {
+  transform: translate3d(0, -10px, 0) scale(0.97);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.news-cat-pills {
+  transform-origin: left center;
+  transform: scale(1);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+[data-compact='true'] .news-cat-row:not([data-expanded='true']) .news-cat-pills {
+  transform: scale(0.92);
+}
+
+.news-compact-search-btn {
+  transform: translate3d(12px, 0, 0) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out;
+  will-change: transform, opacity;
+}
+
+[data-compact='true'] .news-cat-row:not([data-expanded='true']) .news-compact-search-btn {
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+
 @keyframes hatGentleTilt {
   0%, 100% { transform: rotate(-12deg) translateY(0); }
   50% { transform: rotate(-8deg) translateY(-1px); }
