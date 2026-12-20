@@ -186,36 +186,208 @@ function CebCalculatorTool({ lang }) {
 }
 
 function DambullaVegTool({ lang }) {
-  const [veg, setVeg] = useState([]);
-  const [updated, setUpdated] = useState('');
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [query, setQuery] = useState('');
+  const [catFilter, setCatFilter] = useState('all');
+
+  const loadPrices = () => {
+    setLoading(true);
+    setError(false);
+    fetch(`/api/dambulla-prices?t=${Date.now()}`, { cache: 'no-store' })
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const json = await r.json();
+        if (!Array.isArray(json?.items) || json.items.length === 0) throw new Error('Empty');
+        setData(json);
+      })
+      .catch(() => {
+        setData(null);
+        setError(true);
+      })
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
-    fetch(`/data/rates.json?t=${Math.floor(Date.now() / 60000)}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.dambullaVeg) setVeg(d.dambullaVeg);
-        if (d?.lastUpdated) setUpdated(d.lastUpdated);
-      })
-      .catch(() => {});
+    loadPrices();
   }, []);
 
+  const allItems = data?.items || [];
+  const categories = Array.from(
+    new Map(allItems.map((it) => [it.categoryEn, lang === 'si' ? it.categorySi : it.categoryEn])).entries()
+  );
+
+  const filtered = allItems.filter((it) => {
+    if (catFilter !== 'all' && it.categoryEn !== catFilter) return false;
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return `${it.nameSi} ${it.nameEn} ${it.categorySi} ${it.categoryEn}`.toLowerCase().includes(q);
+  });
+
   return (
-    <div className="rounded-3xl bg-surface border border-border p-5 space-y-3 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-base font-extrabold text-text flex items-center gap-2">
-          <Sprout className="w-5 h-5 text-emerald-500" />
-          <span>{lang === 'si' ? 'දඹුල්ල එළවළු තොග මිල' : 'Dambulla Vegetable Wholesale Rates'}</span>
-        </h3>
-        {updated && <span className="text-[11px] font-mono text-muted">{updated}</span>}
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        {veg.map((item) => (
-          <div key={item.id} className="flex items-center justify-between rounded-2xl bg-surface-elevated border border-border/70 px-3.5 py-2.5">
-            <span className="text-xs font-bold text-text">{pickText(item.name, lang)}</span>
-            <span className="font-mono text-xs font-black text-emerald-600 dark:text-emerald-400">{item.price}</span>
+    <div className="rounded-3xl bg-surface border border-border p-4 sm:p-5 space-y-3.5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-base sm:text-lg font-extrabold text-text flex items-center gap-2">
+            <Sprout className="w-5 h-5 text-emerald-500 shrink-0" />
+            <span>
+              {lang === 'si'
+                ? 'දඹුල්ල එළවළු තොග මිල'
+                : lang === 'ta'
+                ? 'தம்புள்ளை காய்கறி மொத்த விலை'
+                : 'Dambulla Wholesale Prices'}
+            </span>
+          </h3>
+          <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px]">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-bold">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              {lang === 'si'
+                ? 'මූලාශ්‍රය: දඹුල්ල ආර්ථික මධ්‍යස්ථානය (Live)'
+                : lang === 'ta'
+                ? 'ஆதாரம்: தம்புள்ளை பொருளாதார மையம் (Live)'
+                : 'Source: Dambulla Economic Centre (Live)'}
+            </span>
+            {data?.reportDate && (
+              <span className="font-mono font-bold text-muted">
+                {lang === 'si' ? `වාර්තා දිනය: ${data.reportDate}` : `Report Date: ${data.reportDate}`}
+              </span>
+            )}
           </div>
-        ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={loadPrices}
+          className="px-3 py-1.5 rounded-xl bg-surface-elevated border border-border text-xs font-bold text-primary hover:border-primary/40"
+        >
+          {lang === 'si' ? 'යාවත්කාලීන කරන්න' : lang === 'ta' ? 'புதுப்பிக்க' : 'Refresh'}
+        </button>
       </div>
+
+      {loading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="skeleton-shimmer h-12 rounded-2xl bg-surface-elevated" />
+          ))}
+        </div>
+      ) : error ? (
+        <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 text-center space-y-3">
+          <p className="text-xs sm:text-sm font-bold text-text">
+            {lang === 'si'
+              ? 'සජීවී දඹුල්ල මිල දත්ත මේ මොහොතේ ලබාගැනීමට නොහැකි විය — නැවත උත්සාහ කරන්න.'
+              : lang === 'ta'
+              ? 'தம்புள்ளை நேரலை விலையைப் பெற முடியவில்லை — மீண்டும் முயற்சிக்கவும்.'
+              : 'Live Dambulla prices are temporarily unavailable — please retry.'}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={loadPrices}
+              className="px-4 py-2 rounded-xl bg-primary text-primary-fg text-xs font-extrabold"
+            >
+              {lang === 'si' ? 'නැවත උත්සාහ කරන්න' : lang === 'ta' ? 'மீண்டும் முயற்சி' : 'Retry'}
+            </button>
+            <a
+              href="https://topgoviya.lk/dambulla/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-2 rounded-xl bg-surface border border-border text-xs font-bold text-primary"
+            >
+              topgoviya.lk/dambulla ↗
+            </a>
+            <a
+              href="https://dambulladec.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-2 rounded-xl bg-surface border border-border text-xs font-bold text-primary"
+            >
+              dambulladec.com ↗
+            </a>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={
+                lang === 'si'
+                  ? 'කැරට්, තක්කාලි, බෝංචි... සොයන්න'
+                  : lang === 'ta'
+                  ? 'கேரட், தக்காளி... தேடு'
+                  : 'Search carrot, tomato, beans...'
+              }
+              className="w-full bg-surface-elevated border border-border rounded-xl pl-10 pr-3 py-2 text-xs sm:text-sm text-text focus:outline-none focus:border-primary"
+            />
+          </div>
+
+          {categories.length > 1 && (
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button
+                type="button"
+                onClick={() => setCatFilter('all')}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 border ${
+                  catFilter === 'all' ? 'bg-primary text-primary-fg border-primary' : 'bg-surface-elevated text-muted border-border'
+                }`}
+              >
+                {lang === 'si' ? `සියල්ල (${allItems.length})` : `All (${allItems.length})`}
+              </button>
+              {categories.map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setCatFilter(key)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 border ${
+                    catFilter === key ? 'bg-primary text-primary-fg border-primary' : 'bg-surface-elevated text-muted border-border'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {filtered.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-2 rounded-2xl bg-surface-elevated border border-border/70 px-3.5 py-2.5"
+              >
+                <div className="min-w-0 flex items-center gap-2">
+                  <span className="text-base shrink-0">{item.emoji}</span>
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-bold text-text truncate">
+                      {lang === 'en' ? item.nameEn : item.nameSi}
+                    </div>
+                    <div className="text-[10px] text-muted truncate">
+                      {lang === 'en' ? item.nameSi : item.nameEn}
+                    </div>
+                  </div>
+                </div>
+                <span className="font-mono text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0">
+                  Rs. {item.minPrice.toLocaleString()} - {item.maxPrice.toLocaleString()} / kg
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="text-[11px] text-muted text-right pt-1">
+            {lang === 'si' ? 'තහවුරු කළ මූලාශ්‍රය: ' : 'Verified source: '}
+            <a
+              href={data.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary font-bold hover:underline"
+            >
+              topgoviya.lk/dambulla ↗
+            </a>
+          </div>
+        </>
+      )}
     </div>
   );
 }
