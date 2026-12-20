@@ -9,7 +9,7 @@ export default function LocationBar({ lastUpdated }) {
   const { lang, t, districtId, selectDistrict, coords, localityName, gpsStatus, detectGps } = useApp();
 
   return (
-    <div className="w-full max-w-7xl min-w-0 mx-auto px-3 sm:px-6 pt-3">
+    <div className="w-full min-w-0">
       <div className="card-border rounded-2xl bg-surface border border-border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-1.5 text-xs font-bold text-primary">

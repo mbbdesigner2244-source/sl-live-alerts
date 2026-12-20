@@ -33,6 +33,7 @@ import AiAssistant from './components/AiAssistant';
 import NotificationPromptModal from './components/NotificationPromptModal';
 import ChristmasSnowfall from './components/ChristmasSnowfall';
 import InstallGuideModal from './components/InstallGuideModal';
+import LocationPickerModal from './components/LocationPickerModal';
 import Footer from './components/Footer';
 import { usePwaInstall } from './hooks/usePwaInstall';
 
@@ -100,6 +101,7 @@ function DashboardShell() {
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
 
   const applyCricketMatches = useCallback((matches) => {
     if (!Array.isArray(matches) || matches.length === 0) return;
@@ -384,6 +386,11 @@ function DashboardShell() {
     await Promise.all([loadFeeds(), loadWeather()]);
   };
 
+  const criticalAlertCount = useMemo(
+    () => (alerts || []).filter((a) => a.severity === 'critical' || a.severity === 'high').length,
+    [alerts]
+  );
+
   return (
     <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden flex flex-col">
       <ChristmasSnowfall />
@@ -393,20 +400,58 @@ function DashboardShell() {
         counts={{ alerts: alerts.length, highWater: spillingCount }}
         isInstalled={pwa.isInstalled}
         onInstallClick={pwa.promptInstall}
+        onOpenLocation={() => setLocationModalOpen(true)}
       />
       <LocationPromptBanner />
       <HighRiskBanner alert={highRiskBanner} />
-      <LocationBar lastUpdated={lastUpdated} />
-      <StatsStrip
-        alerts={alerts}
-        waterCounts={waterData?.counts}
-        weather={weather}
-        highestNearRisk={highestNearRisk}
-      />
 
-      <main className="flex-1 w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 pt-5 pb-28 space-y-5">
+      <main className="flex-1 w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 pt-3.5 pb-28 space-y-4">
+        {/* TAB 1 (Default Home): Ultra-clean Global News Feed with optional 1-line Live Ticker */}
+        {activeTab === 'news' && (sports?.liveMatch?.active || criticalAlertCount > 0) && (
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            {sports?.liveMatch?.active && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNewsInitialRegion('sports');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-border text-[11px] font-bold text-text hover:border-primary/50 shrink-0"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="font-mono">
+                  {sports.liveMatch.teamA} {sports.liveMatch.scoreA} vs {sports.liveMatch.teamB} {sports.liveMatch.scoreB}
+                </span>
+              </button>
+            )}
+            {criticalAlertCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('feed')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-danger/10 border border-danger/25 text-[11px] font-extrabold text-danger shrink-0"
+              >
+                <span>
+                  {lang === 'si'
+                    ? `⚠️ අධි අවදානම් දැනුම්දීම් ${criticalAlertCount}`
+                    : lang === 'ta'
+                    ? `⚠️ முக்கிய எச்சரிக்கைகள் ${criticalAlertCount}`
+                    : `⚠️ ${criticalAlertCount} High-Risk Alerts`}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2 (Alerts): Full Location Card, 5 Stat Cards, Community Pulse & All Alerts */}
         {activeTab === 'feed' && (
-          <>
+          <div className="space-y-4">
+            <LocationBar lastUpdated={lastUpdated} />
+            <StatsStrip
+              alerts={alerts}
+              waterCounts={waterData?.counts}
+              weather={weather}
+              highestNearRisk={highestNearRisk}
+            />
             <CricketScoreBar
               liveMatch={sports?.liveMatch}
               onOpenSports={() => {
@@ -435,7 +480,7 @@ function DashboardShell() {
             ) : (
               <AlertsFeed alerts={alerts} />
             )}
-          </>
+          </div>
         )}
         <Suspense fallback={<TabSkeleton />}>
           {activeTab === 'news' && (
@@ -472,6 +517,10 @@ function DashboardShell() {
         open={pwa.showGuideModal}
         onClose={() => pwa.setShowGuideModal(false)}
         mode={pwa.guideMode}
+      />
+      <LocationPickerModal
+        open={locationModalOpen}
+        onClose={() => setLocationModalOpen(false)}
       />
       <CommentsModal />
       <AiAssistant contextSummary={aiContextSummary} />

@@ -63,7 +63,7 @@ export default React.memo(function StatsStrip({ alerts, waterCounts, weather, hi
   ];
 
   return (
-    <section className="w-full max-w-7xl min-w-0 mx-auto px-3 sm:px-6 pt-3">
+    <section className="w-full min-w-0">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {cards.map((c, idx) => {
           const Icon = c.icon;
@@ -72,7 +72,9 @@ export default React.memo(function StatsStrip({ alerts, waterCounts, weather, hi
             <button
               key={idx}
               onClick={c.onClick}
-              className="snow-cap-card card-border text-left rounded-2xl bg-surface border border-border p-3 hover:border-primary/50 hover:bg-surface-elevated transition-all group"
+              className={`snow-cap-card card-border text-left rounded-2xl bg-surface border border-border p-3 hover:border-primary/50 hover:bg-surface-elevated transition-all group ${
+                idx === 4 ? 'col-span-2 sm:col-span-1' : ''
+              }`}
             >
               <CardSnowDrift variant={variants[idx % variants.length]} />
               <div className="flex items-center justify-between gap-2 mb-1">

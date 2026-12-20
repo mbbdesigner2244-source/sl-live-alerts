@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   PhoneCall,
   Download,
+  MapPin,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LANGUAGES, THEME_MODES, pickText } from '../i18n/translations';
@@ -20,18 +21,17 @@ import { ButtonSnowCap } from './SnowCap';
 function FairyLightsStrand() {
   const colors = ['#fbbf24', '#e11d48', '#10b981', '#38bdf8'];
   return (
-    <div aria-hidden="true" className="no-print w-full h-3 flex items-center justify-around px-2 overflow-hidden pointer-events-none select-none border-b border-amber-400/15">
+    <div
+      aria-hidden="true"
+      className="no-print w-full h-2.5 flex items-center justify-around px-2 overflow-hidden pointer-events-none select-none border-b border-amber-400/15"
+    >
       {Array.from({ length: 18 }).map((_, i) => {
         const c = colors[i % colors.length];
         return (
           <span
             key={i}
-            className="fairy-bulb w-1.5 h-2 rounded-full"
-            style={{
-              backgroundColor: c,
-              boxShadow: `0 0 6px ${c}`,
-              animationDelay: `${(i % 5) * 0.45}s`,
-            }}
+            className="fairy-bulb w-1.5 h-1.5 rounded-full"
+            style={{ backgroundColor: c, animationDelay: `${(i % 5) * 0.45}s` }}
           />
         );
       })}
@@ -41,11 +41,11 @@ function FairyLightsStrand() {
 
 function BrandShieldLogo() {
   return (
-    <div className="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-600 text-white shadow-sm shrink-0 overflow-visible group">
+    <div className="relative flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-600 text-white shadow-sm shrink-0 overflow-visible group">
       {/* Custom Vector SVG Santa Hat tilted gracefully on Logo */}
       <svg
         viewBox="0 0 40 28"
-        className="no-print santa-hat-anim absolute -top-3.5 -left-1.5 w-8 h-6 pointer-events-none drop-shadow-md z-10 group-hover:rotate-0 transition-transform"
+        className="no-print santa-hat-anim absolute -top-3 -left-1.5 w-7 h-5 pointer-events-none z-10"
         fill="none"
         aria-hidden="true"
       >
@@ -63,7 +63,7 @@ function BrandShieldLogo() {
         <circle cx="35.5" cy="16.5" r="3.4" fill="#ffffff" />
       </svg>
 
-      <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 32 32" className="w-4 h-4 sm:w-5 sm:h-5" fill="none" aria-hidden="true">
         <path
           d="M16 4L25 7.6V14.8C25 20.8 21.1 25.4 16 27.6C10.9 25.4 7 20.8 7 14.8V7.6L16 4Z"
           fill="white"
@@ -81,7 +81,14 @@ function BrandShieldLogo() {
   );
 }
 
-export default function Header({ onRefresh, isRefreshing, counts = {}, isInstalled = false, onInstallClick }) {
+export default function Header({
+  onRefresh,
+  isRefreshing,
+  counts = {},
+  isInstalled = false,
+  onInstallClick,
+  onOpenLocation,
+}) {
   const {
     lang,
     setLang,
@@ -94,15 +101,19 @@ export default function Header({ onRefresh, isRefreshing, counts = {}, isInstall
     isOnline,
     activeTab,
     setActiveTab,
+    localityName,
+    activeDistrict,
   } = useApp();
 
   const currentThemeObj = THEME_MODES.find((m) => m.id === themeMode) || THEME_MODES[0];
   const ThemeIcon = themeMode === 'light' ? Sun : themeMode === 'dark' ? Moon : Monitor;
   const notifActive = notifPerm === 'granted' && !notifMuted;
+  const locationLabel = localityName || pickText(activeDistrict.name, lang);
 
+  // Global-grade Tab Order: News (Default Home) -> Alerts -> Weather -> Services -> SOS
   const navItems = [
-    { id: 'feed', label: t.nav.feed, icon: Bell, badge: counts.alerts },
     { id: 'news', label: t.nav.news, icon: Newspaper },
+    { id: 'feed', label: t.nav.feed, icon: Bell, badge: counts.alerts },
     { id: 'weather', label: t.nav.weather, icon: CloudSun, badge: counts.highWater },
     { id: 'services', label: t.nav.services, icon: LayoutGrid },
     { id: 'emergency', label: t.nav.emergency, icon: PhoneCall, isSos: true },
@@ -114,60 +125,52 @@ export default function Header({ onRefresh, isRefreshing, counts = {}, isInstall
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full max-w-full glass-panel border-b border-border/70 header-ice-edge">
+    <header className="sticky top-0 z-40 w-full max-w-full glass-panel header-ice-edge">
       <FairyLightsStrand />
-      <div className="w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 pt-3 pb-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Calm Teal/Blue Brand */}
-          <div className="flex items-center gap-2.5 min-w-0">
+      <div className="w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 pt-2 pb-1.5 space-y-1.5">
+        {/* ROW 1: Brand (Left) + Right-Aligned Minimal Utility Icons */}
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <BrandShieldLogo />
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-text truncate">
                   {t.brandName}
                 </h1>
                 {isOnline ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     {t.liveBadge}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 shrink-0">
-                    <WifiOff className="w-3 h-3" />
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 shrink-0">
+                    <WifiOff className="w-2.5 h-2.5" />
                     {t.offlineBadge}
                   </span>
                 )}
               </div>
-              <p className="hidden sm:block text-[11px] text-muted truncate">
-                {t.brandTag}
-              </p>
             </div>
           </div>
 
-          {/* Right Controls */}
-          <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end">
-            <div className="flex items-center rounded-xl bg-surface-elevated border border-border p-0.5">
-              {LANGUAGES.map((item) => {
-                const active = lang === item.code;
-                return (
-                  <button
-                    key={item.code}
-                    onClick={() => setLang(item.code)}
-                    className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                      active
-                        ? 'bg-primary text-primary-fg shadow-sm'
-                        : 'text-muted hover:text-text'
-                    }`}
-                  >
-                    <span className="hidden sm:inline">{item.label}</span>
-                    <span className="sm:hidden">{item.short}</span>
-                  </button>
-                );
-              })}
-            </div>
+          {/* Right-Aligned Utility Icons: 📍 Location | 🔔 Bell | ☀️/🌙/💻 Theme | 🔄 Refresh */}
+          <div className="ml-auto flex items-center gap-1.5 shrink-0">
+            {onOpenLocation && (
+              <button
+                onClick={onOpenLocation}
+                title={`${t.location.title}: ${locationLabel}`}
+                aria-label={`${t.location.title}: ${locationLabel}`}
+                className="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl bg-surface-elevated border border-border text-primary hover:border-primary/50 transition-colors"
+              >
+                <MapPin className="w-4 h-4 shrink-0" />
+                <span className="hidden md:inline text-[11px] font-bold text-text max-w-[110px] truncate">
+                  {locationLabel}
+                </span>
+              </button>
+            )}
 
             <button
               onClick={toggleNotifications}
+              aria-label="Notifications"
               title={
                 notifPerm === 'denied'
                   ? t.notifications.blocked
@@ -186,33 +189,20 @@ export default function Header({ onRefresh, isRefreshing, counts = {}, isInstall
               {notifActive ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
             </button>
 
-            {!isInstalled && onInstallClick && (
-              <button
-                onClick={onInstallClick}
-                title={lang === 'en' ? 'Install App' : lang === 'ta' ? 'App நிறுவவும்' : 'App එක ගන්න'}
-                className="no-print snow-cap-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-primary text-primary-fg text-[10px] sm:text-[11px] font-extrabold shadow-sm hover:opacity-90 active:scale-95 transition-all shrink-0"
-              >
-                <ButtonSnowCap />
-                <Download className="w-3 h-3 shrink-0" />
-                <span>{lang === 'en' ? 'Install' : lang === 'ta' ? 'App' : 'App එක'}</span>
-              </button>
-            )}
-
             <button
               onClick={cycleThemeMode}
+              aria-label="Theme"
               title={`${t.theme}: ${pickText(currentThemeObj.label, lang)}`}
-              className="inline-flex items-center gap-1 px-2 py-2 rounded-xl bg-surface-elevated border border-border text-muted hover:text-primary transition-colors text-[11px] font-bold"
+              className="p-2 rounded-xl bg-surface-elevated border border-border text-muted hover:text-primary transition-colors"
             >
-              <ThemeIcon className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">
-                {themeMode === 'system' ? 'Auto' : themeMode === 'light' ? 'Light' : 'Dark'}
-              </span>
+              <ThemeIcon className="w-4 h-4" />
             </button>
 
             {onRefresh && (
               <button
                 onClick={onRefresh}
                 disabled={isRefreshing}
+                aria-label="Refresh"
                 title={t.refresh}
                 className="p-2 rounded-xl bg-surface-elevated border border-border text-muted hover:text-primary transition-colors"
               >
@@ -222,23 +212,52 @@ export default function Header({ onRefresh, isRefreshing, counts = {}, isInstall
           </div>
         </div>
 
-        {/* Trilingual Festive Greeting Pill */}
-        <div className="no-print flex justify-center pt-1.5">
-          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold bg-gradient-to-r from-rose-600/15 via-amber-500/15 to-emerald-600/15 text-text border border-amber-500/25">
-            <span>
+        {/* ROW 2: Slim Compact Utility Strip (Lang Pill Left | Festive Badge & Install Right) */}
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center rounded-xl bg-surface-elevated border border-border p-0.5 shrink-0">
+            {LANGUAGES.map((item) => {
+              const active = lang === item.code;
+              return (
+                <button
+                  key={item.code}
+                  onClick={() => setLang(item.code)}
+                  className={`px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-bold transition-all ${
+                    active ? 'bg-primary text-primary-fg shadow-sm' : 'text-muted hover:text-text'
+                  }`}
+                >
+                  {item.short}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="no-print inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-rose-600/12 via-amber-500/12 to-emerald-600/12 text-text border border-amber-500/20 truncate">
               {lang === 'ta'
-                ? '🎄 இனிய கிறிஸ்துமஸ் நல்வாழ்த்துக்கள்! ✨'
+                ? '🎄 இனிய கிறிஸ்துமஸ்!'
                 : lang === 'en'
-                ? '🎄 Merry Christmas! Season’s Greetings ✨'
-                : '🎄 සුබ නත්තලක් වේවා! ✨'}
+                ? '🎄 Merry Christmas!'
+                : '🎄 සුබ නත්තලක්!'}
             </span>
-          </span>
+
+            {!isInstalled && onInstallClick && (
+              <button
+                onClick={onInstallClick}
+                title={lang === 'en' ? 'Install App' : lang === 'ta' ? 'App நிறுவவும்' : 'App එක ගන්න'}
+                className="no-print snow-cap-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-primary text-primary-fg text-[10px] font-extrabold shadow-sm hover:opacity-90 active:scale-95 transition-all shrink-0"
+              >
+                <ButtonSnowCap />
+                <Download className="w-3 h-3 shrink-0" />
+                <span>{lang === 'en' ? 'Install' : 'App'}</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Clean 5-Column Sticky Top Navigation Bar (grid-cols-5 w-full) */}
+        {/* Clean 5-Column Sticky Top Navigation Bar (News first!) */}
         <nav
           aria-label="Primary Navigation"
-          className="w-full max-w-full min-w-0 pt-2 mt-2 border-t border-border/50"
+          className="w-full max-w-full min-w-0 pt-1.5 border-t border-border/50"
         >
           <div className="grid grid-cols-5 w-full gap-1">
             {navItems.map((item) => {

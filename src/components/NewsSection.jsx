@@ -127,11 +127,11 @@ export default function NewsSection({
     setVisibleCount(20);
   }, [initialRegion]);
 
-  // Smooth 1-second tick for live relative timestamps
+  // Calm 30-second tick for relative timestamps (zero 1-second re-render storm)
   useEffect(() => {
     const tick = setInterval(() => {
-      if (document.visibilityState === 'visible') setNowMs(Date.now());
-    }, 1000);
+      if (!document.hidden) setNowMs(Date.now());
+    }, 30000);
     return () => clearInterval(tick);
   }, []);
 
@@ -227,11 +227,55 @@ export default function NewsSection({
           {t.news.empty}
         </div>
       ) : (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-            {items.slice(0, visibleCount).map((article) => {
+        <div className="space-y-3.5">
+          {/* Hero Top Story Card (16:9 gradient overlay) when not searching */}
+          {!search.trim() && items.length > 0 && (() => {
+            const hero = items[0];
+            const heroImg = hero.image ? String(hero.image).replace(/^http:\/\//i, 'https://') : '';
+            return (
+              <button
+                type="button"
+                onClick={() => setReaderItem({ type: 'news', data: hero })}
+                className="w-full text-left relative rounded-3xl overflow-hidden bg-surface border border-border shadow-md group block aspect-[16/9] sm:aspect-[21/9]"
+              >
+                {heroImg ? (
+                  <img
+                    src={heroImg}
+                    alt=""
+                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                    loading="eager"
+                    decoding="async"
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-slate-800 via-teal-900 to-slate-900" />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6 space-y-1.5 text-white">
+                  <div className="flex items-center gap-2 text-[10px] sm:text-[11px]">
+                    <span className="px-2 py-0.5 rounded-full font-extrabold bg-rose-600/90 text-white">
+                      {lang === 'si' ? 'ප්‍රධාන පුවත' : lang === 'ta' ? 'முக்கிய செய்தி' : 'TOP STORY'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full font-bold bg-white/15 backdrop-blur-sm">
+                      {hero.source}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-white/85 ml-auto">
+                      <Clock className="w-3 h-3" />
+                      {formatSriLankaTime(hero.timestamp, lang, hero.dateLabel, nowMs)}
+                    </span>
+                  </div>
+                  <h3 className="text-base sm:text-xl font-extrabold leading-snug line-clamp-2 drop-shadow-sm">
+                    {pickText(hero.title, lang)}
+                  </h3>
+                </div>
+              </button>
+            );
+          })()}
+
+          {/* Clean Minimal Horizontal News Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
+            {(search.trim() ? items : items.slice(1)).slice(0, visibleCount).map((article) => {
               const imgUrl = article.image ? String(article.image).replace(/^http:\/\//i, 'https://') : '';
-              const summaryText = pickText(article.summary, lang);
               return (
               <div
                 key={article.id}
@@ -241,43 +285,32 @@ export default function NewsSection({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') setReaderItem({ type: 'news', data: article });
                 }}
-                className="cursor-pointer text-left rounded-3xl bg-surface border border-border shadow-sm hover:border-primary/40 transition-all flex flex-col justify-between h-full overflow-hidden group"
+                className="cv-auto cursor-pointer text-left rounded-2xl bg-surface border border-border/80 hover:border-primary/40 transition-all flex gap-3 p-3 items-center group"
               >
-                <div>
-                  {imgUrl && (
+                {imgUrl && (
+                  <div className="w-24 h-20 sm:w-28 sm:h-22 rounded-xl overflow-hidden bg-surface-elevated shrink-0">
                     <img
                       src={imgUrl}
                       alt=""
-                      className="h-44 w-full object-cover rounded-t-xl bg-surface-elevated"
+                      className="w-full h-full object-cover"
                       loading="lazy"
-                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                      decoding="async"
+                      onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }}
                     />
-                  )}
-                  <div className="p-4 sm:p-5 space-y-2">
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="px-2.5 py-0.5 rounded-full font-bold bg-primary/10 text-primary border border-primary/20 truncate">
-                        {article.source}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-muted shrink-0 font-semibold">
-                        <Clock className="w-3 h-3" />
-                        {formatSriLankaTime(article.timestamp, lang, article.dateLabel, nowMs)}
-                      </span>
-                    </div>
-
-                    <h3 className="text-base font-bold text-text line-clamp-2 leading-snug group-hover:text-primary transition-colors">
-                      {pickText(article.title, lang)}
-                    </h3>
-
-                    {summaryText && (
-                      <p className="text-sm font-normal text-muted line-clamp-3 leading-relaxed mt-2">
-                        {summaryText}
-                      </p>
-                    )}
                   </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 pb-4 pt-3 border-t border-border/60">
-                  <div className="flex items-center gap-2 flex-wrap">
+                )}
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[10px]">
+                    <span className="font-bold text-primary truncate">{article.source}</span>
+                    <span className="inline-flex items-center gap-1 text-muted shrink-0 font-semibold">
+                      <Clock className="w-2.5 h-2.5" />
+                      {formatSriLankaTime(article.timestamp, lang, article.dateLabel, nowMs)}
+                    </span>
+                  </div>
+                  <h3 className="text-xs sm:text-sm font-bold text-text line-clamp-2 leading-snug group-hover:text-primary transition-colors">
+                    {pickText(article.title, lang)}
+                  </h3>
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
                     <NewsReactionRow itemId={article.id} />
                     <button
                       type="button"
@@ -288,16 +321,11 @@ export default function NewsSection({
                           title: pickText(article.title, lang),
                         });
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-surface-elevated border border-border text-muted hover:text-primary"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[10px] font-bold text-muted hover:text-primary shrink-0"
                     >
                       <MessageSquare className="w-3 h-3" />
-                      <span>{t.community.comments}</span>
                     </button>
                   </div>
-                  <span className="inline-flex items-center gap-0.5 text-xs font-bold text-primary ml-auto">
-                    {t.news.readFull}
-                    <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                  </span>
                 </div>
               </div>
               );
