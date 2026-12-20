@@ -30,6 +30,7 @@ import ArticleReaderModal from './components/ArticleReaderModal';
 import CommentsModal from './components/CommentsModal';
 import AiAssistant from './components/AiAssistant';
 import NotificationPromptModal from './components/NotificationPromptModal';
+import ChristmasSnowfall from './components/ChristmasSnowfall';
 import Footer from './components/Footer';
 
 const NewsSection = lazy(() => import('./components/NewsSection'));
@@ -65,6 +66,16 @@ function DashboardShell() {
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [snowEnabled, setSnowEnabled] = useState(() => {
+    try { return localStorage.getItem('sl_snow_on_v1') !== '0'; } catch { return true; }
+  });
+  const toggleSnow = () => {
+    setSnowEnabled((prev) => {
+      const next = !prev;
+      try { localStorage.setItem('sl_snow_on_v1', next ? '1' : '0'); } catch {}
+      return next;
+    });
+  };
 
   const applyCricketMatches = useCallback((matches) => {
     if (!Array.isArray(matches) || matches.length === 0) return;
@@ -305,10 +316,13 @@ function DashboardShell() {
 
   return (
     <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden flex flex-col">
+      <ChristmasSnowfall enabled={snowEnabled} />
       <Header
         onRefresh={handleRefreshAll}
         isRefreshing={isRefreshing || weatherLoading}
         counts={{ alerts: alerts.length, highWater: spillingCount }}
+        snowEnabled={snowEnabled}
+        onToggleSnow={toggleSnow}
       />
       <LocationPromptBanner />
       <HighRiskBanner alert={highRiskBanner} />

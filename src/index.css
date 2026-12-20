@@ -3,43 +3,44 @@
 @tailwind utilities;
 
 /* ============================================================================
-   SL Live Alerts — Calm Apple Weather / Google News Inspired Palette
-   Light (Clean White / Slate + Calm Blue/Teal) & Dark (Soft Deep Slate + Sky/Teal)
-   Red is reserved strictly for Critical/High-Risk badges & SOS actions.
+   SL Live Alerts — International Luxury Christmas Theme (Light / Dark / System)
+   Festive Light (Crisp Alpine Snow) & Festive Dark (Midnight Winter Luxury)
    ============================================================================ */
 
 :root,
 [data-theme='light'] {
-  --color-bg: #f8fafc;
+  --color-bg: #f4f8fc;
   --color-surface: #ffffff;
-  --color-surface-elevated: #f1f5f9;
-  --color-border: #e2e8f0;
+  --color-surface-elevated: #eef4fb;
+  --color-border: #dbeafe;
   --color-text: #0f172a;
-  --color-muted: #64748b;
-  --color-primary: #0284c7;
+  --color-muted: #334155;
+  --color-primary: #be123c;
   --color-primary-fg: #ffffff;
-  --color-primary-glow: rgba(2, 132, 199, 0.22);
-  --color-accent: #0d9488;
-  --color-danger: #ef4444;
-  --color-warning: #f59e0b;
-  --color-success: #10b981;
-  --color-info: #0ea5e9;
+  --color-primary-glow: rgba(190, 18, 60, 0.18);
+  --color-accent: #047857;
+  --color-gold: #b45309;
+  --color-danger: #e11d48;
+  --color-warning: #d97706;
+  --color-success: #047857;
+  --color-info: #0369a1;
 }
 
 [data-theme='dark'] {
-  --color-bg: #0b1120;
-  --color-surface: #111827;
-  --color-surface-elevated: #1e293b;
-  --color-border: #1f2937;
+  --color-bg: #06101d;
+  --color-surface: rgba(14, 28, 47, 0.88);
+  --color-surface-elevated: #10233b;
+  --color-border: rgba(251, 191, 36, 0.16);
   --color-text: #f8fafc;
-  --color-muted: #94a3b8;
-  --color-primary: #38bdf8;
-  --color-primary-fg: #082f49;
-  --color-primary-glow: rgba(56, 189, 248, 0.28);
-  --color-accent: #2dd4bf;
-  --color-danger: #ef4444;
+  --color-muted: #cbd5e1;
+  --color-primary: #fbbf24;
+  --color-primary-fg: #0f172a;
+  --color-primary-glow: rgba(251, 191, 36, 0.24);
+  --color-accent: #10b981;
+  --color-gold: #fbbf24;
+  --color-danger: #e11d48;
   --color-warning: #fbbf24;
-  --color-success: #34d399;
+  --color-success: #10b981;
   --color-info: #38bdf8;
 }
 
@@ -66,6 +67,10 @@
 
   body {
     background-color: var(--color-bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 15% -10%, rgba(16, 185, 129, 0.08), transparent 60%),
+      radial-gradient(ellipse 70% 45% at 85% -10%, rgba(225, 29, 72, 0.07), transparent 55%);
+    background-attachment: fixed;
     color: var(--color-text);
     min-height: 100vh;
     margin: 0;
@@ -74,9 +79,39 @@
 }
 
 .glass-panel {
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
+}
+
+/* Festive Fairy Lights Twinkle & Santa Hat Subtle Motion */
+@keyframes fairyTwinkle {
+  0%, 100% { opacity: 0.95; filter: brightness(1.15); }
+  50% { opacity: 0.42; filter: brightness(0.8); }
+}
+
+.fairy-bulb {
+  animation: fairyTwinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes hatGentleTilt {
+  0%, 100% { transform: rotate(-12deg) translateY(0); }
+  50% { transform: rotate(-8deg) translateY(-1px); }
+}
+
+.santa-hat-anim {
+  transform-origin: bottom center;
+  animation: hatGentleTilt 4.2s ease-in-out infinite;
+}
+
+.no-print {
+  /* visible on screen, hidden when printing */
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

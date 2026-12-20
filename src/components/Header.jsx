@@ -15,29 +15,71 @@ import {
 import { useApp } from '../context/AppContext';
 import { LANGUAGES, THEME_MODES, pickText } from '../i18n/translations';
 
+function FairyLightsStrand() {
+  const colors = ['#fbbf24', '#e11d48', '#10b981', '#38bdf8'];
+  return (
+    <div aria-hidden="true" className="no-print w-full h-3 flex items-center justify-around px-2 overflow-hidden pointer-events-none select-none border-b border-amber-400/15">
+      {Array.from({ length: 18 }).map((_, i) => {
+        const c = colors[i % colors.length];
+        return (
+          <span
+            key={i}
+            className="fairy-bulb w-1.5 h-2 rounded-full"
+            style={{
+              backgroundColor: c,
+              boxShadow: `0 0 6px ${c}`,
+              animationDelay: `${(i % 5) * 0.45}s`,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 function BrandShieldLogo() {
   return (
-    <div className="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-teal-600 to-sky-600 text-white shadow-sm shrink-0">
+    <div className="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-600 text-white shadow-sm shrink-0 overflow-visible group">
+      {/* Custom Vector SVG Santa Hat tilted gracefully on Logo */}
+      <svg
+        viewBox="0 0 40 28"
+        className="no-print santa-hat-anim absolute -top-3.5 -left-1.5 w-8 h-6 pointer-events-none drop-shadow-md z-10 group-hover:rotate-0 transition-transform"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="santaVelvet" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#dc2626" />
+            <stop offset="100%" stopColor="#991b1b" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M5 20C7 8 18 2 31 11C33 12.5 34.5 14 36 16L25 18C22 14 17 14 14 19L5 20Z"
+          fill="url(#santaVelvet)"
+        />
+        <rect x="3" y="17" width="24" height="5.5" rx="2.75" fill="#f8fafc" />
+        <circle cx="35.5" cy="16.5" r="3.4" fill="#ffffff" />
+      </svg>
+
       <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" aria-hidden="true">
         <path
           d="M16 4L25 7.6V14.8C25 20.8 21.1 25.4 16 27.6C10.9 25.4 7 20.8 7 14.8V7.6L16 4Z"
           fill="white"
-          fillOpacity="0.94"
+          fillOpacity="0.95"
         />
         <path
           d="M11.8 15.8L14.7 18.7L20.5 12.6"
-          stroke="#0d9488"
+          stroke="#047857"
           strokeWidth="2.4"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       </svg>
-      <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-teal-300 ring-2 ring-surface animate-pulse" />
     </div>
   );
 }
 
-export default function Header({ onRefresh, isRefreshing, counts = {} }) {
+export default function Header({ onRefresh, isRefreshing, counts = {}, snowEnabled = true, onToggleSnow }) {
   const {
     lang,
     setLang,
@@ -71,7 +113,8 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
 
   return (
     <header className="sticky top-0 z-40 w-full max-w-full glass-panel border-b border-border/70">
-      <div className="w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 pt-2.5 pb-2">
+      <FairyLightsStrand />
+      <div className="w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 pt-3 pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Calm Teal/Blue Brand */}
           <div className="flex items-center gap-2.5 min-w-0">
@@ -141,6 +184,20 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
               {notifActive ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
             </button>
 
+            {onToggleSnow && (
+              <button
+                onClick={onToggleSnow}
+                title={snowEnabled ? 'Pause snowfall' : 'Resume snowfall'}
+                className={`no-print px-2 py-1.5 rounded-xl border text-xs transition-colors ${
+                  snowEnabled
+                    ? 'bg-sky-500/15 border-sky-500/35 text-sky-600 dark:text-sky-300'
+                    : 'bg-surface-elevated border-border text-muted opacity-70'
+                }`}
+              >
+                ❄️
+              </button>
+            )}
+
             <button
               onClick={cycleThemeMode}
               title={`${t.theme}: ${pickText(currentThemeObj.label, lang)}`}
@@ -163,6 +220,19 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
               </button>
             )}
           </div>
+        </div>
+
+        {/* Trilingual Festive Greeting Pill */}
+        <div className="no-print flex justify-center pt-1.5">
+          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold bg-gradient-to-r from-rose-600/15 via-amber-500/15 to-emerald-600/15 text-text border border-amber-500/25">
+            <span>
+              {lang === 'ta'
+                ? '🎄 இனிய கிறிஸ்துமஸ் நல்வாழ்த்துக்கள்! ✨'
+                : lang === 'en'
+                ? '🎄 Merry Christmas! Season’s Greetings ✨'
+                : '🎄 සුබ නත්තලක් වේවා! ✨'}
+            </span>
+          </span>
         </div>
 
         {/* Clean 5-Column Sticky Top Navigation Bar (grid-cols-5 w-full) */}
