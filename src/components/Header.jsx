@@ -41,12 +41,15 @@ function FairyLightsStrand() {
 
 function BrandShieldLogo() {
   return (
-    <div className="relative w-10 h-10 shrink-0 overflow-visible select-none">
-      {/* Magical Twinkling Christmas Stars synced with 5s spin */}
+    <div
+      className="relative w-10 h-10 shrink-0 overflow-visible select-none"
+      style={{ perspective: '600px' }}
+    >
+      {/* Magical Twinkling Christmas Stars synced with 5s Y-axis coin spin */}
       <svg
         viewBox="0 0 12 12"
         aria-hidden="true"
-        className="no-print magic-star magic-star-1 absolute -top-2.5 -right-2 w-3.5 h-3.5 pointer-events-none z-20"
+        className="no-print magic-star magic-star-1 absolute -top-2.5 -right-2 w-3.5 h-3.5 pointer-events-none z-30"
         fill="#fbbf24"
       >
         <path d="M6 0L7.5 4.5L12 6L7.5 7.5L6 12L4.5 7.5L0 6L4.5 4.5L6 0Z" />
@@ -54,7 +57,7 @@ function BrandShieldLogo() {
       <svg
         viewBox="0 0 12 12"
         aria-hidden="true"
-        className="no-print magic-star magic-star-2 absolute -bottom-1.5 -left-2.5 w-3 h-3 pointer-events-none z-20"
+        className="no-print magic-star magic-star-2 absolute -bottom-1.5 -left-2.5 w-3 h-3 pointer-events-none z-30"
         fill="#ffffff"
       >
         <path d="M6 0L7.5 4.5L12 6L7.5 7.5L6 12L4.5 7.5L0 6L4.5 4.5L6 0Z" />
@@ -62,69 +65,103 @@ function BrandShieldLogo() {
       <svg
         viewBox="0 0 12 12"
         aria-hidden="true"
-        className="no-print magic-star magic-star-3 absolute -bottom-2 -right-1.5 w-2.5 h-2.5 pointer-events-none z-20"
+        className="no-print magic-star magic-star-3 absolute -bottom-2 -right-1.5 w-2.5 h-2.5 pointer-events-none z-30"
         fill="#7dd3fc"
       >
         <path d="M6 0L7.5 4.5L12 6L7.5 7.5L6 12L4.5 7.5L0 6L4.5 4.5L6 0Z" />
       </svg>
 
-      {/* Logo + Santa Hat (spins smoothly every 5s) */}
-      <div className="logo-magic-spin relative flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-600 text-white shadow-sm overflow-visible">
-        {/* Perfectly angled Santa Hat: tip bends gracefully OUTSIDE the top-left corner */}
-        <svg
-          viewBox="0 0 48 36"
-          className="no-print absolute -top-4 -left-3.5 w-10 h-7 pointer-events-none z-10"
-          fill="none"
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient id="santaVelvet" x1="1" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ef4444" />
-              <stop offset="55%" stopColor="#dc2626" />
-              <stop offset="100%" stopColor="#991b1b" />
-            </linearGradient>
-          </defs>
-          {/* Main velvet body draping out to the left */}
-          <path
-            d="M42 22 C38 9, 25 2, 12 9 C7 12, 4 17, 5 22 L11 21 C12 16, 15 14, 19 15 C22 16, 20 20, 17 24 L42 22 Z"
-            fill="url(#santaVelvet)"
-          />
-          {/* Subtle velvet shine highlight */}
-          <path
-            d="M36 17 C33 10, 25 7, 17 10"
-            stroke="rgba(255,255,255,0.38)"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
-          {/* Curved fluffy white fur brim resting across top of logo */}
-          <rect
-            x="16"
-            y="19"
-            width="28"
-            height="6.5"
-            rx="3.25"
-            fill="#f8fafc"
-            stroke="rgba(148,163,184,0.35)"
-            strokeWidth="0.6"
-          />
-          {/* Fluffy pom-pom clearly hanging OUTSIDE the left edge */}
-          <circle cx="5.5" cy="23.5" r="4.2" fill="#ffffff" stroke="rgba(148,163,184,0.3)" strokeWidth="0.6" />
-        </svg>
+      {/* Upright Santa Hat hanging gracefully OUTSIDE top-left (gentle hop during spin) */}
+      <svg
+        viewBox="0 0 48 36"
+        className="no-print santa-hat-hop absolute -top-4 -left-3.5 w-10 h-7 pointer-events-none z-20"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="santaVelvet" x1="1" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ef4444" />
+            <stop offset="55%" stopColor="#dc2626" />
+            <stop offset="100%" stopColor="#991b1b" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M42 22 C38 9, 25 2, 12 9 C7 12, 4 17, 5 22 L11 21 C12 16, 15 14, 19 15 C22 16, 20 20, 17 24 L42 22 Z"
+          fill="url(#santaVelvet)"
+        />
+        <path
+          d="M36 17 C33 10, 25 7, 17 10"
+          stroke="rgba(255,255,255,0.38)"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <rect
+          x="16"
+          y="19"
+          width="28"
+          height="6.5"
+          rx="3.25"
+          fill="#f8fafc"
+          stroke="rgba(148,163,184,0.35)"
+          strokeWidth="0.6"
+        />
+        <circle cx="5.5" cy="23.5" r="4.2" fill="#ffffff" stroke="rgba(148,163,184,0.3)" strokeWidth="0.6" />
+      </svg>
 
-        <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" aria-hidden="true">
-          <path
-            d="M16 4L25 7.6V14.8C25 20.8 21.1 25.4 16 27.6C10.9 25.4 7 20.8 7 14.8V7.6L16 4Z"
-            fill="white"
-            fillOpacity="0.95"
-          />
-          <path
-            d="M11.8 15.8L14.7 18.7L20.5 12.6"
-            stroke="#047857"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+      {/* True Horizontal 3D Coin Wrapper (rotateY ONLY) */}
+      <div className="logo-coin-spin relative w-10 h-10" style={{ transformStyle: 'preserve-3d' }}>
+        {/* Middle 3D thickness edge */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 rounded-2xl bg-emerald-600"
+          style={{ transform: 'translateZ(0px)' }}
+        />
+
+        {/* Front Face */}
+        <div
+          className="logo-coin-face absolute inset-0 rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-600 text-white shadow-sm flex items-center justify-center ring-1 ring-emerald-400/35 overflow-hidden"
+          style={{ transform: 'translateZ(2px)', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
+        >
+          <span className="logo-coin-sheen pointer-events-none" aria-hidden="true" />
+          <svg viewBox="0 0 32 32" className="w-5 h-5 relative z-10" fill="none" aria-hidden="true">
+            <path
+              d="M16 4L25 7.6V14.8C25 20.8 21.1 25.4 16 27.6C10.9 25.4 7 20.8 7 14.8V7.6L16 4Z"
+              fill="white"
+              fillOpacity="0.95"
+            />
+            <path
+              d="M11.8 15.8L14.7 18.7L20.5 12.6"
+              stroke="#047857"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+
+        {/* Back Face (Gold/Emerald Metallic Shimmer Shield) */}
+        <div
+          className="logo-coin-face absolute inset-0 rounded-2xl bg-gradient-to-br from-amber-500 via-emerald-600 to-teal-700 text-white shadow-sm flex items-center justify-center ring-1 ring-amber-300/60 overflow-hidden"
+          style={{
+            transform: 'rotateY(180deg) translateZ(2px)',
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+          }}
+        >
+          <svg viewBox="0 0 32 32" className="w-5 h-5 relative z-10" fill="none" aria-hidden="true">
+            <path
+              d="M16 4L25 7.6V14.8C25 20.8 21.1 25.4 16 27.6C10.9 25.4 7 20.8 7 14.8V7.6L16 4Z"
+              fill="#fef3c7"
+            />
+            <path
+              d="M11.8 15.8L14.7 18.7L20.5 12.6"
+              stroke="#047857"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
       </div>
     </div>
   );
