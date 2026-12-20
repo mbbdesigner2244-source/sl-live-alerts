@@ -1,15 +1,17 @@
 // Real-Time Data Services for SL Live Alerts
 // Uses Department of Irrigation, Sri Lanka via waterlevels.lk (NO mock/fake alerts!)
+import { fetchWithTimeout, writeSwrCache } from '../utils/swrCache';
 
 export async function loadRealWaterLevels() {
-  // 1. Try Cloudflare Pages Function /api/water-levels (network-only, no-store)
+  // 1. Try Cloudflare Pages Function /api/water-levels (network-only, no-store, 8s timeout)
   try {
-    const res = await fetch(`/api/water-levels?t=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetchWithTimeout(`/api/water-levels?t=${Date.now()}`, { cache: 'no-store' }, 8000);
     if (res.ok) {
       const ct = res.headers.get('content-type') || '';
       if (ct.includes('application/json')) {
         const data = await res.json();
         if (Array.isArray(data?.stations) && data.stations.length > 0) {
+          writeSwrCache('water', data);
           return data;
         }
       }
@@ -155,13 +157,17 @@ export async function loadLotteryFeed() {
 
 export async function loadLiveFeed(lang = 'si') {
   try {
-    const res = await fetch(`/api/live-feed?lang=${encodeURIComponent(lang)}&t=${Date.now()}`, {
-      cache: 'no-store',
-    });
+    const res = await fetchWithTimeout(
+      `/api/live-feed?lang=${encodeURIComponent(lang)}&t=${Date.now()}`,
+      { cache: 'no-store' },
+      8000
+    );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const ct = res.headers.get('content-type') || '';
     if (!ct.includes('application/json')) throw new Error('Not JSON');
-    return await res.json();
+    const data = await res.json();
+    if (data?.news) writeSwrCache(`live_feed_${lang}`, data);
+    return data;
   } catch {
     return null;
   }
@@ -169,11 +175,15 @@ export async function loadLiveFeed(lang = 'si') {
 
 export async function loadLiveCricket() {
   try {
-    const res = await fetch(`/api/cricket-live?t=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetchWithTimeout(`/api/cricket-live?t=${Date.now()}`, { cache: 'no-store' }, 8000);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const ct = res.headers.get('content-type') || '';
     if (!ct.includes('application/json')) throw new Error('Not JSON');
-    return await res.json();
+    const data = await res.json();
+    if (Array.isArray(data?.matches) && data.matches.length > 0) {
+      writeSwrCache('cricket', data);
+    }
+    return data;
   } catch {
     return null;
   }

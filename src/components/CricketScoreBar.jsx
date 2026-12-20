@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { CardSnowDrift } from './SnowCap';
 
-export default function CricketScoreBar({ liveMatch, onOpenSports }) {
+export default React.memo(function CricketScoreBar({ liveMatch, onOpenSports }) {
   const { lang } = useApp();
   if (!liveMatch?.active) return null;
 
@@ -40,4 +40,4 @@ export default function CricketScoreBar({ liveMatch, onOpenSports }) {
       </div>
     </button>
   );
-}
+});

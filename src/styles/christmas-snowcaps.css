@@ -1,6 +1,6 @@
 /* ============================================================================
-   SL Live Alerts — Ultra-Luxury 3D Snow Caps, Frost Drifts & Winter Ground
-   Light & Dark Theme Contrast Polished + Print/PDF Safe
+   SL Live Alerts — Zero-GPU-Cost 3D Snow Caps, Frost Drifts & Winter Ground
+   Pure SVG shadows (no expensive CSS filter: drop-shadow on scrolling elements)
    ============================================================================ */
 
 .snow-cap-btn {
@@ -16,11 +16,6 @@
   height: 14px;
   pointer-events: none;
   z-index: 20;
-  filter: drop-shadow(0 2px 2px rgba(14, 116, 144, 0.28));
-}
-
-[data-theme='dark'] .snow-cap-btn-svg {
-  filter: drop-shadow(0 2px 4px rgba(2, 6, 23, 0.55));
 }
 
 .snow-cap-btn-circle {
@@ -31,11 +26,6 @@
   height: 14px;
   pointer-events: none;
   z-index: 20;
-  filter: drop-shadow(0 2px 2px rgba(14, 116, 144, 0.28));
-}
-
-[data-theme='dark'] .snow-cap-btn-circle {
-  filter: drop-shadow(0 2px 4px rgba(2, 6, 23, 0.55));
 }
 
 .snow-cap-card {
@@ -51,23 +41,18 @@
   height: 16px;
   pointer-events: none;
   z-index: 15;
-  filter: drop-shadow(0 2px 2px rgba(14, 116, 144, 0.24));
 }
 
-[data-theme='dark'] .snow-cap-card-svg {
-  filter: drop-shadow(0 2px 5px rgba(2, 6, 23, 0.6));
-}
-
-/* Subtle header icy bottom edge glow */
+/* Subtle header icy bottom edge glow (static, zero repaint on scroll) */
 .header-ice-edge {
-  box-shadow: 0 4px 16px -6px rgba(56, 189, 248, 0.28);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
 }
 
 [data-theme='dark'] .header-ice-edge {
-  box-shadow: 0 4px 20px -6px rgba(186, 230, 253, 0.2);
+  border-bottom: 1px solid rgba(186, 230, 253, 0.2);
 }
 
-/* Subtle sparkle pulse on frost crystals */
+/* GPU-only sparkle pulse (opacity + transform only) */
 @keyframes frostSparkle {
   0%, 100% {
     opacity: 0.9;
@@ -82,6 +67,7 @@
 .frost-sparkle {
   transform-box: fill-box;
   transform-origin: center;
+  will-change: opacity, transform;
   animation: frostSparkle 3.2s ease-in-out infinite;
 }
 

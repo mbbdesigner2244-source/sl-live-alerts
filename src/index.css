@@ -79,18 +79,23 @@
 }
 
 .glass-panel {
-  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: var(--color-surface);
 }
 
-/* Festive Fairy Lights Twinkle & Santa Hat Subtle Motion */
+/* List virtualization utility for off-screen cards */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 130px;
+}
+
+/* GPU-Only Festive Fairy Lights Twinkle (opacity + transform only, zero filter/box-shadow repaint) */
 @keyframes fairyTwinkle {
-  0%, 100% { opacity: 0.95; filter: brightness(1.15); }
-  50% { opacity: 0.42; filter: brightness(0.8); }
+  0%, 100% { opacity: 0.96; transform: scale(1); }
+  50% { opacity: 0.42; transform: scale(0.86); }
 }
 
 .fairy-bulb {
+  will-change: opacity, transform;
   animation: fairyTwinkle 2.4s ease-in-out infinite;
 }
 

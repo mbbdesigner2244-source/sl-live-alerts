@@ -2,10 +2,10 @@ import React from 'react';
 import { FESTIVE_MODE } from './ChristmasSnowfall';
 
 /**
- * Organic lumpy 3D snow cap sitting along the top edge of buttons / pills / tabs.
- * Parent element should have className="snow-cap-btn".
+ * Pure SVG 3D snow cap for buttons/tabs/pills (zero CSS filter: drop-shadow cost).
+ * Depth shadow is baked directly as a subtle icy-blue SVG path underneath.
  */
-export function ButtonSnowCap({ round = false }) {
+export const ButtonSnowCap = React.memo(function ButtonSnowCap({ round = false }) {
   if (!FESTIVE_MODE) return null;
 
   if (round) {
@@ -16,20 +16,17 @@ export function ButtonSnowCap({ round = false }) {
         aria-hidden="true"
         className="no-print snow-cap-btn-circle"
       >
-        <defs>
-          <linearGradient id="slSnowBtnRound" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="72%" stopColor="#f0f9ff" />
-            <stop offset="100%" stopColor="#bae6fd" />
-          </linearGradient>
-        </defs>
+        <path
+          d="M6 13.5 C12 4, 26 3, 40 5 C54 3, 68 5, 74 13.5 C75 16.5, 70 17.5, 66 14.5 C62 12.5, 56 15.5, 50 12.5 C44 10.5, 36 14.5, 30 12.5 C24 10.5, 17 16.5, 12 13.5 C8 16.5, 5 15.5, 6 13.5 Z"
+          fill="rgba(14,116,144,0.22)"
+        />
         <path
           d="M6 12 C12 2, 26 1, 40 3 C54 1, 68 3, 74 12 C75 15, 70 16, 66 13 C62 11, 56 14, 50 11 C44 9, 36 13, 30 11 C24 9, 17 15, 12 12 C8 15, 5 14, 6 12 Z"
-          fill="url(#slSnowBtnRound)"
-          stroke="rgba(56,189,248,0.45)"
-          strokeWidth="0.7"
+          fill="#f0f9ff"
+          stroke="rgba(56,189,248,0.42)"
+          strokeWidth="0.6"
         />
-        <ellipse cx="28" cy="5.5" rx="9" ry="2" fill="#ffffff" opacity="0.9" />
+        <ellipse cx="28" cy="5.5" rx="9" ry="2" fill="#ffffff" />
       </svg>
     );
   }
@@ -41,24 +38,21 @@ export function ButtonSnowCap({ round = false }) {
       aria-hidden="true"
       className="no-print snow-cap-btn-svg"
     >
-      <defs>
-        <linearGradient id="slSnowBtnGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="68%" stopColor="#f0f9ff" />
-          <stop offset="100%" stopColor="#ccebfb" />
-        </linearGradient>
-      </defs>
+      <path
+        d="M2 12.5 C6 4.5, 18 3.5, 28 6.5 C36 2.5, 52 2.5, 62 6.5 C72 3.5, 86 3.5, 95 6.5 C104 3.5, 115 5.5, 118 12.5 C119 16.5, 113 18, 110 14.5 C106 11.5, 99 14.5, 92 12.5 C84 10.5, 77 16.5, 71 13.5 C64 10.5, 55 13.5, 46 12.5 C38 11.5, 31 16.5, 25 13.5 C18 10.5, 10 16.5, 6 13.5 C3 16.5, 1 15.5, 2 12.5 Z"
+        fill="rgba(14,116,144,0.22)"
+      />
       <path
         d="M2 11 C6 3, 18 2, 28 5 C36 1, 52 1, 62 5 C72 2, 86 2, 95 5 C104 2, 115 4, 118 11 C119 15, 113 17, 110 13 C106 10, 99 13, 92 11 C84 9, 77 15, 71 12 C64 9, 55 12, 46 11 C38 10, 31 15, 25 12 C18 9, 10 15, 6 12 C3 15, 1 14, 2 11 Z"
-        fill="url(#slSnowBtnGrad)"
-        stroke="rgba(56,189,248,0.42)"
-        strokeWidth="0.65"
+        fill="#f0f9ff"
+        stroke="rgba(56,189,248,0.4)"
+        strokeWidth="0.6"
       />
-      <ellipse cx="26" cy="6" rx="8" ry="1.8" fill="#ffffff" opacity="0.92" />
-      <ellipse cx="78" cy="5.5" rx="10" ry="1.8" fill="#ffffff" opacity="0.9" />
+      <ellipse cx="26" cy="5.8" rx="8" ry="1.8" fill="#ffffff" />
+      <ellipse cx="78" cy="5.4" rx="10" ry="1.8" fill="#ffffff" />
     </svg>
   );
-}
+});
 
 const DRIFT_PATHS = {
   'left-heavy':
@@ -70,13 +64,11 @@ const DRIFT_PATHS = {
 };
 
 /**
- * Natural organic snow drift sitting on top of major dashboard/news/cricket cards.
- * Supports 3 varied silhouettes so cards look naturally snow-covered.
+ * Pure SVG organic snow drift for cards (zero CSS filter: drop-shadow cost).
  */
-export function CardSnowDrift({ variant = 'left-heavy' }) {
+export const CardSnowDrift = React.memo(function CardSnowDrift({ variant = 'left-heavy' }) {
   if (!FESTIVE_MODE) return null;
   const path = DRIFT_PATHS[variant] || DRIFT_PATHS['left-heavy'];
-  const gradId = `slSnowCardGrad-${variant}`;
 
   return (
     <svg
@@ -85,20 +77,13 @@ export function CardSnowDrift({ variant = 'left-heavy' }) {
       aria-hidden="true"
       className="no-print snow-cap-card-svg"
     >
-      <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="65%" stopColor="#f0f9ff" />
-          <stop offset="100%" stopColor="#bae6fd" />
-        </linearGradient>
-      </defs>
+      <path d={path} fill="rgba(14,116,144,0.2)" transform="translate(0, 1.8)" />
       <path
         d={path}
-        fill={`url(#${gradId})`}
-        stroke="rgba(56,189,248,0.4)"
-        strokeWidth="0.7"
+        fill="#f0f9ff"
+        stroke="rgba(56,189,248,0.38)"
+        strokeWidth="0.65"
       />
-      {/* Subtle frost sparkle crystals on corners */}
       <circle className="frost-sparkle" cx="18" cy="7" r="1.4" fill="#ffffff" />
       <circle
         className="frost-sparkle"
@@ -108,22 +93,14 @@ export function CardSnowDrift({ variant = 'left-heavy' }) {
         fill="#e0f2fe"
         style={{ animationDelay: '1.1s' }}
       />
-      <circle
-        className="frost-sparkle"
-        cx="122"
-        cy="4"
-        r="1.2"
-        fill="#ffffff"
-        style={{ animationDelay: '2.0s' }}
-      />
     </svg>
   );
-}
+});
 
 /**
  * Soft rolling bottom snowdrift ground mound with 3 subtle pine tree silhouettes.
  */
-export function FooterSnowGround() {
+export const FooterSnowGround = React.memo(function FooterSnowGround() {
   if (!FESTIVE_MODE) return null;
 
   return (
@@ -136,41 +113,25 @@ export function FooterSnowGround() {
         preserveAspectRatio="none"
         className="w-full h-14 sm:h-16 block"
       >
-        <defs>
-          <linearGradient id="slGroundSnow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
-            <stop offset="55%" stopColor="#e0f2fe" stopOpacity="0.88" />
-            <stop offset="100%" stopColor="#bae6fd" stopOpacity="0.65" />
-          </linearGradient>
-        </defs>
-
-        {/* Distant rolling snow hill */}
         <path
           d="M0 44 C180 18, 360 54, 580 34 C790 14, 980 48, 1200 28 L1200 72 L0 72 Z"
-          fill="rgba(224,242,254,0.45)"
+          fill="rgba(224,242,254,0.42)"
         />
-
-        {/* Subtle minimalist pine tree silhouettes */}
         <g fill="rgba(4,120,87,0.42)">
-          {/* Left pine */}
           <polygon points="88,42 74,56 102,56" />
           <polygon points="88,33 77,46 99,46" />
           <polygon points="88,24 80,36 96,36" />
-          {/* Right pair */}
           <polygon points="1086,40 1071,55 1101,55" />
           <polygon points="1086,30 1074,44 1098,44" />
           <polygon points="1086,21 1077,34 1095,34" />
-
           <polygon points="1116,44 1105,56 1127,56" />
           <polygon points="1116,36 1108,47 1124,47" />
         </g>
-
-        {/* Foreground soft snowdrift mound */}
         <path
           d="M0 52 C140 34, 300 62, 500 44 C710 26, 920 60, 1200 42 L1200 72 L0 72 Z"
-          fill="url(#slGroundSnow)"
+          fill="rgba(240,249,255,0.9)"
         />
       </svg>
     </div>
   );
-}
+});

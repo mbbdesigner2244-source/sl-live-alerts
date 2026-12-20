@@ -3,7 +3,7 @@ import { Bell, ShieldAlert, Waves, ThermometerSun, Droplets } from 'lucide-react
 import { useApp } from '../context/AppContext';
 import { CardSnowDrift } from './SnowCap';
 
-export default function StatsStrip({ alerts, waterCounts, weather, highestNearRisk }) {
+export default React.memo(function StatsStrip({ alerts, waterCounts, weather, highestNearRisk }) {
   const { t, setActiveTab } = useApp();
 
   const criticalCount = (alerts || []).filter(
@@ -93,4 +93,4 @@ export default function StatsStrip({ alerts, waterCounts, weather, highestNearRi
       </div>
     </section>
   );
-}
+});

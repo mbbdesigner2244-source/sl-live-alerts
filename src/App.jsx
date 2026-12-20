@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readSwrCache, getAdaptiveIntervals } from './utils/swrCache';
 import { CheckCircle2 } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import {
@@ -55,11 +56,41 @@ function DashboardShell() {
   const { activeTab, setActiveTab, coords, localityName, activeDistrict, districtId, lang } = useApp();
   const pwa = usePwaInstall();
 
-  const [waterData, setWaterData] = useState(null);
-  const [alerts, setAlerts] = useState([]);
-  const [news, setNews] = useState({ local: [], international: [] });
+  const [waterData, setWaterData] = useState(() => readSwrCache('water'));
+  const [alerts, setAlerts] = useState(() => {
+    const cachedWater = readSwrCache('water');
+    return cachedWater ? buildRealAlertsFromWater(cachedWater) : [];
+  });
+  const [news, setNews] = useState(() => {
+    const cached = readSwrCache(`live_feed_${lang}`);
+    return cached?.news
+      ? { local: cached.news.local || [], international: cached.news.international || [] }
+      : { local: [], international: [] };
+  });
   const [pendingNews, setPendingNews] = useState({ local: [], international: [] });
-  const [sports, setSports] = useState({ liveMatch: null, scoreboards: {}, articles: [] });
+  const [sports, setSports] = useState(() => {
+    const cachedFeed = readSwrCache(`live_feed_${lang}`);
+    const cachedCricket = readSwrCache('cricket');
+    const cricketMatches = cachedCricket?.matches || cachedFeed?.sports?.scoreboards?.cricket || [];
+    const top = cricketMatches[0];
+    return {
+      liveMatch: top
+        ? {
+            active: true,
+            series: { si: top.format || 'සජීවී ක්‍රිකට්', en: top.format || 'Live Cricket', ta: top.format || 'நேரலை கிரிக்கெட்' },
+            teamA: top.teamA,
+            scoreA: top.scoreA,
+            teamB: top.teamB,
+            scoreB: top.scoreB,
+            status: { si: top.status || '', en: top.status || '', ta: top.status || '' },
+          }
+        : null,
+      scoreboards: { ...(cachedFeed?.sports?.scoreboards || {}), ...(cricketMatches.length ? { cricket: cricketMatches } : {}) },
+      articles: cachedFeed?.sports?.articles || [],
+    };
+  });
+  const lastCricketSigRef = useRef('');
+  const lastNewsSigRef = useRef('');
   const [lottery, setLottery] = useState({ lastUpdated: '', draws: [] });
   const [newsInitialRegion, setNewsInitialRegion] = useState('local');
   const [highRiskBanner, setHighRiskBanner] = useState(null);
@@ -73,6 +104,11 @@ function DashboardShell() {
   const applyCricketMatches = useCallback((matches) => {
     if (!Array.isArray(matches) || matches.length === 0) return;
     const top = matches[0];
+    // No-Op State Guard: skip React re-render if score signature is unchanged
+    const sig = `${matches.length}|${top.teamA}:${top.scoreA}|${top.teamB}:${top.scoreB}|${top.status}|${top.bottomText?.en || ''}`;
+    if (sig === lastCricketSigRef.current) return;
+    lastCricketSigRef.current = sig;
+
     setSports((prev) => ({
       ...prev,
       liveMatch: {
@@ -105,8 +141,13 @@ function DashboardShell() {
       .slice(0, 48);
 
   const refreshLiveNews = useCallback(async () => {
-    if (document.visibilityState !== 'visible') return;
+    if (document.hidden || !navigator.onLine) return;
     const liveRes = await loadLiveFeed(lang);
+    if (!liveRes) return;
+    const newsSig = `${liveRes.updatedAt || ''}|${liveRes.news?.local?.length || 0}|${liveRes.news?.local?.[0]?.id || ''}|${liveRes.news?.international?.[0]?.id || ''}`;
+    if (newsSig === lastNewsSigRef.current) return;
+    lastNewsSigRef.current = newsSig;
+
     if (liveRes?.news) {
       // Zero-banner instant auto-inject: prepend genuinely new stories without blinking or erasing older items
       setNews((current) => {
@@ -207,18 +248,54 @@ function DashboardShell() {
   useEffect(() => {
     initOneSignalIfConfigured();
     loadFeeds();
-    // 2 min water levels & full refresh
-    const waterTimer = setInterval(() => {
-      if (document.visibilityState === 'visible') loadFeeds();
-    }, 2 * 60 * 1000);
-    // 12s zero-banner instant breaking news auto-inject
-    const newsTimer = setInterval(refreshLiveNews, 12 * 1000);
-    // 5s live cricket auto-update
-    const cricketTimer = setInterval(refreshLiveCricket, 5 * 1000);
+
+    let cancelled = false;
+    let waterTimeout = null;
+    let newsTimeout = null;
+    let cricketTimeout = null;
+
+    const scheduleWater = () => {
+      if (cancelled) return;
+      const { waterMs } = getAdaptiveIntervals();
+      waterTimeout = setTimeout(async () => {
+        if (!cancelled && !document.hidden && navigator.onLine) {
+          await loadFeeds();
+        }
+        scheduleWater();
+      }, waterMs);
+    };
+
+    const scheduleNews = () => {
+      if (cancelled) return;
+      const { newsMs } = getAdaptiveIntervals();
+      newsTimeout = setTimeout(async () => {
+        if (!cancelled && !document.hidden && navigator.onLine) {
+          await refreshLiveNews();
+        }
+        scheduleNews();
+      }, newsMs);
+    };
+
+    const scheduleCricket = () => {
+      if (cancelled) return;
+      const { cricketMs } = getAdaptiveIntervals();
+      cricketTimeout = setTimeout(async () => {
+        if (!cancelled && !document.hidden && navigator.onLine) {
+          await refreshLiveCricket();
+        }
+        scheduleCricket();
+      }, cricketMs);
+    };
+
+    scheduleWater();
+    scheduleNews();
+    scheduleCricket();
+
     return () => {
-      clearInterval(waterTimer);
-      clearInterval(newsTimer);
-      clearInterval(cricketTimer);
+      cancelled = true;
+      if (waterTimeout) clearTimeout(waterTimeout);
+      if (newsTimeout) clearTimeout(newsTimeout);
+      if (cricketTimeout) clearTimeout(cricketTimeout);
     };
   }, [loadFeeds, refreshLiveNews, refreshLiveCricket]);
 
