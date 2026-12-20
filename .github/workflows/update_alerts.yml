@@ -1,9 +1,7 @@
 name: Auto-Update SL Live Alerts
 
 on:
-  schedule:
-    # Runs every 3 hours (~240 builds/month, safely within Cloudflare Pages 500 free monthly builds)
-    - cron: '0 */3 * * *'
+  # 3-hour static cron disabled — app now uses 100% real-time Cloudflare Pages Functions (/api/*)
   workflow_dispatch:
 
 permissions:

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   Share2,
@@ -19,6 +19,33 @@ export default function ArticleReaderModal() {
   const { readerItem, setReaderItem, setPosterPayload, lang, t } = useApp();
   const [shareMode, setShareMode] = useState('short'); // 'short' | 'full'
   const [copied, setCopied] = useState(false);
+  const [fullArticle, setFullArticle] = useState({ loading: false, paragraphs: [], image: '' });
+
+  useEffect(() => {
+    const link = readerItem?.data?.link;
+    if (!link || readerItem?.type !== 'news') {
+      setFullArticle({ loading: false, paragraphs: [], image: '' });
+      return;
+    }
+    let cancelled = false;
+    setFullArticle({ loading: true, paragraphs: [], image: '' });
+    fetch(`/api/article?url=${encodeURIComponent(link)}&lang=${encodeURIComponent(lang)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelled) return;
+        setFullArticle({
+          loading: false,
+          paragraphs: Array.isArray(json?.paragraphs) ? json.paragraphs : [],
+          image: json?.image || '',
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setFullArticle({ loading: false, paragraphs: [], image: '' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [readerItem?.data?.link, readerItem?.type, lang]);
 
   if (!readerItem) return null;
 
@@ -96,6 +123,15 @@ export default function ArticleReaderModal() {
 
         {/* Article Content */}
         <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
+          {(fullArticle.image || data.image) && (
+            <img
+              src={String(fullArticle.image || data.image).replace(/^http:\/\//i, 'https://')}
+              alt=""
+              className="w-full h-52 sm:h-64 object-cover rounded-2xl bg-surface-elevated"
+              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+            />
+          )}
+
           {data.districtName && (
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
               <MapPin className="w-3.5 h-3.5" />
@@ -108,19 +144,33 @@ export default function ArticleReaderModal() {
             {title}
           </h2>
 
-          <div className="space-y-3 text-sm sm:text-base text-text/90 leading-relaxed whitespace-pre-line">
-            {fullBody}
-          </div>
+          {fullArticle.loading ? (
+            <div className="space-y-2.5 animate-pulse py-2">
+              <div className="h-4 rounded bg-surface-elevated w-full" />
+              <div className="h-4 rounded bg-surface-elevated w-11/12" />
+              <div className="h-4 rounded bg-surface-elevated w-4/5" />
+            </div>
+          ) : fullArticle.paragraphs.length > 0 ? (
+            <div className="space-y-4 text-sm sm:text-base font-normal text-text/90 leading-7">
+              {fullArticle.paragraphs.map((p, idx) => (
+                <p key={idx}>{p}</p>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3 text-sm sm:text-base font-normal text-text/90 leading-7 whitespace-pre-line">
+              {fullBody}
+            </div>
+          )}
 
           {data.link && (
             <a
               href={data.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline pt-1"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary/10 border border-primary/25 text-xs font-bold text-primary hover:bg-primary/15 pt-2"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>{t.news.openOriginal}</span>
+              <span>{lang === 'si' ? 'මුල් පුවතට යන්න ↗' : t.news.openOriginal}</span>
             </a>
           )}
 

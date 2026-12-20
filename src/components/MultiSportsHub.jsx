@@ -38,6 +38,21 @@ function formatMatchStart(isoStr, lang) {
   return isToday ? `Starts today at ${timeStr}` : `Starts ${dt.getMonth() + 1}/${dt.getDate()} at ${timeStr}`;
 }
 
+function FlagImg({ iso, logo, fallback }) {
+  if (logo) return <img src={logo} alt="" className="w-5 h-5 object-contain shrink-0" />;
+  if (iso) {
+    return (
+      <img
+        src={`https://flagcdn.com/w40/${iso}.png`}
+        alt=""
+        className="w-5 h-3.5 rounded-sm object-cover shrink-0 border border-border/50"
+        loading="lazy"
+      />
+    );
+  }
+  return <span className="text-sm shrink-0">{fallback}</span>;
+}
+
 function getBottomStripText(m, lang) {
   if (m.state === 'in') {
     let runs = m.runsNeeded;
@@ -49,16 +64,23 @@ function getBottomStripText(m, lang) {
         balls = Number(match[2]);
       }
     }
-    const rates = [m.crr ? `CRR: ${m.crr}` : '', m.rrr ? `RRR: ${m.rrr}` : ''].filter(Boolean).join(' | ');
+    const rrrTxt = m.rrr ? ` • RRR: ${m.rrr}` : '';
+    // ODI / T20 2nd Innings (target + max overs)
     if (runs != null && balls != null && runs > 0 && balls > 0) {
-      if (lang === 'si') return `🎯 තව බෝල ${balls}කින් ලකුණු ${runs}ක් අවශ්‍යයි${rates ? ` • ${rates}` : ''}`;
-      if (lang === 'ta') return `🎯 ${balls} பந்துகளில் ${runs} ஓட்டங்கள் தேவை${rates ? ` • ${rates}` : ''}`;
-      return `🎯 Need ${runs} runs in ${balls} balls${rates ? ` • ${rates}` : ''}`;
+      if (lang === 'si') return `🎯 තව බෝල ${balls}කින් ලකුණු ${runs}ක් අවශ්‍යයි${rrrTxt}`;
+      if (lang === 'ta') return `🎯 ${balls} பந்துகளில் ${runs} ஓட்டங்கள் தேவை${rrrTxt}`;
+      return `🎯 Need ${runs} runs in ${balls} balls${rrrTxt}`;
     }
-    const oversTxt = m.oversInfo ? ` (${lang === 'si' ? `ඕවර ${m.oversInfo}` : m.oversInfo})` : '';
-    if (lang === 'si') return `🔴 සජීවීව ක්‍රියාත්මකයි${m.crr ? ` • CRR: ${m.crr}` : ''}${oversTxt}`;
-    if (lang === 'ta') return `🔴 நேரலை போட்டி${m.crr ? ` • CRR: ${m.crr}` : ''}${oversTxt}`;
-    return `🔴 Live in progress${m.crr ? ` • CRR: ${m.crr}` : ''}${oversTxt}`;
+    // Test Match Chase (target without max overs)
+    if (m.target && runs != null && runs > 0 && m.isTest) {
+      if (lang === 'si') return `🎯 ජයග්‍රහණයට තව ලකුණු ${runs}ක් අවශ්‍යයි (ඉලක්කය: ${m.target})`;
+      if (lang === 'ta') return `🎯 வெற்றிக்கு மேலும் ${runs} ஓட்டங்கள் தேவை (இலக்கு: ${m.target})`;
+      return `🎯 Need ${runs} more runs to win (Target: ${m.target})`;
+    }
+    // 1st Innings Live
+    if (lang === 'si') return `🔴 සජීවීව ක්‍රියාත්මකයි${m.crr ? ` • CRR: ${m.crr}` : ''}`;
+    if (lang === 'ta') return `🔴 நேரலை போட்டி${m.crr ? ` • CRR: ${m.crr}` : ''}`;
+    return `🔴 Live in progress${m.crr ? ` • CRR: ${m.crr}` : ''}`;
   }
   if (m.state === 'post') {
     return `🏆 ${m.status || (lang === 'si' ? 'තරගය අවසන්' : 'Match ended')}`;
@@ -177,10 +199,17 @@ export default function MultiSportsHub({ sports }) {
 
   const filteredMatches = allMatches.filter((m) => statusFilter === 'all' || m.state === statusFilter);
 
-  const articles = (sports?.articles || []).filter((a) => {
-    const cat = String(a.category || '').toLowerCase();
-    return cat === selectedSport || cat.includes(selectedSport) || selectedSport === 'cricket';
-  });
+  const articles = useMemo(() => {
+    const raw = sports?.articles || [];
+    const strictFiltered = raw.filter((a) => String(a.category || '').toLowerCase() === selectedSport);
+    const seen = new Set();
+    return strictFiltered.filter((a) => {
+      const k = String(a.title?.en || a.title?.si || a.id).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 40);
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [sports?.articles, selectedSport]);
 
   return (
     <div className="space-y-4">
@@ -257,14 +286,12 @@ export default function MultiSportsHub({ sports }) {
                   </span>
                 </div>
 
-                {/* Middle Row: Teams (with Flags/Logos) + Bold Score & Overs */}
+                {/* Middle Row: Teams (with Real Country Flags) + Bold Score & Overs */}
                 {m.teamA && m.teamB ? (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        {m.logoA ? (
-                          <img src={m.logoA} alt="" className="w-5 h-5 object-contain shrink-0" />
-                        ) : null}
+                        <FlagImg iso={m.isoA} logo={m.logoA} fallback={activeMeta.emoji} />
                         <span className="text-xs font-extrabold text-text truncate">{m.teamA}</span>
                       </div>
                       <span className="font-mono text-xs sm:text-sm font-black text-text shrink-0">
@@ -273,9 +300,7 @@ export default function MultiSportsHub({ sports }) {
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        {m.logoB ? (
-                          <img src={m.logoB} alt="" className="w-5 h-5 object-contain shrink-0" />
-                        ) : null}
+                        <FlagImg iso={m.isoB} logo={m.logoB} fallback={activeMeta.emoji} />
                         <span className="text-xs font-extrabold text-text truncate">{m.teamB}</span>
                       </div>
                       <span className="font-mono text-xs sm:text-sm font-black text-text shrink-0">

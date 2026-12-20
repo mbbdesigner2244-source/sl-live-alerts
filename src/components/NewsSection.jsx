@@ -236,8 +236,11 @@ export default function NewsSection({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {items.slice(0, visibleCount).map((article) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+            {items.slice(0, visibleCount).map((article) => {
+              const imgUrl = article.image ? String(article.image).replace(/^http:\/\//i, 'https://') : '';
+              const summaryText = pickText(article.summary, lang);
+              return (
               <div
                 key={article.id}
                 onClick={() => setReaderItem({ type: 'news', data: article })}
@@ -246,29 +249,42 @@ export default function NewsSection({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') setReaderItem({ type: 'news', data: article });
                 }}
-                className="cursor-pointer text-left rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm hover:border-primary/40 transition-all flex flex-col justify-between gap-3 group"
+                className="cursor-pointer text-left rounded-3xl bg-surface border border-border shadow-sm hover:border-primary/40 transition-all flex flex-col justify-between h-full overflow-hidden group"
               >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="px-2.5 py-0.5 rounded-full font-bold bg-primary/10 text-primary border border-primary/20 truncate">
-                      {article.source}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-muted shrink-0 font-semibold">
-                      <Clock className="w-3 h-3" />
-                      {formatSriLankaTime(article.timestamp, lang)}
-                    </span>
+                <div>
+                  {imgUrl && (
+                    <img
+                      src={imgUrl}
+                      alt=""
+                      className="h-44 w-full object-cover rounded-t-xl bg-surface-elevated"
+                      loading="lazy"
+                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                    />
+                  )}
+                  <div className="p-4 sm:p-5 space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-full font-bold bg-primary/10 text-primary border border-primary/20 truncate">
+                        {article.source}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-muted shrink-0 font-semibold">
+                        <Clock className="w-3 h-3" />
+                        {formatSriLankaTime(article.timestamp, lang)}
+                      </span>
+                    </div>
+
+                    <h3 className="text-base font-bold text-text line-clamp-2 leading-snug group-hover:text-primary transition-colors">
+                      {pickText(article.title, lang)}
+                    </h3>
+
+                    {summaryText && (
+                      <p className="text-sm font-normal text-muted line-clamp-3 leading-relaxed mt-2">
+                        {summaryText}
+                      </p>
+                    )}
                   </div>
-
-                  <h3 className="text-base font-extrabold text-text leading-snug group-hover:text-primary transition-colors">
-                    {pickText(article.title, lang)}
-                  </h3>
-
-                  <p className="text-xs sm:text-sm text-muted leading-relaxed line-clamp-3">
-                    {pickText(article.summary, lang)}
-                  </p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border/60">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 pb-4 pt-3 border-t border-border/60">
                   <div className="flex items-center gap-2 flex-wrap">
                     <NewsReactionRow itemId={article.id} />
                     <button
@@ -292,7 +308,8 @@ export default function NewsSection({
                   </span>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {items.length > visibleCount && (

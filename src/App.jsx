@@ -196,8 +196,8 @@ function DashboardShell() {
     const waterTimer = setInterval(() => {
       if (document.visibilityState === 'visible') loadFeeds();
     }, 2 * 60 * 1000);
-    // 30s silent background breaking news check (non-disruptive Esana style)
-    const newsTimer = setInterval(refreshLiveNews, 30 * 1000);
+    // 25s silent background breaking news check (non-disruptive Esana style)
+    const newsTimer = setInterval(refreshLiveNews, 25 * 1000);
     // 10s live cricket refresh
     const cricketTimer = setInterval(refreshLiveCricket, 10 * 1000);
     return () => {

@@ -20,7 +20,7 @@ const LOCAL_FEEDS = {
       htmlBase: 'https://sinhala.adaderana.lk',
     },
     { key: 'hiru', source: 'Hiru News', lang: 'si', type: 'html_hiru', url: 'https://hirunews.lk/' },
-    { key: 'bbc', source: 'BBC Sinhala', lang: 'si', type: 'rss', maxAgeDays: 7, url: 'https://feeds.bbci.co.uk/sinhala/rss.xml' },
+    { key: 'bbc', source: 'BBC Sinhala', lang: 'si', type: 'rss', maxAgeDays: 5, url: 'https://feeds.bbci.co.uk/sinhala/rss.xml' },
     { key: 'newswire', source: 'Newswire', lang: 'en', type: 'rss', url: 'https://www.newswire.lk/category/news/feed/' },
   ],
   en: [
@@ -99,6 +99,47 @@ function extractLink(block = '') {
   return /^https?:\/\//i.test(clean) ? clean : '';
 }
 
+function enforceHttps(url = '') {
+  if (!url) return '';
+  if (url.startsWith('//')) return `https:${url}`;
+  return url.replace(/^http:\/\//i, 'https://');
+}
+
+function cleanTitleAndSummary(rawTitle = '', rawDesc = '') {
+  let title = String(rawTitle || '')
+    .replace(/^(top story|breaking|breaking news|latest|update|hot news)\s*[:|\-–•]?\s*/i, '')
+    .replace(/^\d{1,2}:\d{2}\s*(am|pm)?\s*[:|\-–•]?\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  let desc = String(rawDesc || '').replace(/\s+/g, ' ').trim();
+
+  // If title is too long (e.g. Hiru News packing full paragraph inside <a>), split cleanly!
+  if (title.length > 105) {
+    const sentenceMatch = title.match(/^(.{25,105}?[.!?।])(\s+|$)/);
+    if (sentenceMatch) {
+      const rest = title.slice(sentenceMatch[0].length).trim();
+      title = sentenceMatch[1].trim();
+      if (rest && (!desc || desc.length < rest.length)) desc = rest;
+    } else {
+      const cut = title.lastIndexOf(' ', 102);
+      const splitAt = cut > 40 ? cut : 102;
+      const rest = title.slice(splitAt).trim();
+      title = `${title.slice(0, splitAt).trim()}…`;
+      if (rest && (!desc || desc.length < 20)) desc = rest;
+    }
+  }
+
+  // Never let summary repeat title verbatim
+  if (desc && desc.toLowerCase().slice(0, 45) === title.toLowerCase().slice(0, 45)) {
+    desc = desc.length > title.length + 15 ? desc.slice(title.length).replace(/^[\s\-–•:]+/, '').trim() : '';
+  }
+
+  return {
+    title: title.slice(0, 110),
+    summary: desc.slice(0, 220),
+  };
+}
+
 function extractImage(block = '') {
   const patterns = [
     /<media:thumbnail[^>]+url=["']([^"']+)["']/i,
@@ -109,7 +150,7 @@ function extractImage(block = '') {
   ];
   for (const re of patterns) {
     const m = block.match(re);
-    if (m?.[1] && /^https?:\/\//i.test(m[1].trim())) return m[1].trim();
+    if (m?.[1] && /^(https?:)?\/\//i.test(m[1].trim())) return enforceHttps(m[1].trim());
   }
   return '';
 }
@@ -160,13 +201,13 @@ function parseRssItems(xml, feedMeta, region) {
 
   for (let i = 0; i < Math.min(matches.length, 20); i++) {
     const block = matches[i];
-    const title = stripTags(extractTag(block, ['title']));
+    const rawTitle = stripTags(extractTag(block, ['title']));
     const rawDesc = extractTag(block, ['description', 'summary', 'content:encoded', 'content']);
     const desc = stripTags(rawDesc);
     const link = extractLink(block);
     const pubDate = stripTags(extractTag(block, ['pubDate', 'published', 'updated', 'dc:date']));
     const image = extractImage(block) || extractImage(rawDesc);
-    if (!title || title.length < 4) continue;
+    if (!rawTitle || rawTitle.length < 4) continue;
 
     let isoTime = new Date().toISOString();
     let tsMs = nowMs;
@@ -181,8 +222,7 @@ function parseRssItems(xml, feedMeta, region) {
     // Filter out stale BBC articles older than 7 days
     if (maxAgeMs && nowMs - tsMs > maxAgeMs) continue;
 
-    const cleanSummary =
-      desc && desc.toLowerCase() !== title.toLowerCase() ? desc.slice(0, 220) : '';
+    const { title, summary: cleanSummary } = cleanTitleAndSummary(rawTitle, desc);
     const fullContent = desc && desc.length > 90 ? desc : `${title}\n\n${cleanSummary || feedMeta.source}`;
     const idHash = `${region}-${feedMeta.key}-${title}`.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 32);
 
@@ -196,7 +236,7 @@ function parseRssItems(xml, feedMeta, region) {
       image,
       category:
         region === 'sports'
-          ? detectSport(`${title} ${desc}`, feedMeta.sport || 'general')
+          ? detectSport(`${rawTitle} ${desc}`, feedMeta.sport || 'general')
           : region === 'local'
           ? 'Sri Lanka'
           : 'World',
@@ -221,15 +261,17 @@ function parseAdaDeranaHtml(html, feedMeta, region) {
     if (!linkMatch) continue;
     let href = linkMatch[1].trim();
     if (!/^https?:\/\//i.test(href)) href = `${base}/${href.replace(/^\//, '')}`;
-    const title = stripTags(linkMatch[2]);
-    if (!title || title.length < 6 || seen.has(href)) continue;
+    const rawLinkText = stripTags(linkMatch[2]);
+    if (!rawLinkText || rawLinkText.length < 6 || seen.has(href)) continue;
     seen.add(href);
 
     const pMatch = b.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
-    const desc = pMatch ? stripTags(pMatch[1]).slice(0, 220) : '';
+    const rawDesc = pMatch ? stripTags(pMatch[1]) : '';
+    const { title, summary: desc } = cleanTitleAndSummary(rawLinkText, rawDesc);
     const imgMatch = b.match(/<img[^>]+src=["']([^"']+)["']/i);
     let image = imgMatch?.[1]?.trim() || '';
-    if (image && !/^https?:\/\//i.test(image)) image = `${base}/${image.replace(/^\//, '')}`;
+    if (image && !/^(https?:)?\/\//i.test(image)) image = `${base}/${image.replace(/^\//, '')}`;
+    image = enforceHttps(image);
 
     items.push({
       id: `live-adaderana-html-${i}`,
@@ -256,11 +298,12 @@ function parseHiruHtml(html, feedMeta, region) {
   let m;
   while ((m = re.exec(html)) !== null && items.length < 15) {
     const href = m[1].trim();
-    const title = stripTags(m[2]);
-    if (!title || title.length < 12 || seen.has(href)) continue;
-    if (!/[\u0D80-\u0DFF]/.test(title)) continue; // keep real Sinhala headlines only
+    const rawText = stripTags(m[2]);
+    if (!rawText || rawText.length < 12 || seen.has(href)) continue;
+    if (!/[\u0D80-\u0DFF]/.test(rawText)) continue; // keep real Sinhala headlines only
     seen.add(href);
 
+    const { title, summary } = cleanTitleAndSummary(rawText, '');
     items.push({
       id: `live-hiru-${items.length}`,
       region,
@@ -271,8 +314,8 @@ function parseHiruHtml(html, feedMeta, region) {
       image: '',
       category: 'Sri Lanka',
       title: { si: title, en: title, ta: title },
-      summary: { si: '', en: '', ta: '' },
-      fullContent: { si: title, en: title, ta: title },
+      summary: { si: summary, en: summary, ta: summary },
+      fullContent: { si: rawText, en: rawText, ta: rawText },
     });
   }
   return items;
@@ -399,8 +442,43 @@ async function translateBatchBackup(titles, targetLang) {
   return results.map((r, i) => (r.status === 'fulfilled' && r.value ? r.value : titles[i]));
 }
 
+// Method 1: Fast chunked Google Translate (5 items per chunk, URL <= 900 chars)
+async function translateChunkedGtx(texts, targetLang) {
+  const chunks = [];
+  let cur = [];
+  let curLen = 0;
+  for (const t of texts) {
+    const clean = String(t || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 140);
+    if (cur.length >= 5 || curLen + clean.length > 550) {
+      if (cur.length) chunks.push(cur);
+      cur = [clean];
+      curLen = clean.length;
+    } else {
+      cur.push(clean);
+      curLen += clean.length + 1;
+    }
+  }
+  if (cur.length) chunks.push(cur);
+
+  const out = [];
+  for (const c of chunks) {
+    const joined = c.join('\n');
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${targetLang}&dt=t&q=${encodeURIComponent(joined)}`;
+    const res = await fetch(url, { headers: { 'User-Agent': BROWSER_UA } });
+    if (!res.ok) throw new Error(`GTX ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data?.[0])) throw new Error('GTX bad shape');
+    const full = data[0].map((p) => p?.[0] || '').join('');
+    const parts = full.split(/\n+/).map((x) => x.trim());
+    for (let i = 0; i < c.length; i++) {
+      out.push(parts[i] || c[i]);
+    }
+  }
+  return out;
+}
+
 async function guaranteedBatchTranslate(items, targetLang, env, cacheKeyTag) {
-  if (targetLang === 'en' || !items.length) return items;
+  if (targetLang === 'en' || !items.length) return { items, method: 'none', translatedCount: 0 };
   const needIdx = [];
   const titles = [];
   items.forEach((it, i) => {
@@ -409,43 +487,59 @@ async function guaranteedBatchTranslate(items, targetLang, env, cacheKeyTag) {
       titles.push(it.title.en);
     }
   });
-  if (!needIdx.length) return items;
+  if (!needIdx.length) return { items, method: 'native', translatedCount: 0 };
 
-  // Check Cloudflare caches.default (20-min TTL) keyed by headlines hash
-  const keyStr = `${targetLang}:${cacheKeyTag}:${titles.slice(0, 10).join('|').slice(0, 200)}`;
-  const cacheUrl = new Request(`https://sl-live-alerts.cache/tr/${encodeURIComponent(keyStr)}`);
+  const keyStr = `${targetLang}:${cacheKeyTag}:${titles.slice(0, 8).join('|').slice(0, 180)}`;
+  const cacheUrl = new Request(`https://sl-live-alerts.cache/tr-v2/${encodeURIComponent(keyStr)}`);
   let cache = null;
   let translated = null;
+  let method = 'none';
+
   try {
     cache = typeof caches !== 'undefined' ? caches.default : null;
     if (cache) {
       const hit = await cache.match(cacheUrl);
       if (hit) {
         const cached = await hit.json();
-        if (Array.isArray(cached) && cached.length === titles.length) translated = cached;
+        if (Array.isArray(cached) && cached.length === titles.length) {
+          translated = cached;
+          method = 'cache';
+        }
       }
     }
   } catch {}
 
   if (!translated) {
-    // Tier 1: DeepSeek fast JSON batch
-    if (env?.DEEPSEEK_API_KEY) {
+    // Method 1: Fast Chunked Google Translate (URL <= 900 chars)
+    try {
+      const gtxOut = await translateChunkedGtx(titles, targetLang);
+      if (gtxOut.some((t, i) => t && t !== titles[i])) {
+        translated = gtxOut;
+        method = 'google-gtx-chunked';
+      }
+    } catch {}
+
+    // Method 2: AI Backup (DeepSeek or Gemini)
+    if (!translated && env?.DEEPSEEK_API_KEY) {
       try {
         translated = await translateWithDeepSeek(titles, targetLang, env.DEEPSEEK_API_KEY);
+        method = 'deepseek';
       } catch {}
     }
-    // Tier 1b: Gemini fast JSON batch
     if (!translated && env?.GEMINI_API_KEY) {
       try {
         translated = await translateWithGemini(titles, targetLang, env.GEMINI_API_KEY);
+        method = 'gemini';
       } catch {}
     }
-    // Tier 2: GTX / MyMemory backup
+
+    // Method 3: MyMemory Backup
     if (!translated) {
-      translated = await translateBatchBackup(titles, targetLang);
+      const results = await Promise.allSettled(titles.slice(0, 15).map((t) => translateOneMyMemory(t, targetLang)));
+      translated = titles.map((t, i) => (results[i]?.status === 'fulfilled' && results[i].value ? results[i].value : t));
+      if (translated.some((t, i) => t && t !== titles[i])) method = 'mymemory';
     }
 
-    // Store in Cloudflare cache for 20 minutes if translation actually changed text
     const didTranslate = translated && translated.some((t, i) => t && t !== titles[i]);
     if (cache && didTranslate) {
       try {
@@ -459,24 +553,27 @@ async function guaranteedBatchTranslate(items, targetLang, env, cacheKeyTag) {
     }
   }
 
-  if (!translated) return items;
+  let translatedCount = 0;
   const out = [...items];
-  needIdx.forEach((itemIdx, pos) => {
-    const tr = translated[pos]?.trim();
-    if (tr) {
-      out[itemIdx] = {
-        ...out[itemIdx],
-        title: { ...out[itemIdx].title, [targetLang]: tr },
-        summary: {
-          ...out[itemIdx].summary,
-          [targetLang]: out[itemIdx].summary?.[targetLang] && out[itemIdx].origLang === targetLang
-            ? out[itemIdx].summary[targetLang]
-            : tr,
-        },
-      };
-    }
-  });
-  return out;
+  if (translated) {
+    needIdx.forEach((itemIdx, pos) => {
+      const tr = translated[pos]?.trim();
+      if (tr && tr !== titles[pos]) {
+        translatedCount++;
+        out[itemIdx] = {
+          ...out[itemIdx],
+          title: { ...out[itemIdx].title, [targetLang]: tr },
+          summary: {
+            ...out[itemIdx].summary,
+            [targetLang]: out[itemIdx].summary?.[targetLang] && out[itemIdx].origLang === targetLang
+              ? out[itemIdx].summary[targetLang]
+              : '',
+          },
+        };
+      }
+    });
+  }
+  return { items: out, method, translatedCount };
 }
 
 async function fetchOtherScoreboards() {
@@ -518,7 +615,7 @@ export async function onRequestGet(context) {
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
-    'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+    'Cache-Control': 'public, s-maxage=15, max-age=0',
   };
 
   try {
@@ -531,11 +628,14 @@ export async function onRequestGet(context) {
       fetchOtherScoreboards(),
     ]);
 
-    const [local, international, sportsArticles] = await Promise.all([
-      guaranteedBatchTranslate(localRes.items.slice(0, 45), lang, context.env, 'local'),
-      guaranteedBatchTranslate(globalRes.items.slice(0, 15), lang, context.env, 'global'),
-      guaranteedBatchTranslate(sportsRes.items.slice(0, 20), lang, context.env, 'sports'),
+    const [localTr, globalTr, sportsTr] = await Promise.all([
+      guaranteedBatchTranslate(localRes.items.slice(0, 40), lang, context.env, 'local'),
+      guaranteedBatchTranslate(globalRes.items.slice(0, 18), lang, context.env, 'global'),
+      guaranteedBatchTranslate(sportsRes.items.slice(0, 24), lang, context.env, 'sports'),
     ]);
+
+    const totalTranslated = localTr.translatedCount + globalTr.translatedCount + sportsTr.translatedCount;
+    const primaryMethod = [globalTr.method, sportsTr.method, localTr.method].find((m) => m && m !== 'none' && m !== 'native') || 'none';
 
     return new Response(
       JSON.stringify({
@@ -546,9 +646,13 @@ export async function onRequestGet(context) {
           ...globalRes.status,
           ...sportsRes.status,
         },
-        counts: { local: local.length, international: international.length, sports: sportsArticles.length },
-        news: { local, international },
-        sports: { scoreboards, articles: sportsArticles },
+        translationStatus: {
+          method: primaryMethod,
+          translatedCount: totalTranslated,
+        },
+        counts: { local: localTr.items.length, international: globalTr.items.length, sports: sportsTr.items.length },
+        news: { local: localTr.items, international: globalTr.items },
+        sports: { scoreboards, articles: sportsTr.items },
       }),
       { status: 200, headers }
     );

@@ -20,12 +20,42 @@ const TEAM_FLAGS = {
   'ireland': '🇮🇪', 'ire': '🇮🇪',
 };
 
-function getFlag(name = '') {
-  const low = name.toLowerCase();
-  for (const [k, f] of Object.entries(TEAM_FLAGS)) {
-    if (low === k || low.includes(k)) return f;
+const TEAM_ISO = {
+  'sri lanka': 'lk', 'sl-w': 'lk', 'sl-a': 'lk', 'sl': 'lk',
+  'india': 'in', 'ind-w': 'in', 'ind': 'in',
+  'australia': 'au', 'aus-w': 'au', 'aus': 'au',
+  'england': 'gb-eng', 'eng-w': 'gb-eng', 'eng': 'gb-eng',
+  'pakistan': 'pk', 'pak-w': 'pk', 'pak': 'pk',
+  'new zealand': 'nz', 'nz-w': 'nz', 'nz': 'nz',
+  'south africa': 'za', 'sa-w': 'za', 'sa': 'za',
+  'bangladesh': 'bd', 'ban-w': 'bd', 'ban': 'bd',
+  'afghanistan': 'af', 'afg': 'af',
+  'zimbabwe': 'zw', 'zim': 'zw',
+  'ireland': 'ie', 'ire': 'ie',
+  'scotland': 'gb-sct', 'sco': 'gb-sct',
+  'netherlands': 'nl', 'ned': 'nl',
+  'namibia': 'na', 'nam': 'na',
+  'nepal': 'np', 'nep': 'np',
+  'uae': 'ae', 'usa': 'us', 'oman': 'om',
+};
+
+function getIso(name = '') {
+  const low = String(name || '').toLowerCase();
+  for (const [k, iso] of Object.entries(TEAM_ISO)) {
+    if (low === k || low.includes(k)) return iso;
   }
-  return '🏏';
+  return '';
+}
+
+function cleanScoreInfo(raw = '') {
+  // Remove ", target 333" or "target 333" from overs string so team names never clip
+  const targetMatch = String(raw || '').match(/target\s+(\d+)/i);
+  const target = targetMatch ? Number(targetMatch[1]) : null;
+  const cleaned = String(raw || '')
+    .replace(/,?\s*target\s+\d+/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { cleaned, target };
 }
 
 function isInvalidTeam(name = '') {
@@ -96,22 +126,49 @@ function parseConsumerMatches(data) {
     if (isInvalidTeam(teamA) || isInvalidTeam(teamB)) continue;
 
     const scoreA = m.teams?.[0]?.score || '';
-    const oversA = m.teams?.[0]?.scoreInfo ? `(${m.teams[0].scoreInfo})` : '';
+    const infoA = cleanScoreInfo(m.teams?.[0]?.scoreInfo || '');
+    const oversA = infoA.cleaned ? `(${infoA.cleaned})` : '';
     const scoreB = m.teams?.[1]?.score || '';
-    const oversB = m.teams?.[1]?.scoreInfo ? `(${m.teams[1].scoreInfo})` : '';
+    const infoB = cleanScoreInfo(m.teams?.[1]?.scoreInfo || '');
+    const oversB = infoB.cleaned ? `(${infoB.cleaned})` : '';
+    const target = infoB.target || infoA.target || m.live?.target || null;
 
     const rawState = String(m.state || '').toUpperCase();
     const state = rawState === 'LIVE' ? 'in' : rawState === 'POST' ? 'post' : 'pre';
 
-    const oversRaw = m.teams?.[1]?.scoreInfo || m.teams?.[0]?.scoreInfo || '';
+    const oversRaw = infoB.cleaned || infoA.cleaned || '';
     const statusText = m.statusText || m.status || (state === 'pre' ? 'Scheduled' : '');
     let runsNeeded = m.live?.requiredRuns != null ? Number(m.live.requiredRuns) : null;
     let ballsRemaining = m.live?.remainingBalls != null ? Number(m.live.remainingBalls) : null;
+    let rrr = m.live?.requiredRunRate ? String(m.live.requiredRunRate) : '';
+
+    // Parse "need Y runs in X balls"
     if ((runsNeeded == null || ballsRemaining == null) && statusText) {
       const chaseMatch = statusText.match(/need\s+(\d+)\s+runs?\s+(?:in|from)\s+(\d+)\s+balls?/i);
       if (chaseMatch) {
         runsNeeded = Number(chaseMatch[1]);
         ballsRemaining = Number(chaseMatch[2]);
+      }
+    }
+
+    // Auto-calculate runsNeeded, ballsRemaining & RRR from target + current score + max overs
+    const fmt = `${m.format || ''} ${oversRaw}`.toUpperCase();
+    const maxOversMatch = oversRaw.match(/\/(\d+)\s*ov/i);
+    const maxOvers = maxOversMatch ? Number(maxOversMatch[1]) : /T20/.test(fmt) ? 20 : /ODI/.test(fmt) ? 50 : null;
+    const isTest = /TEST/i.test(fmt) && !maxOvers;
+    if (target && scoreB && state === 'in') {
+      const curRunsMatch = String(scoreB).match(/^(\d+)/);
+      const curRuns = curRunsMatch ? Number(curRunsMatch[1]) : null;
+      if (curRuns != null && runsNeeded == null) {
+        runsNeeded = Math.max(0, target - curRuns);
+      }
+      const curOvMatch = oversRaw.match(/^(\d+)(?:\.(\d))?/);
+      if (curOvMatch && maxOvers && ballsRemaining == null) {
+        const ballsBowled = Number(curOvMatch[1]) * 6 + Number(curOvMatch[2] || 0);
+        ballsRemaining = Math.max(0, maxOvers * 6 - ballsBowled);
+      }
+      if (!rrr && runsNeeded != null && ballsRemaining > 0) {
+        rrr = ((runsNeeded / ballsRemaining) * 6).toFixed(2);
       }
     }
 
@@ -123,16 +180,21 @@ function parseConsumerMatches(data) {
       series: m.series?.name || '',
       venue: m.ground?.smallName || m.ground?.name || '',
       startTime: m.startTime || m.startDate || '',
-      teamA: `${getFlag(teamA)} ${teamA}`,
+      teamA,
+      isoA: getIso(t0.name || teamA),
       scoreA: [scoreA, oversA].filter(Boolean).join(' '),
-      teamB: `${getFlag(teamB)} ${teamB}`,
+      teamB,
+      isoB: getIso(t1.name || teamB),
       scoreB: [scoreB, oversB].filter(Boolean).join(' '),
       oversInfo: oversRaw,
+      target,
+      isTest,
+      maxOvers,
       inningsNumber: m.live?.innings?.inningNumber ?? (scoreA && scoreB ? 2 : 1),
       runsNeeded,
       ballsRemaining,
       crr: m.live?.runRate ? String(m.live.runRate) : '',
-      rrr: m.live?.requiredRunRate ? String(m.live.requiredRunRate) : '',
+      rrr,
       status: statusText,
       link: m.slug && m.series?.slug ? `https://www.espncricinfo.com/series/${m.series.slug}/${m.slug}/live-cricket-score` : '',
     });
@@ -160,9 +222,11 @@ function parseHeaderScoreboard(data) {
           format: lg.name || ev.class?.name || 'CRICKET',
           series: lg.name || '',
           venue: ev.location || '',
-          teamA: `${getFlag(teamA)} ${teamA}`,
+          teamA,
+          isoA: getIso(teamA),
           scoreA: c0?.score || '',
-          teamB: `${getFlag(teamB)} ${teamB}`,
+          teamB,
+          isoB: getIso(teamB),
           scoreB: c1?.score || '',
           crr: '',
           rrr: '',
@@ -208,9 +272,11 @@ function parseRssFallback(xml) {
       format: 'CRICKET',
       series: 'ESPNcricinfo',
       venue: '',
-      teamA: `${getFlag(a.team)} ${a.team}`,
+      teamA: a.team,
+      isoA: getIso(a.team),
       scoreA: a.score,
-      teamB: `${getFlag(b.team)} ${b.team}`,
+      teamB: b.team,
+      isoB: getIso(b.team),
       scoreB: b.score,
       crr: '',
       rrr: '',
