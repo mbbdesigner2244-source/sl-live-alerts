@@ -124,3 +124,14 @@
 .dark .osm-dark-tiles {
   filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(75%);
 }
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
