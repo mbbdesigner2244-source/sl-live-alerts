@@ -405,7 +405,7 @@ function DashboardShell() {
   );
 
   return (
-    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden flex flex-col">
+    <div className="relative z-10 bg-transparent min-h-screen w-full max-w-[100vw] overflow-x-hidden flex flex-col">
       <ChristmasSnowfall />
       <Header
         onRefresh={handleRefreshAll}

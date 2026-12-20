@@ -28,7 +28,7 @@
 
 [data-theme='dark'] {
   --color-bg: #06101d;
-  --color-surface: rgba(14, 28, 47, 0.88);
+  --color-surface: rgba(14, 28, 47, 0.96);
   --color-surface-elevated: #10233b;
   --color-border: rgba(251, 191, 36, 0.16);
   --color-text: #f8fafc;

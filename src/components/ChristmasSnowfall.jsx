@@ -171,7 +171,7 @@ function ChristmasSnowfallInner() {
         phase: Math.random() * Math.PI * 2,
         rotation: Math.random() * Math.PI * 2,
         rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (0.004 + Math.random() * 0.008),
-        alpha: spriteIdx === 0 ? 0.42 : spriteIdx === 1 ? 0.56 : 0.64,
+        alpha: spriteIdx === 0 ? 0.56 : spriteIdx === 1 ? 0.74 : 0.82,
         spriteIdx,
       };
     };
@@ -332,7 +332,7 @@ function ChristmasSnowfallInner() {
         width: '100vw',
         height: '100vh',
         pointerEvents: 'none',
-        zIndex: 9999,
+        zIndex: 0,
         transform: 'translate3d(0,0,0)',
         willChange: 'transform',
         contain: 'strict',
