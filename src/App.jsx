@@ -1,18 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
-import { SRI_LANKA_WATER_BODIES } from './data/sriLankaWaterBodies';
 import {
-  loadAlertsFeed,
-  loadWaterLevels,
-  loadNewsFeed,
-  loadSportsFeed,
+  loadRealWaterLevels,
+  buildRealAlertsFromWater,
   loadLotteryFeed,
   loadLiveFeed,
 } from './services/alertsService';
 import { fetchLiveWeather, fetchLiveAqi } from './services/weatherService';
-import { fetchBatchDischarge } from './services/floodService';
 import { evaluateAndNotifyAlerts } from './services/notificationService';
-import { getNearestWaterBodies, computeFloodImpact } from './utils/geo';
+import { haversineKm } from './utils/geo';
 
 import Header from './components/Header';
 import LocationBar from './components/LocationBar';
@@ -36,6 +33,7 @@ import Footer from './components/Footer';
 function DashboardShell() {
   const { activeTab, setActiveTab, coords, localityName, activeDistrict, districtId, lang } = useApp();
 
+  const [waterData, setWaterData] = useState(null);
   const [alerts, setAlerts] = useState([]);
   const [news, setNews] = useState({ local: [], international: [] });
   const [sports, setSports] = useState({ liveMatch: null, scoreboards: {}, articles: [] });
@@ -43,8 +41,6 @@ function DashboardShell() {
   const [newsInitialRegion, setNewsInitialRegion] = useState('local');
   const [highRiskBanner, setHighRiskBanner] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
-  const [waterMap, setWaterMap] = useState({});
-  const [gloFasMap, setGloFasMap] = useState({});
   const [weather, setWeather] = useState(null);
   const [aqi, setAqi] = useState(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
@@ -54,38 +50,44 @@ function DashboardShell() {
   const loadFeeds = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      const [alertRes, waterRes, newsRes, sportsRes, lotteryRes, liveRes] = await Promise.all([
-        loadAlertsFeed(),
-        loadWaterLevels(),
-        loadNewsFeed(),
-        loadSportsFeed(),
+      const [realWater, lotteryRes, liveRes] = await Promise.all([
+        loadRealWaterLevels(),
         loadLotteryFeed(),
         loadLiveFeed(lang),
       ]);
-      const loadedAlerts = alertRes.alerts || [];
-      setAlerts(loadedAlerts);
-      setWaterMap(waterRes.waterBodies || {});
 
-      // Merge real-time Netlify Function news (30-50+ items) ahead of static trilingual fallback
+      setWaterData(realWater);
+      const realAlerts = buildRealAlertsFromWater(realWater);
+      setAlerts(realAlerts);
+
       if (liveRes?.news) {
         setNews({
-          local: [...(newsRes?.local || []), ...(liveRes.news.local || [])],
-          international: [...(newsRes?.international || []), ...(liveRes.news.international || [])],
+          local: liveRes.news.local || [],
+          international: liveRes.news.international || [],
         });
-      } else {
-        setNews(newsRes || { local: [], international: [] });
       }
 
+      const liveCricket = liveRes?.sports?.scoreboards?.cricket?.[0];
       setSports({
-        liveMatch: sportsRes?.liveMatch || null,
+        liveMatch: liveCricket
+          ? {
+              active: true,
+              series: { si: 'ESPNcricinfo සජීවී ක්‍රිකට්', en: 'ESPNcricinfo Live Cricket', ta: 'ESPNcricinfo நேரலை' },
+              teamA: liveCricket.teamA,
+              scoreA: liveCricket.scoreA,
+              teamB: liveCricket.teamB,
+              scoreB: liveCricket.scoreB,
+              status: { si: liveCricket.status, en: liveCricket.status, ta: liveCricket.status },
+            }
+          : null,
         scoreboards: liveRes?.sports?.scoreboards || {},
-        articles: [...(sportsRes?.articles || []), ...(liveRes?.sports?.articles || [])],
+        articles: liveRes?.sports?.articles || [],
       });
 
       setLottery(lotteryRes || { lastUpdated: '', draws: [] });
-      setLastUpdated(liveRes?.updatedAt || alertRes.updatedAt || waterRes.updatedAt || new Date().toISOString());
+      setLastUpdated(realWater?.newestReading || realWater?.generatedAt || liveRes?.updatedAt || new Date().toISOString());
 
-      const { highRiskBanner: banner } = evaluateAndNotifyAlerts(loadedAlerts, districtId, lang);
+      const { highRiskBanner: banner } = evaluateAndNotifyAlerts(realAlerts, districtId, lang);
       setHighRiskBanner(banner);
     } finally {
       setIsRefreshing(false);
@@ -94,7 +96,7 @@ function DashboardShell() {
 
   useEffect(() => {
     loadFeeds();
-    const interval = setInterval(loadFeeds, 5 * 60 * 1000);
+    const interval = setInterval(loadFeeds, 2 * 60 * 1000);
     return () => clearInterval(interval);
   }, [loadFeeds]);
 
@@ -119,73 +121,61 @@ function DashboardShell() {
     loadWeather();
   }, [loadWeather]);
 
-  const enrichedWaterBodies = useMemo(() => {
-    return SRI_LANKA_WATER_BODIES.map((wb) => {
-      const jsonRow = waterMap[wb.id] || {};
-      const liveFlow = gloFasMap[wb.id];
-      const dischargeM3s =
-        liveFlow?.live && liveFlow.currentM3s != null
-          ? liveFlow.currentM3s
-          : jsonRow.dischargeM3s ?? wb.normalFlowM3s;
+  // Nearest 3 real waterlevels.lk river stations for map & risk badge
+  const nearestThree = useMemo(() => {
+    const stations = waterData?.stations || [];
+    return [...stations]
+      .filter((s) => s.latitude && s.longitude)
+      .map((s) => ({
+        ...s,
+        lat: s.latitude,
+        lng: s.longitude,
+        name: { si: `${s.river} (${s.station})`, en: `${s.river} (${s.station})`, ta: `${s.river} (${s.station})` },
+        levelPct: s.marks?.major ? Math.min(100, Math.round((s.level / s.marks.major) * 100)) : 50,
+        spillStatus: ['alert', 'minor', 'major'].includes(s.status) ? 'open' : s.status === 'watch' ? 'partial' : 'closed',
+        distanceKm: haversineKm(coords.lat, coords.lng, s.latitude, s.longitude),
+      }))
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .slice(0, 3);
+  }, [waterData, coords.lat, coords.lng]);
 
-      return {
-        ...wb,
-        levelPct: jsonRow.levelPct ?? 55,
-        spillStatus: jsonRow.spillStatus ?? 'closed',
-        gatesOpenCount: jsonRow.gatesOpenCount ?? 0,
-        trend: liveFlow?.live ? liveFlow.trend : jsonRow.trend ?? 'steady',
-        dischargeM3s,
-        liveGloFas: Boolean(liveFlow?.live),
-      };
-    });
-  }, [waterMap, gloFasMap]);
-
-  const nearestThree = useMemo(
-    () => getNearestWaterBodies(coords.lat, coords.lng, enrichedWaterBodies, 3),
-    [coords.lat, coords.lng, enrichedWaterBodies]
-  );
-
-  const nearestIdsKey = nearestThree.map((w) => w.id).join(',');
-  useEffect(() => {
-    if (!nearestThree.length) return;
-    let cancelled = false;
-    fetchBatchDischarge(nearestThree).then((results) => {
-      if (!cancelled) {
-        setGloFasMap((prev) => ({ ...prev, ...results }));
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nearestIdsKey]);
+  const mapWaterList = useMemo(() => {
+    return (waterData?.stations || [])
+      .filter((s) => s.latitude && s.longitude)
+      .map((s) => ({
+        ...s,
+        lat: s.latitude,
+        lng: s.longitude,
+        name: { si: `${s.river} (${s.station})`, en: `${s.river} (${s.station})`, ta: `${s.river} (${s.station})` },
+        levelPct: s.marks?.major ? Math.min(100, Math.round((s.level / s.marks.major) * 100)) : 45,
+        spillStatus: ['alert', 'minor', 'major'].includes(s.status) ? 'open' : s.status === 'watch' ? 'partial' : 'closed',
+        normalFlowM3s: s.marks?.alert || 10,
+      }));
+  }, [waterData]);
 
   const highestNearRisk = useMemo(() => {
-    let rank = 0;
-    for (const wb of nearestThree) {
-      const imp = computeFloodImpact({
-        levelPct: wb.levelPct,
-        spillStatus: wb.spillStatus,
-        dischargeM3s: wb.dischargeM3s,
-        normalFlowM3s: wb.normalFlowM3s,
-        distanceKm: wb.distanceKm,
-      });
-      if (imp === 'critical') rank = 2;
-      else if (imp === 'watch' && rank < 2) rank = 1;
-    }
-    return rank === 2 ? 'critical' : rank === 1 ? 'watch' : 'normal';
+    if (nearestThree.some((s) => ['alert', 'minor', 'major'].includes(s.status))) return 'critical';
+    if (nearestThree.some((s) => s.status === 'watch')) return 'watch';
+    return 'normal';
   }, [nearestThree]);
 
-  const highWaterCount = useMemo(
-    () => enrichedWaterBodies.filter((w) => w.spillStatus === 'open' || w.levelPct >= 85).length,
-    [enrichedWaterBodies]
-  );
+  const spillingCount = waterData?.counts?.spilling ?? 0;
 
   const aiContextSummary = useMemo(() => {
-    const topAlerts = alerts.slice(0, 5).map((a) => `- [${a.severity}] ${a.title?.en}`).join('\n');
-    const wxText = weather ? `Temp: ${weather.current.temp}°C, Rain: ${weather.current.isRainingNow ? 'Yes' : 'No'}, AQI: ${aqi?.aqi ?? 'N/A'}` : 'N/A';
-    return `Location: ${localityName || activeDistrict.name.en}\nWeather: ${wxText}\nTop Alerts:\n${topAlerts}`;
-  }, [alerts, weather, aqi, localityName, activeDistrict]);
+    const spillingNames = (waterData?.spillingReservoirs || [])
+      .slice(0, 8)
+      .map((r) => `${r.name} (${r.district}, ${r.storagePercent}%)`)
+      .join(', ');
+    const wxText = weather
+      ? `Temp: ${weather.current.temp}°C, Rain: ${weather.current.isRainingNow ? 'Yes' : 'No'}, Humidity: ${weather.current.humidity}%, AQI: ${aqi?.aqi ?? 'N/A'}`
+      : 'N/A';
+    return (
+      `Location: ${localityName || activeDistrict.name.en}\n` +
+      `Weather: ${wxText}\n` +
+      `Spilling Reservoirs (${spillingCount}): ${spillingNames || 'None'}\n` +
+      `Active River Flood Alerts: ${waterData?.counts?.alertStations ?? 0}`
+    );
+  }, [waterData, spillingCount, weather, aqi, localityName, activeDistrict]);
 
   const handleRefreshAll = async () => {
     await Promise.all([loadFeeds(), loadWeather()]);
@@ -196,14 +186,14 @@ function DashboardShell() {
       <Header
         onRefresh={handleRefreshAll}
         isRefreshing={isRefreshing || weatherLoading}
-        counts={{ alerts: alerts.length, highWater: highWaterCount }}
+        counts={{ alerts: alerts.length, highWater: spillingCount }}
       />
       <LocationPromptBanner />
       <HighRiskBanner alert={highRiskBanner} />
       <LocationBar lastUpdated={lastUpdated} />
       <StatsStrip
         alerts={alerts}
-        waterList={enrichedWaterBodies}
+        waterCounts={waterData?.counts}
         weather={weather}
         highestNearRisk={highestNearRisk}
       />
@@ -220,7 +210,25 @@ function DashboardShell() {
               }}
             />
             <CommunityPulse />
-            <AlertsFeed alerts={alerts} />
+            {alerts.length === 0 ? (
+              <div className="rounded-3xl bg-emerald-500/10 border border-emerald-500/30 p-5 flex items-center gap-3">
+                <CheckCircle2 className="w-6 h-6 text-emerald-500 shrink-0" />
+                <div>
+                  <div className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
+                    {lang === 'si'
+                      ? '✅ දැනට ප්‍රධාන ගංවතුර අවදානමක් නැත'
+                      : lang === 'ta'
+                      ? '✅ தற்போது பெரிய வெள்ள அபாயம் இல்லை'
+                      : '✅ No major flood warnings right now'}
+                  </div>
+                  <p className="text-xs text-muted mt-0.5">
+                    Data: Department of Irrigation, Sri Lanka via waterlevels.lk
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <AlertsFeed alerts={alerts} />
+            )}
           </>
         )}
         {activeTab === 'news' && (
@@ -233,8 +241,9 @@ function DashboardShell() {
             weatherLoading={weatherLoading}
             weatherError={weatherError}
             onRetryWeather={loadWeather}
+            waterData={waterData}
             nearestThree={nearestThree}
-            allWaterBodies={enrichedWaterBodies}
+            allWaterBodies={mapWaterList}
             alerts={alerts}
           />
         )}

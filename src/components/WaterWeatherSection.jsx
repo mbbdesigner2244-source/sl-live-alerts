@@ -11,6 +11,7 @@ export default function WaterWeatherSection({
   weatherLoading,
   weatherError,
   onRetryWeather,
+  waterData,
   nearestThree,
   allWaterBodies,
   alerts,
@@ -68,7 +69,7 @@ export default function WaterWeatherSection({
           onRetry={onRetryWeather}
         />
       ) : subTab === 'water' ? (
-        <WaterRiskSection nearestThree={nearestThree} allWaterBodies={allWaterBodies} />
+        <WaterRiskSection waterData={waterData} />
       ) : (
         <LiveMapSection waterList={allWaterBodies} alerts={alerts} nearestThree={nearestThree} />
       )}

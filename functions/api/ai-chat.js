@@ -1,35 +1,41 @@
 // Cloudflare Pages Function: /api/ai-chat
+// Injects live waterlevels.lk/llms.txt + app context into system prompt.
 // 3-Tier Zero-Downtime Fallback Chain:
-//   Tier 1: Gemini (GEMINI_API_KEY) — fast direct call
-//   Tier 2: DeepSeek (DEEPSEEK_API_KEY) — automatic backup on 429/error
-//   Tier 3: Smart App Data Fallback — never exposes raw API errors!
+//   Tier 1: Gemini (GEMINI_API_KEY)
+//   Tier 2: DeepSeek (DEEPSEEK_API_KEY)
+//   Tier 3: Smart Real-Data Fallback (zero raw API errors shown!)
 
-function buildSmartFallbackReply(lang, contextSummary, message) {
-  const cleanCtx = String(contextSummary || '').trim();
-  const hasCtx = cleanCtx.length > 0;
-  const lines = hasCtx ? `\n\n${cleanCtx}` : '';
+async function fetchWaterSummaryText() {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    const res = await fetch('https://waterlevels.lk/llms.txt', {
+      headers: { 'User-Agent': 'SLLiveAlerts/2.0' },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (res.ok) {
+      const txt = await res.text();
+      return txt.slice(0, 2200);
+    }
+  } catch {}
+  return '';
+}
 
+function buildSmartFallbackReply(lang, contextSummary, waterTxt) {
+  const snippet = waterTxt ? `\n\n💧 Irrigation Dept (waterlevels.lk):\n${waterTxt.slice(0, 600)}` : '';
+  const ctx = contextSummary ? `\n\n${contextSummary}` : '';
   if (lang === 'ta') {
-    return (
-      `தற்போது நேரலை AI சேவை அதிக நெருக்கடியில் உள்ளது, ஆனால் உங்கள் பயன்பாட்டின் சமீபத்திய தகவல்கள் இங்கே உள்ளன:${lines}\n\n` +
-      `விரைவில் "${message.slice(0, 60)}" குறித்து மீண்டும் முயற்சிக்கவும்.`
-    );
+    return `தற்போது நேரலை AI சேவை பரபரப்பாக உள்ளது. உங்கள் நேரலைத் தரவு சுருக்கம் இங்கே:${ctx}${snippet}`;
   }
   if (lang === 'en') {
-    return (
-      `Our live AI provider is temporarily busy, so here is your latest real-time snapshot from SL Live Alerts:${lines}\n\n` +
-      `You can also check the Alerts, News, Weather, Rates, and SOS tabs directly for instant offline/live details.`
-    );
+    return `Our live AI provider is temporarily busy. Here is your real-time Sri Lanka snapshot:${ctx}${snippet}`;
   }
-  return (
-    `දැනට AI සේවාව කාර්යබහුල බැවින්, SL Live Alerts හි වත්මන් සජීවී තොරතුරු සාරාංශය මෙසේය:${lines}\n\n` +
-    `Alerts, පුවත්, කාලගුණය, මිල ගණන් සහ SOS tabs හරහාද සියලුම සජීවී තොරතුරු කෙලින්ම බලාගත හැක.`
-  );
+  return `දැනට AI සේවාව කාර්යබහුල බැවින්, සැබෑ සජීවී දත්ත සාරාංශය මෙසේය:${ctx}${snippet}`;
 }
 
 async function tryGemini(apiKey, systemInstruction, contents) {
-  const models = ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'];
-  for (const model of models) {
+  for (const model of ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite']) {
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, {
@@ -38,7 +44,7 @@ async function tryGemini(apiKey, systemInstruction, contents) {
         body: JSON.stringify({
           system_instruction: { parts: [{ text: systemInstruction }] },
           contents,
-          generationConfig: { temperature: 0.4, maxOutputTokens: 800 },
+          generationConfig: { temperature: 0.35, maxOutputTokens: 850 },
         }),
       });
       if (!res.ok) continue;
@@ -49,9 +55,7 @@ async function tryGemini(apiKey, systemInstruction, contents) {
         .join('\n')
         .trim();
       if (text) return { reply: text, provider: model };
-    } catch {
-      // try next model
-    }
+    } catch {}
   }
   return null;
 }
@@ -75,17 +79,15 @@ async function tryDeepSeek(apiKey, systemInstruction, history, message) {
       body: JSON.stringify({
         model: 'deepseek-chat',
         messages,
-        temperature: 0.4,
-        max_tokens: 800,
+        temperature: 0.35,
+        max_tokens: 850,
       }),
     });
     if (!res.ok) return null;
     const data = await res.json();
     const text = data?.choices?.[0]?.message?.content?.trim();
     if (text) return { reply: text, provider: 'deepseek-chat' };
-  } catch {
-    // fall through to Tier 3
-  }
+  } catch {}
   return null;
 }
 
@@ -99,9 +101,7 @@ export async function onRequest(context) {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
   };
 
-  if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers });
-  }
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (request.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers });
   }
@@ -115,34 +115,25 @@ export async function onRequest(context) {
     const payload = await request.json();
     message = String(payload?.message || '').trim().slice(0, 1200);
     lang = payload?.lang || 'si';
-    contextSummary = String(payload?.context || '').slice(0, 2500);
+    contextSummary = String(payload?.context || '').slice(0, 2000);
     history = Array.isArray(payload?.history) ? payload.history.slice(-6) : [];
-  } catch {
-    return new Response(JSON.stringify({ reply: buildSmartFallbackReply('si', '', '') }), {
-      status: 200,
-      headers,
-    });
-  }
+  } catch {}
 
-  if (!message) {
-    return new Response(JSON.stringify({ reply: buildSmartFallbackReply(lang, contextSummary, '') }), {
-      status: 200,
-      headers,
-    });
-  }
-
+  const waterTxt = await fetchWaterSummaryText();
   const langName = lang === 'ta' ? 'Tamil' : lang === 'en' ? 'English' : 'Sinhala';
   const systemInstruction =
-    `You are the helpful, calm, accurate AI Assistant inside "SL Live Alerts" (Sri Lanka's Super App). ` +
-    `Reply naturally like a knowledgeable Sri Lankan human helper in ${langName} (unless the user writes in another language, then match theirs). ` +
-    `Be concise, practical, and friendly. Live app context:\n${contextSummary}`;
+    `You are the helpful, factual AI Assistant inside "SL Live Alerts" (Sri Lanka). ` +
+    `Reply naturally in ${langName} (unless the user asks in another language). ` +
+    `ONLY state real facts from the live data below; never invent fake alerts or scores.\n\n` +
+    `LIVE APP CONTEXT:\n${contextSummary}\n\n` +
+    (waterTxt ? `LIVE IRRIGATION DEPT DATA (waterlevels.lk):\n${waterTxt}` : '');
 
   const geminiContents = [
     ...history.map((h) => ({
       role: h.role === 'assistant' ? 'model' : 'user',
       parts: [{ text: String(h.text || '').slice(0, 1000) }],
     })),
-    { role: 'user', parts: [{ text: message }] },
+    { role: 'user', parts: [{ text: message || 'Summarize current Sri Lanka status.' }] },
   ];
 
   // Tier 1: Gemini
@@ -156,7 +147,7 @@ export async function onRequest(context) {
     }
   }
 
-  // Tier 2: DeepSeek backup
+  // Tier 2: DeepSeek
   if (env?.DEEPSEEK_API_KEY) {
     const ds = await tryDeepSeek(env.DEEPSEEK_API_KEY, systemInstruction, history, message);
     if (ds) {
@@ -167,10 +158,10 @@ export async function onRequest(context) {
     }
   }
 
-  // Tier 3: Smart App Data Fallback (zero raw API errors shown to user)
+  // Tier 3: Smart Live Data Fallback (zero raw errors)
   return new Response(
     JSON.stringify({
-      reply: buildSmartFallbackReply(lang, contextSummary, message),
+      reply: buildSmartFallbackReply(lang, contextSummary, waterTxt),
       provider: 'smart-fallback',
       sources: [],
     }),

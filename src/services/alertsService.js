@@ -1,115 +1,145 @@
-import { FALLBACK_ALERTS } from '../data/fallbackAlerts';
-import { FALLBACK_NEWS } from '../data/fallbackNews';
-import { SRI_LANKA_WATER_BODIES } from '../data/sriLankaWaterBodies';
+// Real-Time Data Services for SL Live Alerts
+// Uses Department of Irrigation, Sri Lanka via waterlevels.lk (NO mock/fake alerts!)
 
-const LS_ALERTS_CACHE = 'sl_alerts_feed_cache_v1';
-const LS_WATER_CACHE = 'sl_alerts_water_cache_v1';
-const LS_NEWS_CACHE = 'sl_alerts_news_cache_v1';
+export async function loadRealWaterLevels() {
+  // 1. Try Cloudflare Pages Function /api/water-levels (cached 2 mins)
+  try {
+    const res = await fetch(`/api/water-levels?t=${Math.floor(Date.now() / 120000)}`);
+    if (res.ok) {
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (Array.isArray(data?.stations) && data.stations.length > 0) {
+          return data;
+        }
+      }
+    }
+  } catch {}
 
-// Deterministic realistic fallback water readings if JSON not fetched
-export function buildFallbackWaterLevels() {
-  const levels = {};
-  SRI_LANKA_WATER_BODIES.forEach((wb, idx) => {
-    // Give realistic spread with a few high/open spill gates so dashboard highlights risk clearly
-    const base = 42 + ((idx * 17) % 52);
-    const levelPct = wb.id === 'rajanganaya' ? 94 : wb.id === 'kelani_ganga' ? 86 : wb.id === 'kala_wewa' ? 91 : wb.id === 'kalu_ganga' ? 84 : base;
-    const spillStatus =
-      levelPct >= 90 ? 'open' : levelPct >= 82 ? 'partial' : 'closed';
-    const dischargeM3s = Number(
-      (wb.normalFlowM3s * (levelPct >= 90 ? 2.3 : levelPct >= 82 ? 1.55 : 0.85)).toFixed(1)
+  // 2. Direct public API fallback (works on local dev too)
+  try {
+    const [levelsRes, reservoirsRes, spillingRes] = await Promise.all([
+      fetch('https://waterlevels.lk/api/levels'),
+      fetch('https://waterlevels.lk/api/reservoirs'),
+      fetch('https://waterlevels.lk/api/reservoirs?status=spilling'),
+    ]);
+    const levelsData = levelsRes.ok ? await levelsRes.json() : { stations: [] };
+    const reservoirsData = reservoirsRes.ok ? await reservoirsRes.json() : { reservoirs: [] };
+    const spillingData = spillingRes.ok ? await spillingRes.json() : { reservoirs: [] };
+
+    const stations = Array.isArray(levelsData.stations) ? levelsData.stations : [];
+    const reservoirs = Array.isArray(reservoirsData.reservoirs) ? reservoirsData.reservoirs : [];
+    const spillingReservoirs = Array.isArray(spillingData.reservoirs) ? spillingData.reservoirs : [];
+    const alertStations = stations.filter((s) =>
+      ['alert', 'minor', 'major'].includes(String(s.status || '').toLowerCase())
     );
-    levels[wb.id] = {
-      id: wb.id,
-      levelPct,
-      spillStatus,
-      gatesOpenCount: spillStatus === 'open' ? (idx % 4) + 2 : spillStatus === 'partial' ? 1 : 0,
-      dischargeM3s,
-      trend: levelPct >= 82 ? 'rising' : idx % 3 === 0 ? 'falling' : 'steady',
-      updatedAt: new Date().toISOString(),
+    const watchStations = stations.filter((s) => String(s.status || '').toLowerCase() === 'watch');
+
+    return {
+      generatedAt: levelsData.generatedAt || new Date().toISOString(),
+      newestReading: levelsData.newestReading || null,
+      source: 'Department of Irrigation, Sri Lanka via waterlevels.lk',
+      counts: {
+        stations: stations.length,
+        reservoirs: reservoirs.length,
+        spilling: spillingReservoirs.length,
+        alertStations: alertStations.length,
+        watchStations: watchStations.length,
+      },
+      alertStations,
+      stations,
+      spillingReservoirs,
+      reservoirs,
     };
-  });
-  return {
-    updatedAt: new Date().toISOString(),
-    source: 'Offline / Baseline Telemetry',
-    waterBodies: levels,
-  };
+  } catch {
+    return {
+      generatedAt: new Date().toISOString(),
+      newestReading: null,
+      source: 'Department of Irrigation, Sri Lanka via waterlevels.lk',
+      counts: { stations: 0, reservoirs: 0, spilling: 0, alertStations: 0, watchStations: 0 },
+      alertStations: [],
+      stations: [],
+      spillingReservoirs: [],
+      reservoirs: [],
+    };
+  }
+}
+
+// Convert REAL waterlevels.lk alert gauges & spilling reservoirs into Alerts feed items
+export function buildRealAlertsFromWater(waterData) {
+  if (!waterData) return [];
+  const alerts = [];
+
+  for (const s of waterData.alertStations || []) {
+    const st = String(s.status || '').toLowerCase();
+    const severity = st === 'major' ? 'critical' : st === 'minor' ? 'high' : 'moderate';
+    alerts.push({
+      id: `wl-gauge-${s.id}`,
+      category: 'flood',
+      severity,
+      district: (s.river || s.station || 'colombo').toLowerCase(),
+      lat: s.latitude,
+      lng: s.longitude,
+      verified: true,
+      timestamp: s.observedAt || waterData.generatedAt || new Date().toISOString(),
+      source: 'Dept. of Irrigation (waterlevels.lk)',
+      link: s.url || 'https://waterlevels.lk/',
+      title: {
+        si: `${s.river} — ${s.station} (${s.statusLabel || st.toUpperCase()})`,
+        en: `${s.river} at ${s.station} — ${s.statusLabel || st.toUpperCase()}`,
+        ta: `${s.river} (${s.station}) — ${s.statusLabel || st.toUpperCase()}`,
+      },
+      summary: {
+        si: `වත්මන් ජල මට්ටම: ${s.level} ${s.unit || 'ft'} | අවදානම් සීමාව: ${s.marks?.alert ?? '—'} ft | තත්ත්වය: ${s.trend || 'steady'}.`,
+        en: `Current level: ${s.level} ${s.unit || 'ft'} (Alert mark: ${s.marks?.alert ?? '—'} ft, Minor: ${s.marks?.minor ?? '—'} ft, Major: ${s.marks?.major ?? '—'} ft). Trend: ${s.trend || 'steady'}.`,
+        ta: `தற்போதைய நீர்மட்டம்: ${s.level} ${s.unit || 'ft'} | எச்சரிக்கை அளவு: ${s.marks?.alert ?? '—'} ft.`,
+      },
+    });
+  }
+
+  for (const r of (waterData.spillingReservoirs || []).slice(0, 10)) {
+    const flowTxt = r.flow?.cusecs != null ? ` • Discharge: ${r.flow.cusecs} cusecs` : '';
+    const pctTxt = r.storagePercent != null ? `${r.storagePercent}%` : 'Full';
+    alerts.push({
+      id: `wl-res-${r.id}`,
+      category: 'flood',
+      severity: (r.storagePercent || 0) >= 98 ? 'high' : 'moderate',
+      district: (r.district || 'anuradhapura').toLowerCase(),
+      verified: true,
+      timestamp: r.readingDay ? `${r.readingDay}T06:00:00Z` : waterData.generatedAt,
+      source: 'Dept. of Irrigation (waterlevels.lk)',
+      link: r.url || 'https://waterlevels.lk/',
+      title: {
+        si: `${r.name} ජලාශය වාන් දමයි (${r.district || ''})`,
+        en: `${r.name} Reservoir Spilling (${r.district || ''})`,
+        ta: `${r.name} நீர்த்தேக்கம் வழிந்தோடுகிறது (${r.district || ''})`,
+      },
+      summary: {
+        si: `ජල ධාරිතාව: ${pctTxt}${flowTxt}. පහත් බිම්වල ජනතාව විමසිලිමත් වන්න.`,
+        en: `Storage: ${pctTxt}${flowTxt}. Residents downstream should stay alert.`,
+        ta: `நீர் கொள்ளளவு: ${pctTxt}${flowTxt}. தாழ்நில மக்கள் விழிப்புடன் இருக்கவும்.`,
+      },
+    });
+  }
+
+  return alerts;
 }
 
 export async function loadAlertsFeed() {
-  try {
-    const res = await fetch(`/data/alerts.json?t=${Math.floor(Date.now() / 60000)}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if (Array.isArray(data?.alerts) && data.alerts.length > 0) {
-      try {
-        localStorage.setItem(LS_ALERTS_CACHE, JSON.stringify(data));
-      } catch {}
-      return data;
-    }
-    throw new Error('Empty alerts JSON');
-  } catch {
-    try {
-      const cached = localStorage.getItem(LS_ALERTS_CACHE);
-      if (cached) return JSON.parse(cached);
-    } catch {}
-    return {
-      updatedAt: new Date().toISOString(),
-      source: 'Built-in Fallback Data',
-      alerts: FALLBACK_ALERTS,
-    };
-  }
+  // Never serve mock alerts; return empty unless real waterlevels.lk / live news provide them
+  return { updatedAt: new Date().toISOString(), source: 'Live APIs Only', alerts: [] };
 }
 
 export async function loadWaterLevels() {
-  try {
-    const res = await fetch(`/data/water_levels.json?t=${Math.floor(Date.now() / 60000)}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if (data?.waterBodies && Object.keys(data.waterBodies).length > 0) {
-      try {
-        localStorage.setItem(LS_WATER_CACHE, JSON.stringify(data));
-      } catch {}
-      return data;
-    }
-    throw new Error('Empty water levels JSON');
-  } catch {
-    try {
-      const cached = localStorage.getItem(LS_WATER_CACHE);
-      if (cached) return JSON.parse(cached);
-    } catch {}
-    return buildFallbackWaterLevels();
-  }
+  return { updatedAt: new Date().toISOString(), waterBodies: {} };
 }
 
 export async function loadNewsFeed() {
-  try {
-    const res = await fetch(`/data/news.json?t=${Math.floor(Date.now() / 60000)}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if ((data?.local?.length || 0) + (data?.international?.length || 0) > 0) {
-      try {
-        localStorage.setItem(LS_NEWS_CACHE, JSON.stringify(data));
-      } catch {}
-      return data;
-    }
-    throw new Error('Empty news JSON');
-  } catch {
-    try {
-      const cached = localStorage.getItem(LS_NEWS_CACHE);
-      if (cached) return JSON.parse(cached);
-    } catch {}
-    return FALLBACK_NEWS;
-  }
+  return { local: [], international: [] };
 }
 
 export async function loadSportsFeed() {
-  try {
-    const res = await fetch(`/data/sports.json?t=${Math.floor(Date.now() / 60000)}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if (data) return data;
-  } catch {}
-  return { liveMatch: null, articles: [] };
+  return { liveMatch: null, scoreboards: {}, articles: [] };
 }
 
 export async function loadLotteryFeed() {
@@ -122,7 +152,6 @@ export async function loadLotteryFeed() {
   return { lastUpdated: '', draws: [] };
 }
 
-// Real-time Cloudflare Pages Function feed (localized News + ESPN Multi-Sports Scoreboards)
 export async function loadLiveFeed(lang = 'si') {
   try {
     const res = await fetch(`/api/live-feed?lang=${encodeURIComponent(lang)}&t=${Math.floor(Date.now() / 120000)}`);

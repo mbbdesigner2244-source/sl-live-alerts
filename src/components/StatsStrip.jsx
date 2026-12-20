@@ -2,15 +2,13 @@ import React from 'react';
 import { Bell, ShieldAlert, Waves, ThermometerSun, Droplets } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
-export default function StatsStrip({ alerts, waterList, weather, highestNearRisk }) {
+export default function StatsStrip({ alerts, waterCounts, weather, highestNearRisk }) {
   const { t, setActiveTab } = useApp();
 
   const criticalCount = (alerts || []).filter(
     (a) => a.severity === 'critical' || a.severity === 'high'
   ).length;
-  const highWaterCount = (waterList || []).filter(
-    (w) => w.spillStatus === 'open' || w.levelPct >= 85
-  ).length;
+  const highWaterCount = waterCounts?.spilling ?? 0;
 
   const riskBadge =
     highestNearRisk === 'critical'
