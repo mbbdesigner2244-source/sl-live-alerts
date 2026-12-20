@@ -882,7 +882,7 @@ async function fetchOtherScoreboards() {
 }
 
 // Strict Category Filters (Sports exclusion for Local/World, Whitelist+Blacklist for Business)
-const SPORTS_EXCLUDE_RE = /\b(icc|ipl|odi|t20|t20i|bbl|lpl|psl|fifa|uefa|epl|nba|atp|wta|f1|formula 1|cricket|football|rugby|tennis|basketball|volleyball|hockey|olympic|world cup|championship|tournament|scoreboard|wicket|innings|batting|bowling|match|squad|coach|batsman|bowler)\b|(ක්‍රිකට්|ටෙස්ට්|ශූරතා|ලකුණු සටහන|කඩුලු|පාපන්දු|රග්බි|ටෙනිස්|ක්‍රීඩා|තරගාවලි|තරගයේ|කඩුල්ල|இலங்கை கிரிக்கெட்|கிரிக்கெட்|கால்பந்து|ரக்பி|விளையாட்டு)/i;
+const SPORTS_EXCLUDE_RE = /\b(icc|ipl|odi|t20|t20i|bbl|lpl|psl|fifa|uefa|epl|nba|atp|wta|f1|formula 1|cricket|football|rugby|tennis|basketball|volleyball|hockey|olympic|world cup|championship|tournament|scoreboard|wicket|innings|batting|bowling|match|squad|coach|batsman|bowler)\b|(ක්‍රිකට්|ටෙස්ට්|ශූරතා|ලකුණු සටහන|කඩුලු|ඕවර|කාන්තා පිල|පිරිමි පිල|තරගාවලිය|පාපන්දු|රග්බි|ටෙනිස්|ක්‍රීඩා|තරගාවලි|තරගයේ|කඩුල්ල|இலங்கை கிரிக்கெட்|கிரிக்கெட்|கால்பந்து|ரக்பி|விளையாட்டு)/i;
 
 const BIZ_BLACKLIST_RE = /(මිය|මරණ|අනතුර|ගිලී|අතුරුදන්|ඝාතන|වෙඩි|අත්අඩංගුව|මත්ද්‍රව්‍ය|පොලිස්|උසාවි|අධිකරණ|සිරදඬුවම්|සැකකරු|වංචාකරු|පහරදී|ස්ත්‍රී දූෂණ|සියදිවි|රිය අනතුර|බස් අනතුර|ක්‍රිකට්|ක්‍රීඩා|\b(accident|killed|dead|death|drowned|murder|shooting|arrested|police|crime|robbery|rape|suicide|missing|court|suspect|narcotics|heroin|ice drug|cricket|icc|ipl|football|rugby|tennis|match)\b)/i;
 

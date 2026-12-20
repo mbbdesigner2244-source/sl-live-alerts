@@ -43,7 +43,7 @@ function BrandShieldLogo() {
   return (
     <div
       className="relative w-10 h-10 shrink-0 overflow-visible select-none"
-      style={{ perspective: '600px' }}
+      style={{ perspective: '600px', contain: 'layout style' }}
     >
       {/* Magical Twinkling Christmas Stars synced with 5s Y-axis coin spin */}
       <svg
@@ -254,7 +254,7 @@ export default function Header({
   return (
     <header
       ref={headerRef}
-      className="sticky-gpu-bar sticky top-0 z-40 w-full max-w-full bg-white/98 dark:bg-[#060b14]/98 header-ice-edge border-b border-border/40 overflow-visible"
+      className="sticky-gpu-bar sticky top-0 z-40 w-full max-w-full bg-white dark:bg-[#060b14] border-b border-border header-ice-edge overflow-visible"
     >
       <FairyLightsStrand />
       <div className="w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 pt-1.5 pb-1.5 space-y-1.5 overflow-visible">

@@ -129,18 +129,34 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
   const [search, setSearch] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const searchInputRef = useRef(null);
-  const expanded = isSearchExpanded || Boolean(search.trim());
+  const [searchOpenOverlay, setSearchOpenOverlay] = useState(false);
+  const sentinelRef = useRef(null);
+  const catRowRef = useRef(null);
+  const overlayInputRef = useRef(null);
 
-  const openInlineSearch = () => {
-    setIsSearchExpanded(true);
-    setTimeout(() => searchInputRef.current?.focus(), 80);
+  // Zero-lag IntersectionObserver: toggles DOM attribute directly (ZERO scroll listener, ZERO re-render!)
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    const catRow = catRowRef.current;
+    if (!sentinel || !catRow || typeof IntersectionObserver === 'undefined') return;
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        catRow.dataset.searchHidden = entry.isIntersecting ? 'false' : 'true';
+      },
+      { threshold: 0, rootMargin: '-140px 0px 0px 0px' }
+    );
+    io.observe(sentinel);
+    return () => io.disconnect();
+  }, []);
+
+  const openSearchOverlay = () => {
+    setSearchOpenOverlay(true);
+    setTimeout(() => overlayInputRef.current?.focus(), 60);
   };
 
-  const closeInlineSearch = () => {
-    setSearch('');
-    setIsSearchExpanded(false);
+  const closeSearchOverlay = () => {
+    setSearchOpenOverlay(false);
   };
 
   useEffect(() => {
@@ -230,49 +246,47 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
 
   return (
     <section className="space-y-4">
-      {/* 120Hz Pure GPU Scroll-Collapsing Search & Category Row (ZERO React re-render on scroll!) */}
+      {/* Natural-Scroll Search Bar (slides 1:1 with finger under solid sticky header, ZERO reflow!) */}
+      <div className="relative">
+        <Search className="w-4 h-4 sm:w-5 sm:h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t.news.searchPlaceholder}
+          className="w-full min-h-[42px] bg-surface border border-border rounded-2xl pl-11 pr-10 py-2 text-sm sm:text-base text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+        />
+        {search.trim() && (
+          <button
+            type="button"
+            onClick={() => setSearch('')}
+            aria-label="Clear search"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-elevated text-muted hover:text-text flex items-center justify-center active:scale-95"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+      {/* 1px invisible sentinel watched by IntersectionObserver */}
+      <div ref={sentinelRef} aria-hidden="true" className="h-px w-full pointer-events-none -my-3" />
+
+      {/* 100% Solid Opaque Sticky Category Bar + GPU Side Search Icon */}
       <div
-        className="sticky-gpu-bar sticky z-30 -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 pt-2 pb-2 bg-white/98 dark:bg-[#060b14]/98 border-b border-border/40"
+        className="sticky-gpu-bar sticky z-30 -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 py-2 bg-white dark:bg-[#060b14] border-b border-border"
         style={{ top: 'var(--sl-header-h, 148px)' }}
       >
-        <div className="news-search-collapse" data-expanded={expanded ? 'true' : 'false'}>
-          <div className="news-search-collapse-inner pb-2">
-            <div className="relative">
-              <Search className="w-4 h-4 sm:w-5 sm:h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t.news.searchPlaceholder}
-                className="w-full min-h-[42px] bg-surface rounded-2xl pl-11 pr-10 py-2 text-sm sm:text-base text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 shadow-sm"
-              />
-              {expanded && (
-                <button
-                  type="button"
-                  onClick={closeInlineSearch}
-                  aria-label="Close search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-elevated text-muted hover:text-text flex items-center justify-center active:scale-95"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Single-row Category Pills + Right-Side GPU Search Icon (320px+ safe) */}
         <div
-          className="news-cat-row flex flex-nowrap items-center justify-between gap-1.5 min-w-0"
-          data-expanded={expanded ? 'true' : 'false'}
+          ref={catRowRef}
+          data-search-hidden="false"
+          className="news-cat-row relative flex flex-nowrap items-center justify-between gap-1.5 min-w-0"
         >
           <div className="news-cat-pills flex flex-nowrap items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar">
             <button
               onClick={() => setRegion('local')}
               className={`min-h-[36px] px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 ${
                 region === 'local'
-                  ? 'bg-primary text-primary-fg shadow-sm'
-                  : 'bg-surface text-muted hover:text-text shadow-sm'
+                  ? 'bg-primary text-primary-fg'
+                  : 'bg-surface-elevated text-muted hover:text-text border border-border/70'
               }`}
             >
               <MapPin className="w-3.5 h-3.5 shrink-0" />
@@ -283,8 +297,8 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
               onClick={() => setRegion('international')}
               className={`min-h-[36px] px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 ${
                 region === 'international'
-                  ? 'bg-primary text-primary-fg shadow-sm'
-                  : 'bg-surface text-muted hover:text-text shadow-sm'
+                  ? 'bg-primary text-primary-fg'
+                  : 'bg-surface-elevated text-muted hover:text-text border border-border/70'
               }`}
             >
               <Globe className="w-3.5 h-3.5 shrink-0" />
@@ -295,8 +309,8 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
               onClick={() => setRegion('business')}
               className={`min-h-[36px] px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 ${
                 region === 'business'
-                  ? 'bg-primary text-primary-fg shadow-sm'
-                  : 'bg-surface text-muted hover:text-text shadow-sm'
+                  ? 'bg-primary text-primary-fg'
+                  : 'bg-surface-elevated text-muted hover:text-text border border-border/70'
               }`}
             >
               <Briefcase className="w-3.5 h-3.5 shrink-0" />
@@ -306,12 +320,37 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
 
           <button
             type="button"
-            onClick={openInlineSearch}
+            onClick={openSearchOverlay}
             aria-label={t.news.searchPlaceholder}
-            className="news-compact-search-btn ml-auto shrink-0 w-8 h-8 rounded-full bg-surface border border-border text-primary flex items-center justify-center shadow-sm active:scale-95"
+            className="news-compact-search-btn ml-auto shrink-0 w-8 h-8 rounded-full bg-surface-elevated border border-border text-primary flex items-center justify-center active:scale-95"
           >
             <Search className="w-4 h-4" />
           </button>
+
+          {/* Clean Solid Floating Search Overlay when compact icon is tapped */}
+          {searchOpenOverlay && (
+            <div className="absolute inset-0 z-10 flex items-center gap-1.5 bg-white dark:bg-[#060b14]">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                <input
+                  ref={overlayInputRef}
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t.news.searchPlaceholder}
+                  className="w-full h-9 bg-surface-elevated border border-border rounded-full pl-9 pr-3 text-sm text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={closeSearchOverlay}
+                aria-label="Close search"
+                className="shrink-0 w-9 h-9 rounded-full bg-surface-elevated border border-border text-muted hover:text-text flex items-center justify-center active:scale-95"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
