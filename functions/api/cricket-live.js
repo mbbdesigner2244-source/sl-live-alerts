@@ -103,6 +103,18 @@ function parseConsumerMatches(data) {
     const rawState = String(m.state || '').toUpperCase();
     const state = rawState === 'LIVE' ? 'in' : rawState === 'POST' ? 'post' : 'pre';
 
+    const oversRaw = m.teams?.[1]?.scoreInfo || m.teams?.[0]?.scoreInfo || '';
+    const statusText = m.statusText || m.status || (state === 'pre' ? 'Scheduled' : '');
+    let runsNeeded = m.live?.requiredRuns != null ? Number(m.live.requiredRuns) : null;
+    let ballsRemaining = m.live?.remainingBalls != null ? Number(m.live.remainingBalls) : null;
+    if ((runsNeeded == null || ballsRemaining == null) && statusText) {
+      const chaseMatch = statusText.match(/need\s+(\d+)\s+runs?\s+(?:in|from)\s+(\d+)\s+balls?/i);
+      if (chaseMatch) {
+        runsNeeded = Number(chaseMatch[1]);
+        ballsRemaining = Number(chaseMatch[2]);
+      }
+    }
+
     out.push({
       id: String(m.objectId || m.scribeId || normKey(teamA, teamB)),
       matchKey: normKey(teamA, teamB),
@@ -110,13 +122,18 @@ function parseConsumerMatches(data) {
       format: [m.title, m.format].filter(Boolean).join(' • ') || m.series?.name || 'CRICKET',
       series: m.series?.name || '',
       venue: m.ground?.smallName || m.ground?.name || '',
+      startTime: m.startTime || m.startDate || '',
       teamA: `${getFlag(teamA)} ${teamA}`,
       scoreA: [scoreA, oversA].filter(Boolean).join(' '),
       teamB: `${getFlag(teamB)} ${teamB}`,
       scoreB: [scoreB, oversB].filter(Boolean).join(' '),
+      oversInfo: oversRaw,
+      inningsNumber: m.live?.innings?.inningNumber ?? (scoreA && scoreB ? 2 : 1),
+      runsNeeded,
+      ballsRemaining,
       crr: m.live?.runRate ? String(m.live.runRate) : '',
       rrr: m.live?.requiredRunRate ? String(m.live.requiredRunRate) : '',
-      status: m.statusText || m.status || (state === 'pre' ? 'Scheduled' : ''),
+      status: statusText,
       link: m.slug && m.series?.slug ? `https://www.espncricinfo.com/series/${m.series.slug}/${m.slug}/live-cricket-score` : '',
     });
   }

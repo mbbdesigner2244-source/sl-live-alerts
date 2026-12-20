@@ -8,36 +8,38 @@ const BROWSER_UA =
 const NEWS_BY_LANG = {
   si: {
     local: [
+      { source: 'Google News LK', lang: 'si', isGoogle: true, url: 'https://news.google.com/rss?hl=si&gl=LK&ceid=LK:si' },
+      { source: 'Google Breaking SI', lang: 'si', isGoogle: true, url: 'https://news.google.com/rss/search?q=%E0%B7%81%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%93+%E0%B6%BD%E0%B6%82%E0%B6%9A%E0%B7%8F+when:1d&hl=si&gl=LK&ceid=LK:si' },
       { source: 'Ada Derana Sinhala', lang: 'si', url: 'https://sinhala.adaderana.lk/rsshotnews.php' },
+      { source: 'Newsfirst Sinhala', lang: 'si', url: 'https://sinhala.newsfirst.lk/feed/' },
       { source: 'BBC Sinhala', lang: 'si', url: 'https://feeds.bbci.co.uk/sinhala/rss.xml' },
-      { source: 'Google News LK', lang: 'si', url: 'https://news.google.com/rss?hl=si&gl=LK&ceid=LK:si' },
-      { source: 'Google Alerts LK', lang: 'si', url: 'https://news.google.com/rss/search?q=(%E0%B6%9A%E0%B7%8F%E0%B6%BD%E0%B6%9C%E0%B7%94%E0%B6%AB+OR+%E0%B7%80%E0%B7%90%E0%B7%83%E0%B7%92+OR+%E0%B7%80%E0%B7%8F%E0%B6%B1%E0%B7%8A+OR+%E0%B6%85%E0%B6%B1%E0%B6%AD%E0%B7%94%E0%B6%BB%E0%B7%94+OR+%E0%B7%81%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%93+%E0%B6%BD%E0%B6%82%E0%B6%9A%E0%B7%8F)+when:1d&hl=si&gl=LK&ceid=LK:si' },
     ],
     international: [
       { source: 'BBC Sinhala', lang: 'si', url: 'https://feeds.bbci.co.uk/sinhala/rss.xml' },
-      { source: 'Google World SI', lang: 'si', url: 'https://news.google.com/rss/search?q=world+news+when:2d&hl=si&gl=LK&ceid=LK:si' },
+      { source: 'Google World SI', lang: 'si', isGoogle: true, url: 'https://news.google.com/rss/search?q=world+news+when:2d&hl=si&gl=LK&ceid=LK:si' },
     ],
     nativeSports: [
-      { source: 'Google Sports SI', lang: 'si', sport: 'cricket', url: 'https://news.google.com/rss/search?q=(%E0%B6%9A%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%92%E0%B6%9A%E0%B6%A7%E0%B7%8A+OR+%E0%B6%9A%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%93%E0%B6%A9%E0%B7%8F+OR+%E0%B7%81%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%93+%E0%B6%BD%E0%B6%82%E0%B6%9A%E0%B7%8F+%E0%B6%9A%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%92%E0%B6%9A%E0%B6%A7%E0%B7%8A)+when:3d&hl=si&gl=LK&ceid=LK:si' },
+      { source: 'Google Sports SI', lang: 'si', isGoogle: true, sport: 'cricket', url: 'https://news.google.com/rss/search?q=(%E0%B6%9A%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%92%E0%B6%9A%E0%B6%A7%E0%B7%8A+OR+%E0%B6%9A%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%93%E0%B6%A9%E0%B7%8F+OR+%E0%B7%81%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%93+%E0%B6%BD%E0%B6%82%E0%B6%9A%E0%B7%8F+%E0%B6%9A%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%92%E0%B6%9A%E0%B6%A7%E0%B7%8A)+when:3d&hl=si&gl=LK&ceid=LK:si' },
     ],
   },
   ta: {
     local: [
+      { source: 'Google News LK', lang: 'ta', isGoogle: true, url: 'https://news.google.com/rss?hl=ta&gl=LK&ceid=LK:ta' },
       { source: 'Ada Derana Tamil', lang: 'ta', url: 'https://tamil.adaderana.lk/rsshotnews.php' },
       { source: 'BBC Tamil', lang: 'ta', url: 'https://feeds.bbci.co.uk/tamil/rss.xml' },
-      { source: 'Google News LK', lang: 'ta', url: 'https://news.google.com/rss?hl=ta&gl=LK&ceid=LK:ta' },
     ],
     international: [
       { source: 'BBC Tamil', lang: 'ta', url: 'https://feeds.bbci.co.uk/tamil/rss.xml' },
     ],
     nativeSports: [
-      { source: 'Google Sports TA', lang: 'ta', sport: 'cricket', url: 'https://news.google.com/rss/search?q=(%E0%AE%95%E0%AE%BF%E0%AE%B0%E0%AE%BF%E0%AE%95%E0%AF%8D%E0%AE%95%E0%AF%86%E0%AE%9F%E0%AF%8D+OR+%E0%AE%B5%E0%AE%BF%E0%AE%B3%E0%AF%88%E0%AE%AF%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81)+when:3d&hl=ta&gl=LK&ceid=LK:ta' },
+      { source: 'Google Sports TA', lang: 'ta', isGoogle: true, sport: 'cricket', url: 'https://news.google.com/rss/search?q=(%E0%AE%95%E0%AE%BF%E0%AE%B0%E0%AE%BF%E0%AE%95%E0%AF%8D%E0%AE%95%E0%AF%86%E0%AE%9F%E0%AF%8D+OR+%E0%AE%B5%E0%AE%BF%E0%AE%B3%E0%AF%88%E0%AE%AF%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81)+when:3d&hl=ta&gl=LK&ceid=LK:ta' },
     ],
   },
   en: {
     local: [
+      { source: 'Google News LK', lang: 'en', isGoogle: true, url: 'https://news.google.com/rss?hl=en-LK&gl=LK&ceid=LK:en' },
       { source: 'Ada Derana', lang: 'en', url: 'https://www.adaderana.lk/rss.php' },
-      { source: 'Google News LK', lang: 'en', url: 'https://news.google.com/rss?hl=en-LK&gl=LK&ceid=LK:en' },
+      { source: 'Newsfirst', lang: 'en', url: 'https://english.newsfirst.lk/feed/' },
       { source: 'BBC Asia', lang: 'en', url: 'https://feeds.bbci.co.uk/news/world/asia/rss.xml' },
     ],
     international: [
@@ -61,17 +63,47 @@ const ESPN_SCOREBOARDS = [
   { sport: 'tennis', url: 'https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard' },
 ];
 
-function stripTags(str = '') {
+function decodeEntities(str = '') {
   return String(str)
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/gi, "'")
+    .replace(/&apos;/gi, "'")
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    });
+}
+
+function stripTags(str = '') {
+  const unCdata = String(str).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
+  const decodedFirst = decodeEntities(unCdata);
+  const noHtml = decodedFirst.replace(/<[^>]+>/g, ' ');
+  return decodeEntities(noHtml).replace(/\s+/g, ' ').trim();
+}
+
+function extractTag(block = '', tagNames = []) {
+  for (const tag of tagNames) {
+    const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, 'i');
+    const m = block.match(re);
+    if (m?.[1]) return m[1];
+  }
+  return '';
+}
+
+function extractLink(block = '') {
+  const atomHref = block.match(/<link[^>]+href=["']([^"']+)["'][^>]*\/?>/i);
+  if (atomHref?.[1]) return decodeEntities(atomHref[1].trim());
+  const rawLink = extractTag(block, ['link', 'guid']);
+  const clean = stripTags(rawLink);
+  return /^https?:\/\//i.test(clean) ? clean : '';
 }
 
 function extractImage(block = '') {
@@ -101,20 +133,44 @@ function detectSport(text = '', fallback = 'cricket') {
 
 function parseRssItems(xml, feedMeta, region) {
   const items = [];
-  const matches = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
-  for (let i = 0; i < Math.min(matches.length, 15); i++) {
+  // Rock-solid match for both RSS <item> and Atom <entry>
+  const rssMatches = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
+  const atomMatches = xml.match(/<entry(?:\s[^>]*)?>[\s\S]*?<\/entry>/gi) || [];
+  const matches = rssMatches.length > 0 ? rssMatches : atomMatches;
+
+  for (let i = 0; i < Math.min(matches.length, 25); i++) {
     const block = matches[i];
-    const title = stripTags((block.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '');
-    const rawDesc = (block.match(/<description[^>]*>([\s\S]*?)<\/description>/i) || [])[1] || '';
+    let title = stripTags(extractTag(block, ['title']));
+    const rawDesc = extractTag(block, ['description', 'summary', 'content:encoded', 'content']);
     const desc = stripTags(rawDesc);
-    const link = stripTags((block.match(/<link[^>]*>([\s\S]*?)<\/link>/i) || [])[1] || '');
-    const pubDate = stripTags((block.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i) || [])[1] || '');
+    const link = extractLink(block);
+    const pubDate = stripTags(extractTag(block, ['pubDate', 'published', 'updated', 'dc:date']));
     const image = extractImage(block) || extractImage(rawDesc);
     if (!title) continue;
 
+    // For Google News items, split out the actual Sri Lankan publisher (e.g. " - Ada Derana")
+    let publisher = feedMeta.source;
+    const srcTag = stripTags(extractTag(block, ['source']));
+    if (feedMeta.isGoogle && srcTag) {
+      publisher = srcTag;
+      const suffixRe = new RegExp(`\\s[-–|]\\s*${srcTag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+      title = title.replace(suffixRe, '').trim();
+    } else if (feedMeta.isGoogle && /\s-\s/.test(title)) {
+      const idx = title.lastIndexOf(' - ');
+      const tail = title.slice(idx + 3).trim();
+      if (tail.length > 1 && tail.length < 40) {
+        publisher = tail;
+        title = title.slice(0, idx).trim();
+      }
+    }
+
     const cleanSummary =
-      desc && desc.toLowerCase() !== title.toLowerCase() ? desc.slice(0, 210) : feedMeta.source;
-    const fullContent = desc && desc.length > 90 ? desc : `${title}\n\n${cleanSummary}`;
+      desc && desc.toLowerCase() !== title.toLowerCase() && !desc.includes(publisher)
+        ? desc.slice(0, 220)
+        : desc && desc.length > title.length + 15
+        ? desc.slice(0, 220)
+        : '';
+    const fullContent = desc && desc.length > 90 ? desc : `${title}\n\n${cleanSummary || publisher}`;
 
     let isoTime = new Date().toISOString();
     if (pubDate) {
@@ -122,11 +178,13 @@ function parseRssItems(xml, feedMeta, region) {
       if (!Number.isNaN(parsed)) isoTime = new Date(parsed).toISOString();
     }
 
+    const idHash = `${region}-${publisher}-${title}`.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 32);
+
     items.push({
-      id: `live-${region}-${feedMeta.source.toLowerCase().replace(/\W+/g, '')}-${i}`,
+      id: `live-${idHash}-${i}`,
       region,
       origLang: feedMeta.lang || 'en',
-      source: feedMeta.source,
+      source: publisher,
       timestamp: isoTime,
       link,
       image,
@@ -278,9 +336,9 @@ export async function onRequestGet(context) {
     ]);
 
     const [local, international, sportsArticles] = await Promise.all([
-      safeBatchTranslate(rawLocal.slice(0, 36), lang),
-      safeBatchTranslate(rawGlobal.slice(0, 24), lang),
-      safeBatchTranslate(rawSports.slice(0, 20), lang),
+      safeBatchTranslate(rawLocal.slice(0, 50), lang),
+      safeBatchTranslate(rawGlobal.slice(0, 28), lang),
+      safeBatchTranslate(rawSports.slice(0, 24), lang),
     ]);
 
     return new Response(

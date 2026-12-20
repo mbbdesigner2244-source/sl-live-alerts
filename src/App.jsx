@@ -47,6 +47,7 @@ function DashboardShell() {
   const [waterData, setWaterData] = useState(null);
   const [alerts, setAlerts] = useState([]);
   const [news, setNews] = useState({ local: [], international: [] });
+  const [pendingNews, setPendingNews] = useState({ local: [], international: [] });
   const [sports, setSports] = useState({ liveMatch: null, scoreboards: {}, articles: [] });
   const [lottery, setLottery] = useState({ lastUpdated: '', draws: [] });
   const [newsInitialRegion, setNewsInitialRegion] = useState('local');
@@ -86,13 +87,40 @@ function DashboardShell() {
     if (data?.matches?.length) applyCricketMatches(data.matches);
   }, [applyCricketMatches]);
 
+  const normalizeNewsKey = (it) =>
+    String(it?.title?.en || it?.title?.si || it?.id || '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, '')
+      .slice(0, 48);
+
   const refreshLiveNews = useCallback(async () => {
     if (document.visibilityState !== 'visible') return;
     const liveRes = await loadLiveFeed(lang);
     if (liveRes?.news) {
-      setNews({
-        local: liveRes.news.local || [],
-        international: liveRes.news.international || [],
+      setNews((current) => {
+        // If current list is empty, populate immediately
+        if (current.local.length === 0 && current.international.length === 0) {
+          return {
+            local: liveRes.news.local || [],
+            international: liveRes.news.international || [],
+          };
+        }
+        // Otherwise queue genuinely new stories without disrupting scroll position
+        const localSeen = new Set(current.local.map(normalizeNewsKey));
+        const globalSeen = new Set(current.international.map(normalizeNewsKey));
+        const newLocal = (liveRes.news.local || []).filter((it) => !localSeen.has(normalizeNewsKey(it)));
+        const newGlobal = (liveRes.news.international || []).filter((it) => !globalSeen.has(normalizeNewsKey(it)));
+        if (newLocal.length > 0 || newGlobal.length > 0) {
+          setPendingNews((prev) => {
+            const pLocalSeen = new Set(prev.local.map(normalizeNewsKey));
+            const pGlobalSeen = new Set(prev.international.map(normalizeNewsKey));
+            return {
+              local: [...newLocal.filter((it) => !pLocalSeen.has(normalizeNewsKey(it))), ...prev.local],
+              international: [...newGlobal.filter((it) => !pGlobalSeen.has(normalizeNewsKey(it))), ...prev.international],
+            };
+          });
+        }
+        return current;
       });
     }
     if (liveRes?.sports) {
@@ -103,6 +131,19 @@ function DashboardShell() {
       }));
     }
   }, [lang]);
+
+  const applyPendingNews = useCallback((region) => {
+    setPendingNews((prev) => {
+      const incoming = region === 'international' ? prev.international : prev.local;
+      if (incoming.length > 0) {
+        setNews((cur) => ({
+          ...cur,
+          [region]: [...incoming, ...(cur[region] || [])],
+        }));
+      }
+      return { ...prev, [region]: [] };
+    });
+  }, []);
 
   const loadFeeds = useCallback(async () => {
     setIsRefreshing(true);
@@ -155,8 +196,8 @@ function DashboardShell() {
     const waterTimer = setInterval(() => {
       if (document.visibilityState === 'visible') loadFeeds();
     }, 2 * 60 * 1000);
-    // 25s instant breaking news refresh
-    const newsTimer = setInterval(refreshLiveNews, 25 * 1000);
+    // 30s silent background breaking news check (non-disruptive Esana style)
+    const newsTimer = setInterval(refreshLiveNews, 30 * 1000);
     // 10s live cricket refresh
     const cricketTimer = setInterval(refreshLiveCricket, 10 * 1000);
     return () => {
@@ -303,7 +344,13 @@ function DashboardShell() {
         )}
         <Suspense fallback={<TabSkeleton />}>
           {activeTab === 'news' && (
-            <NewsSection news={news} sports={sports} initialRegion={newsInitialRegion} />
+            <NewsSection
+              news={news}
+              sports={sports}
+              initialRegion={newsInitialRegion}
+              pendingNews={pendingNews}
+              onApplyPending={applyPendingNews}
+            />
           )}
           {activeTab === 'weather' && (
             <WaterWeatherSection

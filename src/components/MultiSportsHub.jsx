@@ -21,6 +21,53 @@ const STATUS_FILTERS = [
   { id: 'post', label: { si: 'ප්‍රතිඵල', en: 'Results', ta: 'முடிவுகள்' } },
 ];
 
+function formatMatchStart(isoStr, lang) {
+  if (!isoStr) return '';
+  const dt = new Date(isoStr);
+  if (Number.isNaN(dt.getTime())) return '';
+  const timeStr = new Intl.DateTimeFormat(lang === 'si' ? 'si-LK' : lang === 'ta' ? 'ta-LK' : 'en-LK', {
+    timeZone: 'Asia/Colombo',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(dt);
+  const now = new Date();
+  const isToday = dt.toDateString() === now.toDateString();
+  if (lang === 'si') return isToday ? `අද ${timeStr} ට ආරම්භ වේ` : `${dt.getMonth() + 1}/${dt.getDate()} ${timeStr} ට ආරම්භ වේ`;
+  if (lang === 'ta') return isToday ? `இன்று ${timeStr}க்கு தொடங்கும்` : `${dt.getMonth() + 1}/${dt.getDate()} ${timeStr}`;
+  return isToday ? `Starts today at ${timeStr}` : `Starts ${dt.getMonth() + 1}/${dt.getDate()} at ${timeStr}`;
+}
+
+function getBottomStripText(m, lang) {
+  if (m.state === 'in') {
+    let runs = m.runsNeeded;
+    let balls = m.ballsRemaining;
+    if ((runs == null || balls == null) && m.status) {
+      const match = String(m.status).match(/need\s+(\d+)\s+runs?\s+(?:in|from)\s+(\d+)\s+balls?/i);
+      if (match) {
+        runs = Number(match[1]);
+        balls = Number(match[2]);
+      }
+    }
+    const rates = [m.crr ? `CRR: ${m.crr}` : '', m.rrr ? `RRR: ${m.rrr}` : ''].filter(Boolean).join(' | ');
+    if (runs != null && balls != null && runs > 0 && balls > 0) {
+      if (lang === 'si') return `🎯 තව බෝල ${balls}කින් ලකුණු ${runs}ක් අවශ්‍යයි${rates ? ` • ${rates}` : ''}`;
+      if (lang === 'ta') return `🎯 ${balls} பந்துகளில் ${runs} ஓட்டங்கள் தேவை${rates ? ` • ${rates}` : ''}`;
+      return `🎯 Need ${runs} runs in ${balls} balls${rates ? ` • ${rates}` : ''}`;
+    }
+    const oversTxt = m.oversInfo ? ` (${lang === 'si' ? `ඕවර ${m.oversInfo}` : m.oversInfo})` : '';
+    if (lang === 'si') return `🔴 සජීවීව ක්‍රියාත්මකයි${m.crr ? ` • CRR: ${m.crr}` : ''}${oversTxt}`;
+    if (lang === 'ta') return `🔴 நேரலை போட்டி${m.crr ? ` • CRR: ${m.crr}` : ''}${oversTxt}`;
+    return `🔴 Live in progress${m.crr ? ` • CRR: ${m.crr}` : ''}${oversTxt}`;
+  }
+  if (m.state === 'post') {
+    return `🏆 ${m.status || (lang === 'si' ? 'තරගය අවසන්' : 'Match ended')}`;
+  }
+  const startLabel = formatMatchStart(m.startTime, lang);
+  if (startLabel) return `🕒 ${startLabel}`;
+  return `🕒 ${m.status || (lang === 'si' ? 'ඉදිරියේදී පැවැත්වේ' : lang === 'ta' ? 'விரைவில் நடைபெறும்' : 'Scheduled')}`;
+}
+
 export default function MultiSportsHub({ sports }) {
   const { lang, setReaderItem } = useApp();
   const [selectedSport, setSelectedSport] = useState('cricket');
@@ -111,7 +158,21 @@ export default function MultiSportsHub({ sports }) {
         status: pickText(sports.liveMatch.status, lang),
       });
     }
-    return raw;
+    // Strict deduplication by sorted team names so a match never appears twice
+    const seen = new Map();
+    for (const m of raw) {
+      const clean = (s) => String(s || '').replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase();
+      const key = m.matchKey || (m.teamA && m.teamB ? [clean(m.teamA), clean(m.teamB)].sort().join('__') : String(m.id));
+      const existing = seen.get(key);
+      if (!existing) {
+        seen.set(key, m);
+      } else if (m.state === 'in' && existing.state !== 'in') {
+        seen.set(key, m);
+      } else if ((m.scoreA || m.scoreB) && !(existing.scoreA || existing.scoreB)) {
+        seen.set(key, m);
+      }
+    }
+    return [...seen.values()];
   }, [scores, selectedSport, sports?.liveMatch, lang]);
 
   const filteredMatches = allMatches.filter((m) => statusFilter === 'all' || m.state === statusFilter);
@@ -170,82 +231,66 @@ export default function MultiSportsHub({ sports }) {
           {filteredMatches.map((m) => (
             <div
               key={m.id}
-              className="min-w-[285px] max-w-[310px] shrink-0 rounded-2xl bg-surface border border-border p-3.5 shadow-sm flex flex-col justify-between gap-2.5"
+              className="min-w-[295px] max-w-[325px] shrink-0 rounded-2xl bg-surface border border-border shadow-sm flex flex-col justify-between overflow-hidden"
             >
-              {/* Top Row: Pulsing LIVE/RESULT/UPCOMING + Format/Venue */}
-              <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold">
-                <span
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded uppercase tracking-wide shrink-0 ${
-                    m.state === 'in'
-                      ? 'bg-danger text-white'
-                      : m.state === 'post'
-                      ? 'bg-surface-elevated text-text border border-border'
-                      : 'bg-primary/12 text-primary'
-                  }`}
-                >
-                  {m.state === 'in' && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                  )}
-                  <span>
-                    {m.state === 'in' ? 'LIVE' : m.state === 'post' ? 'RESULT' : 'UPCOMING'}
+              <div className="p-3.5 space-y-2.5">
+                {/* Top Row: Pulsing LIVE/RESULT/UPCOMING + Format/Venue */}
+                <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold">
+                  <span
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded uppercase tracking-wide shrink-0 ${
+                      m.state === 'in'
+                        ? 'bg-danger text-white'
+                        : m.state === 'post'
+                        ? 'bg-surface-elevated text-text border border-border'
+                        : 'bg-primary/12 text-primary'
+                    }`}
+                  >
+                    {m.state === 'in' && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                    )}
+                    <span>
+                      {m.state === 'in' ? 'LIVE' : m.state === 'post' ? 'RESULT' : 'UPCOMING'}
+                    </span>
                   </span>
-                </span>
-                <span className="text-muted truncate font-semibold">
-                  {m.format || pickText(activeMeta.label, lang)}{m.venue ? ` • ${m.venue}` : ''}
-                </span>
+                  <span className="text-muted truncate font-semibold">
+                    {m.format || pickText(activeMeta.label, lang)}{m.venue ? ` • ${m.venue}` : ''}
+                  </span>
+                </div>
+
+                {/* Middle Row: Teams (with Flags/Logos) + Bold Score & Overs */}
+                {m.teamA && m.teamB ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {m.logoA ? (
+                          <img src={m.logoA} alt="" className="w-5 h-5 object-contain shrink-0" />
+                        ) : null}
+                        <span className="text-xs font-extrabold text-text truncate">{m.teamA}</span>
+                      </div>
+                      <span className="font-mono text-xs sm:text-sm font-black text-text shrink-0">
+                        {m.scoreA || '—'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {m.logoB ? (
+                          <img src={m.logoB} alt="" className="w-5 h-5 object-contain shrink-0" />
+                        ) : null}
+                        <span className="text-xs font-extrabold text-text truncate">{m.teamB}</span>
+                      </div>
+                      <span className="font-mono text-xs sm:text-sm font-black text-text shrink-0">
+                        {m.scoreB || '—'}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-xs font-extrabold text-text py-1">{m.name}</div>
+                )}
               </div>
 
-              {/* Middle Row: Teams (with Flags/Logos) + Bold Score & Overs */}
-              {m.teamA && m.teamB ? (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {m.logoA ? (
-                        <img src={m.logoA} alt="" className="w-5 h-5 object-contain shrink-0" />
-                      ) : null}
-                      <span className="text-xs font-extrabold text-text truncate">{m.teamA}</span>
-                    </div>
-                    <span className="font-mono text-xs sm:text-sm font-black text-text shrink-0">
-                      {m.scoreA || '—'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {m.logoB ? (
-                        <img src={m.logoB} alt="" className="w-5 h-5 object-contain shrink-0" />
-                      ) : null}
-                      <span className="text-xs font-extrabold text-text truncate">{m.teamB}</span>
-                    </div>
-                    <span className="font-mono text-xs sm:text-sm font-black text-text shrink-0">
-                      {m.scoreB || '—'}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-xs font-extrabold text-text py-1">{m.name}</div>
-              )}
-
-              {/* Bottom Status + CRR / RRR badges */}
-              <div className="pt-2 border-t border-border/60 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-sky-600 dark:text-sky-400 truncate">
-                  {m.status || (m.state === 'pre'
-                    ? (lang === 'si' ? 'ඉදිරියේදී පැවැත්වේ' : lang === 'ta' ? 'விரைவில் நடைபெறும்' : 'Scheduled')
-                    : 'Match updates')}
-                </span>
-                {(m.crr || m.rrr) && (
-                  <div className="flex items-center gap-1 shrink-0 font-mono text-[9px] font-extrabold">
-                    {m.crr && (
-                      <span className="px-1.5 py-0.5 rounded bg-surface-elevated border border-border text-text">
-                        CRR {m.crr}
-                      </span>
-                    )}
-                    {m.rrr && (
-                      <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400">
-                        RRR {m.rrr}
-                      </span>
-                    )}
-                  </div>
-                )}
+              {/* Dedicated Match Box Bottom Footer Strip */}
+              <div className="border-t border-slate-300/60 dark:border-slate-700/60 bg-sky-50 dark:bg-sky-950/40 px-3 py-2 text-[11px] font-bold text-sky-900 dark:text-sky-200 leading-snug">
+                {getBottomStripText(m, lang)}
               </div>
             </div>
           ))}

@@ -1,10 +1,45 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Newspaper, Globe, MapPin, Trophy, Search, Clock, ChevronRight, MessageSquare } from 'lucide-react';
+import { Newspaper, Globe, MapPin, Trophy, Search, Clock, ChevronRight, MessageSquare, Zap } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { formatTimeAgo } from '../utils/geo';
 import { getItemEngagement, getUserReactions, toggleReaction } from '../services/firebaseService';
 import MultiSportsHub from './MultiSportsHub';
+
+function formatSriLankaTime(isoStr, lang) {
+  if (!isoStr) return '';
+  const dt = new Date(isoStr);
+  if (Number.isNaN(dt.getTime())) return '';
+  const diffMin = Math.floor((Date.now() - dt.getTime()) / 60000);
+  if (diffMin >= 0 && diffMin < 60) {
+    return formatTimeAgo(isoStr, lang);
+  }
+  const timeStr = new Intl.DateTimeFormat(lang === 'si' ? 'si-LK' : lang === 'ta' ? 'ta-LK' : 'en-LK', {
+    timeZone: 'Asia/Colombo',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(dt);
+  const now = new Date();
+  const isToday = dt.toDateString() === now.toDateString();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday = dt.toDateString() === yesterday.toDateString();
+
+  if (lang === 'si') {
+    if (isToday) return `අද ${timeStr}`;
+    if (isYesterday) return `ඊයේ ${timeStr}`;
+    return `${dt.getMonth() + 1}/${dt.getDate()} ${timeStr}`;
+  }
+  if (lang === 'ta') {
+    if (isToday) return `இன்று ${timeStr}`;
+    if (isYesterday) return `நேற்று ${timeStr}`;
+    return `${dt.getMonth() + 1}/${dt.getDate()} ${timeStr}`;
+  }
+  if (isToday) return `Today ${timeStr}`;
+  if (isYesterday) return `Yesterday ${timeStr}`;
+  return `${dt.getMonth() + 1}/${dt.getDate()} ${timeStr}`;
+}
 
 const NEWS_EMOJIS = ['👍', '🔥', '😮', '😢'];
 
@@ -61,16 +96,29 @@ function NewsReactionRow({ itemId }) {
   );
 }
 
-export default function NewsSection({ news, sports, initialRegion = 'local' }) {
+export default function NewsSection({
+  news,
+  sports,
+  initialRegion = 'local',
+  pendingNews = { local: [], international: [] },
+  onApplyPending,
+}) {
   const { t, lang, setReaderItem, setCommentsTarget } = useApp();
   const [region, setRegion] = useState(initialRegion); // 'local' | 'international' | 'sports'
   const [search, setSearch] = useState('');
-  const [visibleCount, setVisibleCount] = useState(12);
+  const [visibleCount, setVisibleCount] = useState(20);
 
   useEffect(() => {
     setRegion(initialRegion);
-    setVisibleCount(12);
+    setVisibleCount(20);
   }, [initialRegion]);
+
+  const pendingCount =
+    region === 'local'
+      ? pendingNews?.local?.length || 0
+      : region === 'international'
+      ? pendingNews?.international?.length || 0
+      : 0;
 
   const items = useMemo(() => {
     const list =
@@ -156,6 +204,29 @@ export default function NewsSection({ news, sports, initialRegion = 'local' }) {
         </div>
       </div>
 
+      {/* Non-Disruptive Helakuru Esana Style New Stories Pill */}
+      {pendingCount > 0 && region !== 'sports' && (
+        <div className="sticky top-2 z-20 flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              onApplyPending?.(region);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-fg text-xs font-extrabold shadow-lg hover:opacity-95 active:scale-95 transition-all"
+          >
+            <Zap className="w-3.5 h-3.5 fill-current" />
+            <span>
+              {lang === 'si'
+                ? `අලුත් පුවත් ${pendingCount}ක් ඇත — බලන්න`
+                : lang === 'ta'
+                ? `${pendingCount} புதிய செய்திகள் — பார்க்க`
+                : `${pendingCount} new stories — View now`}
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Sports Hub vs News Cards */}
       {region === 'sports' ? (
         <MultiSportsHub sports={sports} />
@@ -182,9 +253,9 @@ export default function NewsSection({ news, sports, initialRegion = 'local' }) {
                     <span className="px-2.5 py-0.5 rounded-full font-bold bg-primary/10 text-primary border border-primary/20 truncate">
                       {article.source}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-muted shrink-0">
+                    <span className="inline-flex items-center gap-1 text-muted shrink-0 font-semibold">
                       <Clock className="w-3 h-3" />
-                      {formatTimeAgo(article.timestamp, lang)}
+                      {formatSriLankaTime(article.timestamp, lang)}
                     </span>
                   </div>
 
