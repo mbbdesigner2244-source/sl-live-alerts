@@ -297,37 +297,40 @@ export default function MultiSportsHub({ sports }) {
 
   return (
     <div className="space-y-4">
-      {/* Sport Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-        {SPORTS_TABS.map((s) => {
-          const active = selectedSport === s.id;
-          return (
-            <button
-              key={s.id}
-              onClick={() => {
-                setSelectedSport(s.id);
-                setStatusFilter('all');
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all shrink-0 ${
-                active
-                  ? 'bg-primary text-primary-fg border-primary shadow-sm'
-                  : 'bg-surface border-border text-muted hover:text-text'
-              }`}
-            >
-              <span>{s.emoji}</span>
-              <span>{pickText(s.label, lang)}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* 100% Solid Opaque Sticky Sport & Status Filter Bars (Zero Truncation, Zero Reflow) */}
+      <div
+        className="sticky-gpu-bar sticky z-30 -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 py-2 bg-white dark:bg-[#060b14] border-b border-border space-y-1.5"
+        style={{ top: 'var(--sl-header-h, 148px)' }}
+      >
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {SPORTS_TABS.map((s) => {
+            const active = selectedSport === s.id;
+            return (
+              <button
+                key={s.id}
+                onClick={() => {
+                  setSelectedSport(s.id);
+                  setStatusFilter('all');
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border shrink-0 active:scale-95 ${
+                  active
+                    ? 'bg-primary text-primary-fg border-primary'
+                    : 'bg-surface-elevated border-border text-muted hover:text-text'
+                }`}
+              >
+                <span>{s.emoji}</span>
+                <span>{pickText(s.label, lang)}</span>
+              </button>
+            );
+          })}
+        </div>
 
-      {/* ESPNcricinfo Status Filter Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        {STATUS_FILTERS.map((f) => {
-          const active = statusFilter === f.id;
-          return (
-            <button
-              key={f.id}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {STATUS_FILTERS.map((f) => {
+            const active = statusFilter === f.id;
+            return (
+              <button
+                key={f.id}
               onClick={() => setStatusFilter(f.id)}
               className={`px-3 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 transition-all ${
                 active
@@ -339,6 +342,7 @@ export default function MultiSportsHub({ sports }) {
             </button>
           );
         })}
+        </div>
       </div>
 
       {/* Google Sports-Style Horizontal Swipeable Match Scorecards Carousel */}

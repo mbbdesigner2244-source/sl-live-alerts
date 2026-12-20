@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   Coins,
   Zap,
@@ -37,6 +37,7 @@ import {
   QrCode,
   GraduationCap,
   Search,
+  X,
   PhoneCall,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -711,6 +712,30 @@ export default function ServicesHubSection({ lottery, sports }) {
   const [aiQuery, setAiQuery] = useState('');
   const [catFilter, setCatFilter] = useState('all');
   const [toolSearch, setToolSearch] = useState('');
+  const [searchOpenOverlay, setSearchOpenOverlay] = useState(false);
+  const sentinelRef = useRef(null);
+  const catRowRef = useRef(null);
+  const overlayInputRef = useRef(null);
+
+  useEffect(() => {
+    if (activeTool) return;
+    const sentinel = sentinelRef.current;
+    const catRow = catRowRef.current;
+    if (!sentinel || !catRow || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        catRow.dataset.searchHidden = entry.isIntersecting ? 'false' : 'true';
+      },
+      { threshold: 0, rootMargin: '-140px 0px 0px 0px' }
+    );
+    io.observe(sentinel);
+    return () => io.disconnect();
+  }, [activeTool]);
+
+  const openSearchOverlay = () => {
+    setSearchOpenOverlay(true);
+    setTimeout(() => overlayInputRef.current?.focus(), 60);
+  };
 
   const aiPrompts =
     lang === 'en'
@@ -852,133 +877,114 @@ export default function ServicesHubSection({ lottery, sports }) {
 
   return (
     <section className="space-y-4">
-      {/* Prominent Offline Emergency SOS Card at the top of Services */}
-      <button
-        type="button"
-        onClick={() => {
-          setActiveTab('emergency');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        className="w-full text-left rounded-3xl bg-gradient-to-r from-rose-600 to-red-600 text-white p-4 sm:p-5 shadow-md flex items-center justify-between gap-3 active:scale-[0.985] transition-transform"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
-            <PhoneCall className="w-6 h-6" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-base sm:text-lg font-extrabold leading-tight">
-              {lang === 'si'
-                ? 'හදිසි ඇමතුම් (Offline SOS)'
-                : lang === 'ta'
-                ? 'அவசர அழைப்புகள் (Offline SOS)'
-                : 'Emergency Contacts (Offline SOS)'}
-            </div>
-            <p className="text-xs sm:text-sm text-white/90 mt-0.5">
-              {lang === 'si'
-                ? '119 පොලීසිය • 1990 සුවසැරිය • 117 ආපදා • 110 ගිනි නිවීම'
-                : lang === 'ta'
-                ? '119 காவல்துறை • 1990 சுவசெரிய • 117 பேரிடர் • 110 தீயணைப்பு'
-                : '119 Police • 1990 Suwaseriya • 117 DMC • 110 Fire'}
-            </p>
-          </div>
-        </div>
-        <span className="px-3.5 py-2 rounded-2xl bg-white text-rose-600 text-xs sm:text-sm font-extrabold shrink-0">
-          {lang === 'si' ? 'විවෘත කරන්න' : lang === 'ta' ? 'திறக்க' : 'Open'}
-        </span>
-      </button>
-
-      {/* Prominent SL Live AI Assistant Hub Card */}
-      <div className="rounded-3xl bg-gradient-to-br from-teal-600 to-sky-700 text-white p-4 sm:p-5 shadow-md space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold leading-tight">
-                {lang === 'si' ? 'SL Live AI සහායක (AI Assistant Hub)' : lang === 'ta' ? 'SL Live AI உதவியாளர்' : 'SL Live AI Assistant Hub'}
-              </h2>
-              <p className="text-[11px] text-white/85 mt-0.5">
-                {lang === 'si' ? 'Groq • Gemini • Grok • DeepSeek • Live Sri Lanka Data' : 'Multi-Provider AI · Instant Live Sri Lanka Answers'}
-              </p>
-            </div>
-          </div>
+      {/* Clean Header & Natural-Scroll Search Bar (duplicate SOS/AI cards removed — available via floating buttons) */}
+      <div className="space-y-2.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-base sm:text-lg font-extrabold text-text">{t.services.title}</h2>
+          <span className="text-xs font-bold text-muted shrink-0">
+            {lang === 'si'
+              ? `සේවා ${visibleTiles.length}ක්`
+              : lang === 'ta'
+              ? `${visibleTiles.length} சேவைகள்`
+              : `${visibleTiles.length} tools`}
+          </span>
         </div>
 
-        <form onSubmit={handleAiSubmit} className="flex gap-2">
+        <div className="relative">
+          <Search className="w-4 h-4 sm:w-5 sm:h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input
             type="text"
-            value={aiQuery}
-            onChange={(e) => setAiQuery(e.target.value)}
-            placeholder={lang === 'si' ? 'ඕනෑම ප්‍රශ්නයක් මෙතැන ටයිප් කරන්න...' : lang === 'ta' ? 'எந்த கேள்வியையும் தட்டச்சு செய்யவும்...' : 'Ask anything about Sri Lanka...'}
-            className="flex-1 rounded-2xl bg-white/15 border border-white/25 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-white/70 focus:outline-none focus:bg-white/20"
+            value={toolSearch}
+            onChange={(e) => setToolSearch(e.target.value)}
+            placeholder={
+              lang === 'si'
+                ? 'සේවා සොයන්න... උදා: CV, NIC, බිල්'
+                : lang === 'ta'
+                ? 'தேடு... எ.கா: CV, NIC, பில்'
+                : 'Search tools... e.g. CV, NIC, bill'
+            }
+            className="w-full min-h-[42px] bg-surface border border-border rounded-2xl pl-11 pr-10 py-2 text-sm text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
-          <button
-            type="submit"
-            className="px-4 py-2.5 rounded-2xl bg-white text-teal-700 text-xs font-extrabold inline-flex items-center gap-1.5 hover:bg-white/90 shrink-0"
-          >
-            <Send className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{lang === 'si' ? 'අහන්න' : 'Ask'}</span>
-          </button>
-        </form>
-
-        <div className="flex flex-wrap gap-1.5">
-          {aiPrompts.map((chip) => (
+          {toolSearch.trim() && (
             <button
-              key={chip}
               type="button"
-              onClick={() => openAiWithPrompt(chip)}
-              className="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold text-white hover:bg-white/25 transition-colors"
+              onClick={() => setToolSearch('')}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-elevated text-muted hover:text-text flex items-center justify-center active:scale-95"
             >
-              {chip}
+              <X className="w-3.5 h-3.5" />
             </button>
-          ))}
+          )}
         </div>
       </div>
 
-      <div className="rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base sm:text-lg font-extrabold text-text">{t.services.title}</h2>
-            <p className="text-xs text-muted mt-0.5">
-              {t.services.subtitle} (
-              {lang === 'si'
-                ? `සේවා ${visibleTiles.length}ක්`
-                : lang === 'ta'
-                ? `${visibleTiles.length} சேவைகள்`
-                : `${visibleTiles.length} tools`}
-              )
-            </p>
+      {/* 1px invisible sentinel watched by IntersectionObserver */}
+      <div ref={sentinelRef} aria-hidden="true" className="h-px w-full pointer-events-none -my-3" />
+
+      {/* 100% Solid Opaque Sticky Category Pills + GPU Side Search Icon */}
+      <div
+        className="sticky-gpu-bar sticky z-30 -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 py-2 bg-white dark:bg-[#060b14] border-b border-border"
+        style={{ top: 'var(--sl-header-h, 148px)' }}
+      >
+        <div
+          ref={catRowRef}
+          data-search-hidden="false"
+          className="news-cat-row relative flex flex-nowrap items-center justify-between gap-1.5 min-w-0"
+        >
+          <div className="news-cat-pills flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                onClick={() => setCatFilter(c.id)}
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 border active:scale-95 ${
+                  catFilter === c.id
+                    ? 'bg-primary text-primary-fg border-primary'
+                    : 'bg-surface-elevated text-muted border-border hover:text-text'
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
           </div>
-          <div className="relative sm:w-72">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              type="text"
-              value={toolSearch}
-              onChange={(e) => setToolSearch(e.target.value)}
-              placeholder={
-                lang === 'si'
-                  ? 'සේවා සොයන්න... උදා: CV, NIC, බිල්'
-                  : lang === 'ta'
-                  ? 'தேடு... எ.கா: CV, NIC, பில்'
-                  : 'Search tools... e.g. CV, NIC, bill'
-              }
-              className="w-full bg-surface-elevated border border-border rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-text focus:outline-none focus:border-primary"
-            />
-          </div>
-        </div>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setCatFilter(c.id)}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 border transition-colors active:scale-95 ${
-                catFilter === c.id ? 'bg-primary text-primary-fg border-primary' : 'bg-surface-elevated text-muted border-border hover:text-text'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
+
+          <button
+            type="button"
+            onClick={openSearchOverlay}
+            aria-label="Search tools"
+            className="news-compact-search-btn ml-auto shrink-0 w-8 h-8 rounded-full bg-surface-elevated border border-border text-primary flex items-center justify-center active:scale-95"
+          >
+            <Search className="w-4 h-4" />
+          </button>
+
+          {searchOpenOverlay && (
+            <div className="absolute inset-0 z-10 flex items-center gap-1.5 bg-white dark:bg-[#060b14]">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                <input
+                  ref={overlayInputRef}
+                  type="text"
+                  value={toolSearch}
+                  onChange={(e) => setToolSearch(e.target.value)}
+                  placeholder={
+                    lang === 'si'
+                      ? 'සේවා සොයන්න...'
+                      : lang === 'ta'
+                      ? 'தேடு...'
+                      : 'Search tools...'
+                  }
+                  className="w-full h-9 bg-surface-elevated border border-border rounded-full pl-9 pr-3 text-sm text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setSearchOpenOverlay(false)}
+                aria-label="Close search"
+                className="shrink-0 w-9 h-9 rounded-full bg-surface-elevated border border-border text-muted hover:text-text flex items-center justify-center active:scale-95"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
