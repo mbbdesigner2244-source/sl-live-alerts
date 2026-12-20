@@ -76,11 +76,11 @@ function SkillList({ skills, styleType, primary, soft, onDark = false }) {
         const pct = Math.min(96, 70 + ((i * 7) % 28));
         return (
           <div key={i}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', fontWeight: 700, color: txtColor, marginBottom: '3px' }}>
-              <span>{s}</span>
-              <span style={{ opacity: 0.75 }}>{pct}%</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: 700, color: txtColor, marginBottom: '4px' }}>
+              <span style={{ flex: 1, minWidth: 0, overflowWrap: 'break-word' }}>{s}</span>
+              <span style={{ flexShrink: 0, opacity: 0.85, fontVariantNumeric: 'tabular-nums' }}>{pct}%</span>
             </div>
-            <div style={{ height: '5px', borderRadius: '999px', background: trackBg, overflow: 'hidden' }}>
+            <div style={{ height: '6px', borderRadius: '999px', background: trackBg, overflow: 'hidden' }}>
               <div style={{ height: '100%', width: `${pct}%`, background: fillBg, borderRadius: '999px' }} />
             </div>
           </div>
@@ -136,7 +136,7 @@ function SectionHeading({ title, primary, soft, divider = 'line', onDark = false
   }
   if (divider === 'left-bar') {
     return (
-      <h4 style={{ fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color, borderLeft: `4px solid ${color}`, paddingLeft: '8px', marginBottom: '9px' }}>
+      <h4 style={{ fontSize: '13.5px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color, borderLeft: `4px solid ${color}`, paddingLeft: '9px', marginBottom: '10px' }}>
         {title}
       </h4>
     );
@@ -150,16 +150,16 @@ function SectionHeading({ title, primary, soft, divider = 'line', onDark = false
     );
   }
   return (
-    <h4 style={{ fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.09em', color, paddingBottom: '5px', marginBottom: '9px', borderBottom: `2px solid ${onDark ? 'rgba(255,255,255,0.28)' : soft}` }}>
+    <h4 style={{ fontSize: '13.5px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.09em', color, paddingBottom: '6px', marginBottom: '10px', borderBottom: `2px solid ${onDark ? 'rgba(255,255,255,0.28)' : soft}` }}>
       {title}
     </h4>
   );
 }
 
 const bodyTxt = (onDark = false) => ({
-  fontSize: '11.5px',
-  lineHeight: 1.55,
-  color: onDark ? 'rgba(248,250,252,0.92)' : '#334155',
+  fontSize: '13.5px',
+  lineHeight: 1.6,
+  color: onDark ? 'rgba(248,250,252,0.94)' : '#334155',
   whiteSpace: 'pre-line',
   wordBreak: 'normal',
   overflowWrap: 'break-word',
@@ -172,7 +172,7 @@ function CvTemplateRendererInner({ template, data }) {
   const skillStyle = template?.skillStyle || 'bars';
   const divider = template?.divider || 'line';
   const skills = String(data?.skills || '')
-    .split(',')
+    .split(/[,|;\n]+/)
     .map((s) => s.trim())
     .filter(Boolean);
 

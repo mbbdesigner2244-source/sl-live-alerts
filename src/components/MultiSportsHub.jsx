@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { formatTimeAgo } from '../utils/geo';
 import { loadLiveCricket } from '../services/alertsService';
+import CricketDetailModal from './CricketDetailModal';
 
 const SPORTS_TABS = [
   { id: 'cricket', label: { si: 'ක්‍රිකට්', en: 'Cricket', ta: 'கிரிக்கெட்' }, emoji: '🏏', bg: 'from-teal-600 to-sky-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/cricket/8039/scoreboard' },
@@ -158,9 +159,9 @@ function getBottomStripText(m, lang) {
       return `🎯 Need ${runs} more runs to win (Target: ${m.target})`;
     }
     // 1st Innings Live
-    if (lang === 'si') return `🔴 සජීවීව ක්‍රියාත්මකයි${m.crr ? ` • CRR: ${m.crr}` : ''}`;
-    if (lang === 'ta') return `🔴 நேரலை போட்டி${m.crr ? ` • CRR: ${m.crr}` : ''}`;
-    return `🔴 Live in progress${m.crr ? ` • CRR: ${m.crr}` : ''}`;
+    if (lang === 'si') return `🔴 සජීවීයි${m.crr ? ` • CRR: ${m.crr}` : ''}`;
+    if (lang === 'ta') return `🔴 நேரலை${m.crr ? ` • CRR: ${m.crr}` : ''}`;
+    return `🔴 Live${m.crr ? ` • CRR: ${m.crr}` : ''}`;
   }
   if (m.state === 'post') {
     return `🏆 ${m.status || (lang === 'si' ? 'තරගය අවසන්' : 'Match ended')}`;
@@ -175,10 +176,13 @@ export default function MultiSportsHub({ sports }) {
   const [selectedSport, setSelectedSport] = useState('cricket');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'in' | 'pre' | 'post'
   const [scores, setScores] = useState(() => sports?.scoreboards || {});
+  const [selectedMatch, setSelectedMatch] = useState(null);
 
   useEffect(() => {
+    // Keep cricket exclusively fed from /api/cricket-live (never overwritten by live-feed!)
     if (sports?.scoreboards) {
-      setScores((prev) => ({ ...prev, ...sports.scoreboards }));
+      const { cricket, ...otherSports } = sports.scoreboards;
+      setScores((prev) => ({ ...prev, ...otherSports }));
     }
   }, [sports?.scoreboards]);
 
@@ -343,7 +347,12 @@ export default function MultiSportsHub({ sports }) {
           {filteredMatches.map((m) => (
             <div
               key={m.id}
-              className="min-w-[295px] max-w-[325px] shrink-0 rounded-2xl bg-surface border border-border shadow-sm flex flex-col justify-between overflow-hidden"
+              onClick={() => {
+                if (selectedSport === 'cricket') setSelectedMatch(m);
+              }}
+              role={selectedSport === 'cricket' ? 'button' : undefined}
+              tabIndex={selectedSport === 'cricket' ? 0 : undefined}
+              className={`min-w-[295px] max-w-[325px] shrink-0 rounded-2xl bg-surface border border-border shadow-sm flex flex-col justify-between overflow-hidden ${selectedSport === 'cricket' ? 'cursor-pointer hover:border-primary/50 transition-colors' : ''}`}
             >
               <div className="p-3.5 space-y-2.5">
                 {/* Top Row: Pulsing LIVE/RESULT/UPCOMING + Format/Venue */}
@@ -486,6 +495,9 @@ export default function MultiSportsHub({ sports }) {
           ))}
         </div>
       </div>
+
+      {/* Full ESPNcricinfo-Style Live Scorecard Modal */}
+      <CricketDetailModal match={selectedMatch} onClose={() => setSelectedMatch(null)} />
     </div>
   );
 }

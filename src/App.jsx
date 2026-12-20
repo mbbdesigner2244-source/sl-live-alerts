@@ -10,6 +10,12 @@ import {
 } from './services/alertsService';
 import { fetchLiveWeather, fetchLiveAqi } from './services/weatherService';
 import { evaluateAndNotifyAlerts } from './services/notificationService';
+import {
+  notifyBreakingNews,
+  notifyCricketAlerts,
+  notifyWaterWarning,
+  initOneSignalIfConfigured,
+} from './utils/liveNotifier';
 import { haversineKm } from './utils/geo';
 
 import Header from './components/Header';
@@ -23,6 +29,7 @@ import AlertsFeed from './components/AlertsFeed';
 import ArticleReaderModal from './components/ArticleReaderModal';
 import CommentsModal from './components/CommentsModal';
 import AiAssistant from './components/AiAssistant';
+import NotificationPromptModal from './components/NotificationPromptModal';
 import Footer from './components/Footer';
 
 const NewsSection = lazy(() => import('./components/NewsSection'));
@@ -176,6 +183,16 @@ function DashboardShell() {
       setLottery(lotteryRes || { lastUpdated: '', draws: [] });
       setLastUpdated(realWater?.newestReading || realWater?.generatedAt || liveRes?.updatedAt || new Date().toISOString());
 
+      if (liveRes?.news?.local?.length) {
+        notifyBreakingNews(liveRes.news.local, lang);
+      }
+      if (cricketRes?.matches?.length) {
+        notifyCricketAlerts(cricketRes.matches, lang);
+      }
+      if (realWater) {
+        notifyWaterWarning(realWater, lang);
+      }
+
       const { highRiskBanner: banner } = evaluateAndNotifyAlerts(realAlerts, districtId, lang);
       setHighRiskBanner(banner);
     } finally {
@@ -184,6 +201,7 @@ function DashboardShell() {
   }, [districtId, lang, applyCricketMatches]);
 
   useEffect(() => {
+    initOneSignalIfConfigured();
     loadFeeds();
     // 2 min water levels & full refresh
     const waterTimer = setInterval(() => {
@@ -365,6 +383,7 @@ function DashboardShell() {
       <CommentsModal />
       <AiAssistant contextSummary={aiContextSummary} />
       <ArticleReaderModal />
+      <NotificationPromptModal />
       <Suspense fallback={null}>
         <StatusPosterModal />
       </Suspense>

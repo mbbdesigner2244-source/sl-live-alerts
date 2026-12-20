@@ -416,7 +416,7 @@ export default function CvBuilderTool() {
     setExporting(true);
     try {
       const canvas = await html2canvas(exportRef.current, {
-        scale: 3,
+        scale: 2,
         useCORS: true,
         backgroundColor: '#ffffff',
         width: A4_W,
