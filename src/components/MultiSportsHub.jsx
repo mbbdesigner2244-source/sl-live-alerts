@@ -355,22 +355,26 @@ export default function MultiSportsHub({ sports }) {
               className={`min-w-[295px] max-w-[325px] shrink-0 rounded-2xl bg-surface border border-border shadow-sm flex flex-col justify-between overflow-hidden ${selectedSport === 'cricket' ? 'cursor-pointer hover:border-primary/50 transition-colors' : ''}`}
             >
               <div className="p-3.5 space-y-2.5">
-                {/* Top Row: Pulsing LIVE/RESULT/UPCOMING + Format/Venue */}
+                {/* Top Row: Pulsing LIVE / ✓ RESULT / 🕒 UPCOMING + Format/Venue */}
                 <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold">
                   <span
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded uppercase tracking-wide shrink-0 ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded uppercase tracking-wide shrink-0 ${
                       m.state === 'in'
                         ? 'bg-danger text-white'
                         : m.state === 'post'
-                        ? 'bg-surface-elevated text-text border border-border'
-                        : 'bg-primary/12 text-primary'
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                        : 'bg-surface-elevated text-muted border border-border'
                     }`}
                   >
                     {m.state === 'in' && (
                       <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                     )}
                     <span>
-                      {m.state === 'in' ? 'LIVE' : m.state === 'post' ? 'RESULT' : 'UPCOMING'}
+                      {m.state === 'in'
+                        ? 'LIVE'
+                        : m.state === 'post'
+                        ? (lang === 'si' ? '✓ ප්‍රතිඵලය' : lang === 'ta' ? '✓ முடிவு' : '✓ RESULT')
+                        : (lang === 'si' ? '🕒 ඉදිරි' : lang === 'ta' ? '🕒 விரைவில்' : '🕒 UPCOMING')}
                     </span>
                   </span>
                   <span className="text-muted truncate font-semibold">
@@ -378,41 +382,49 @@ export default function MultiSportsHub({ sports }) {
                   </span>
                 </div>
 
-                {/* Middle Row: Teams (with Real Country Flags) + Bold Score & Overs */}
-                {m.teamA && m.teamB ? (
+                {/* Middle Row: Teams (Winner Bold, Loser Muted) + Flags + Score */}
+                {m.teamA && m.teamB ? (() => {
+                  const isWinA = m.state === 'post' && m.winnerTeam && m.winnerTeam.toLowerCase() === String(m.teamA).toLowerCase();
+                  const isWinB = m.state === 'post' && m.winnerTeam && m.winnerTeam.toLowerCase() === String(m.teamB).toLowerCase();
+                  return (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <FlagImg iso={m.isoA} teamName={m.teamA} logo={m.logoA} fallback={activeMeta.emoji} />
-                        <span className="text-xs font-extrabold text-text truncate">{m.teamA}</span>
+                        <span className={`text-xs truncate ${isWinB ? 'font-semibold text-muted' : 'font-extrabold text-text'}`}>{m.teamA}</span>
                       </div>
-                      <span className="font-mono text-xs sm:text-sm font-black text-text shrink-0">
+                      <span className={`font-mono text-xs sm:text-sm shrink-0 ${isWinB ? 'font-semibold text-muted' : 'font-black text-text'}`}>
                         {m.scoreA || '—'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <FlagImg iso={m.isoB} teamName={m.teamB} logo={m.logoB} fallback={activeMeta.emoji} />
-                        <span className="text-xs font-extrabold text-text truncate">{m.teamB}</span>
+                        <span className={`text-xs truncate ${isWinA ? 'font-semibold text-muted' : 'font-extrabold text-text'}`}>{m.teamB}</span>
                       </div>
-                      <span className="font-mono text-xs sm:text-sm font-black text-text shrink-0">
+                      <span className={`font-mono text-xs sm:text-sm shrink-0 ${isWinA ? 'font-semibold text-muted' : 'font-black text-text'}`}>
                         {m.scoreB || '—'}
                       </span>
                     </div>
                   </div>
-                ) : (
+                  );
+                })() : (
                   <div className="text-xs font-extrabold text-text py-1">{m.name}</div>
                 )}
               </div>
 
-              {/* Dedicated Match Box Bottom Footer Strip + Direct Official Link */}
-              <div className="border-t border-slate-300/60 dark:border-slate-700/60 bg-sky-50 dark:bg-sky-950/40 px-3 py-2 text-[11px] font-bold text-sky-900 dark:text-sky-200 leading-snug flex flex-col gap-1.5">
+              {/* Dedicated Match Box Bottom Footer Strip + Series Note + Direct Official Link */}
+              <div className="border-t border-slate-300/60 dark:border-slate-700/60 bg-sky-50 dark:bg-sky-950/40 px-3 py-2 text-[11px] font-bold text-sky-900 dark:text-sky-200 leading-snug flex flex-col gap-1">
                 <span>{getBottomStripText(m, lang)}</span>
+                {m.seriesNote && (
+                  <span className="text-[10px] font-medium text-muted truncate">{m.seriesNote}</span>
+                )}
                 {(m.matchUrl || m.link) && (
                   <a
                     href={m.matchUrl || m.link}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
                     className="inline-flex items-center gap-1 text-[10px] font-extrabold text-primary hover:underline self-end"
                   >
                     <span>

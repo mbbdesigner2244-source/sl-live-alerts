@@ -469,12 +469,28 @@ function parseHeaderScoreboard(data) {
         if (isInvalidTeam(teamA) || isInvalidTeam(teamB)) continue;
         const st = ev.fullStatus?.type?.state || ev.status || 'pre';
         const state = st === 'in' ? 'in' : st === 'post' ? 'post' : 'pre';
+        const winnerTeam = ev.competitors?.find((c) => c.winner)?.abbreviation || '';
+        const officialStatus =
+          ev.fullStatus?.longSummary ||
+          ev.fullStatus?.summary ||
+          ev.summary ||
+          ev.note ||
+          ev.fullStatus?.type?.description ||
+          (state === 'pre' ? 'Scheduled' : '');
+        const matchUrl = (ev.links || []).find((l) => /^https?:\/\//i.test(l.href || ''))?.href || ev.link || '';
+        const seriesNote = [ev.title, lg.name].filter(Boolean).join(' • ');
+
         out.push({
           id: String(ev.id || normKey(teamA, teamB)),
+          eventId: String(ev.id || ''),
+          leagueSlug: String(lg.slug || ''),
           matchKey: normKey(teamA, teamB),
           state,
-          format: lg.name || ev.class?.name || 'CRICKET',
+          completed: Boolean(ev.fullStatus?.type?.completed || state === 'post'),
+          winnerTeam,
+          format: ev.title || lg.name || ev.class?.name || 'CRICKET',
           series: lg.name || '',
+          seriesNote,
           venue: ev.location || '',
           teamA,
           isoA: getIso(teamA),
@@ -484,8 +500,9 @@ function parseHeaderScoreboard(data) {
           scoreB: c1?.score || '',
           crr: '',
           rrr: '',
-          status: ev.summary || ev.note || ev.fullStatus?.type?.description || (state === 'pre' ? 'Scheduled' : ''),
-          link: ev.link || '',
+          status: officialStatus,
+          link: matchUrl,
+          matchUrl,
         });
       }
     }
@@ -551,19 +568,19 @@ export async function onRequestGet() {
   let matches = [];
   let source = 'none';
 
-  // 1. Primary: Cricinfo Consumer Current Matches JSON
+  // 1. PRIMARY: ESPN Official Cricket Header Scoreboard JSON (never 403-blocked on Cloudflare Workers!)
   try {
-    const data = await fetchJson('https://hs-consumer-api.espncricinfo.com/v1/pages/matches/current?lang=en&latest=true');
-    matches = parseConsumerMatches(data);
-    if (matches.length > 0) source = 'espncricinfo-json';
+    const data = await fetchJson('https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=cricket');
+    matches = parseHeaderScoreboard(data);
+    if (matches.length > 0) source = 'espn-scoreboard';
   } catch {}
 
-  // 2. Fallback: ESPN Header Scoreboard JSON
+  // 2. Fallback: Cricinfo Consumer Current Matches JSON
   if (matches.length === 0) {
     try {
-      const data = await fetchJson('https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=cricket');
-      matches = parseHeaderScoreboard(data);
-      if (matches.length > 0) source = 'espn-scoreboard';
+      const data = await fetchJson('https://hs-consumer-api.espncricinfo.com/v1/pages/matches/current?lang=en&latest=true');
+      matches = parseConsumerMatches(data);
+      if (matches.length > 0) source = 'espncricinfo-json';
     } catch {}
   }
 

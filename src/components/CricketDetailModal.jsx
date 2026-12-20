@@ -7,6 +7,7 @@ export default function CricketDetailModal({ match, onClose }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeInn, setActiveInn] = useState(0);
+  const [modalTab, setModalTab] = useState('overview'); // 'overview' | 'scorecard' | 'commentary' | 'stats'
 
   useEffect(() => {
     if (!match) return;
@@ -66,6 +67,28 @@ export default function CricketDetailModal({ match, onClose }) {
           </button>
         </div>
 
+        {/* Google Sports 4-Tab Bar */}
+        <div className="grid grid-cols-4 border-b border-border bg-surface-elevated/60 text-[11px] font-extrabold shrink-0">
+          {[
+            { id: 'overview', label: lang === 'si' ? 'සාරාංශය' : 'Overview' },
+            { id: 'scorecard', label: lang === 'si' ? 'ලකුණු පුවරුව' : 'Scorecard' },
+            { id: 'commentary', label: lang === 'si' ? 'විස්තර' : 'Commentary' },
+            { id: 'stats', label: lang === 'si' ? 'සංඛ්‍යාලේඛන' : 'Stats' },
+          ].map((tb) => (
+            <button
+              key={tb.id}
+              onClick={() => setModalTab(tb.id)}
+              className={`py-2.5 border-b-2 transition-colors ${
+                modalTab === tb.id
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted hover:text-text'
+              }`}
+            >
+              {tb.label}
+            </button>
+          ))}
+        </div>
+
         {/* Body */}
         <div className="p-4 overflow-y-auto space-y-4 text-xs">
           {(detail?.venue || detail?.toss) && (
@@ -78,7 +101,62 @@ export default function CricketDetailModal({ match, onClose }) {
             </div>
           )}
 
-          {loading ? (
+          {modalTab === 'overview' && (
+            <div className="rounded-2xl bg-surface-elevated border border-border p-4 space-y-2.5">
+              <div className="text-sm font-extrabold text-text">{match.bottomText?.[lang] || detail?.status || match.status}</div>
+              {match.seriesNote && <div className="text-xs text-muted">{match.seriesNote}</div>}
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <div className="rounded-xl bg-surface border border-border p-3">
+                  <div className="text-[10px] text-muted font-bold">{match.teamA}</div>
+                  <div className="font-mono text-sm font-black text-text mt-0.5">{match.scoreA || '—'}</div>
+                </div>
+                <div className="rounded-xl bg-surface border border-border p-3">
+                  <div className="text-[10px] text-muted font-bold">{match.teamB}</div>
+                  <div className="font-mono text-sm font-black text-text mt-0.5">{match.scoreB || '—'}</div>
+                </div>
+              </div>
+              <div className="text-[11px] text-muted flex flex-wrap gap-3 pt-1">
+                {match.venue && <span>🏟️ {match.venue}</span>}
+                {match.crr && <span>CRR: <strong>{match.crr}</strong></span>}
+                {match.rrr && <span>RRR: <strong>{match.rrr}</strong></span>}
+              </div>
+            </div>
+          )}
+
+          {modalTab === 'commentary' && (
+            <div className="rounded-2xl bg-surface-elevated border border-border p-4 space-y-2">
+              <div className="text-[11px] font-extrabold uppercase text-muted">Recent Balls</div>
+              {detail?.recentOvers?.length > 0 ? (
+                detail.recentOvers.map((line, i) => (
+                  <div key={i} className="text-xs text-text border-b border-border/50 pb-1.5 last:border-none">{line}</div>
+                ))
+              ) : (
+                <div className="text-xs text-muted">Ball-by-ball commentary is available on ESPNcricinfo below.</div>
+              )}
+            </div>
+          )}
+
+          {modalTab === 'stats' && (
+            <div className="rounded-2xl bg-surface-elevated border border-border p-4 space-y-2">
+              <div className="text-[11px] font-extrabold uppercase text-muted">Match Stats</div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <div className="rounded-xl bg-surface border border-border p-2.5">
+                  <div className="text-[10px] text-muted">Target</div>
+                  <div className="font-mono font-black text-text">{match.target ?? '—'}</div>
+                </div>
+                <div className="rounded-xl bg-surface border border-border p-2.5">
+                  <div className="text-[10px] text-muted">CRR</div>
+                  <div className="font-mono font-black text-text">{match.crr || '—'}</div>
+                </div>
+                <div className="rounded-xl bg-surface border border-border p-2.5">
+                  <div className="text-[10px] text-muted">RRR</div>
+                  <div className="font-mono font-black text-text">{match.rrr || '—'}</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {modalTab === 'scorecard' && (loading ? (
             <div className="py-10 flex items-center justify-center gap-2 text-muted font-bold">
               <Loader2 className="w-4 h-4 animate-spin text-primary" />
               <span>{lang === 'si' ? 'සම්පූර්ණ Scorecard පූරණය වෙමින්...' : 'Loading live scorecard...'}</span>
@@ -179,7 +257,7 @@ export default function CricketDetailModal({ match, onClose }) {
             <div className="rounded-2xl bg-surface-elevated border border-border p-5 text-center text-muted text-xs">
               {detail?.status || 'Full ball-by-ball details are available directly on ESPNcricinfo below.'}
             </div>
-          )}
+          ))}
 
           {externalUrl && (
             <div className="flex justify-end pt-1">
