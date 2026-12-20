@@ -867,12 +867,11 @@ const BIZ_BLACKLIST_RE = /(මිය|මරණ|අනතුර|ගිලී|අ�
 const BIZ_WHITELIST_RE = /(ආර්ථික|ව්‍යාපාර|බැංකු|මහ බැංකුව|ඩොලර්|රුපියල්|කොටස්|බදු|විදුලි ගාස්තු|ඉන්ධන|පෙට්‍රල්|ඩීසල්|රන් මිල|රන්|ආයෝජන|අපනයන|ආනයන|සංචාරක|තාක්ෂණ|ඩිජිටල්|වෙළෙඳපොළ|ණය|පොලී|උද්ධමන|අයවැය|\b(economy|economic|business|bank|banking|cbsl|imf|cse|rupee|dollar|usd|lkr|inflation|tax|tariff|export|import|investment|market|stock|gold|fuel|petrol|diesel|gas price|budget|interest rate|tourism|tech|technology|ai|artificial intelligence|software|startup|telecom|digital|fintech)\b)/i;
 
 const BUSINESS_TECH_FEEDS = [
-  { key: 'biz_economynext', source: 'EconomyNext', url: 'https://economynext.com/feed/', origLang: 'en' },
   { key: 'biz_bbc_biz', source: 'BBC Business', url: 'https://feeds.bbci.co.uk/news/business/rss.xml', origLang: 'en' },
 ];
 
 function itemTextBlob(it) {
-  return `${it?.title?.en || ''} ${it?.title?.si || ''} ${it?.summary?.en || ''} ${it?.summary?.si || ''} ${it?.link || ''} ${it?.category || ''}`;
+  return `${it?.title?.en || ''} ${it?.title?.si || ''} ${it?.category || ''}`;
 }
 
 function isSportsItem(it) {
@@ -882,6 +881,7 @@ function isSportsItem(it) {
 function isStrictBusinessItem(it) {
   const txt = itemTextBlob(it);
   if (BIZ_BLACKLIST_RE.test(txt)) return false;
+  if (it?.source === 'BBC Business') return true;
   return BIZ_WHITELIST_RE.test(txt);
 }
 
