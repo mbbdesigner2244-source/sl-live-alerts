@@ -83,19 +83,24 @@ async function main() {
   const cricLink =
     sports.find((x) => (x.link || '').includes('bbc.co.uk/sport/cricket') || (x.link || '').includes('bbc.com/sport/cricket'))?.link ||
     sports.find((x) => (x.link || '').includes('espncricinfo.com'))?.link;
-  const bbcSiLink = local.find((x) => (x.link || '').includes('bbci.co.uk') || (x.link || '').includes('bbc.com/sinhala'))?.link;
+  let bbcSiLink = local.find((x) => (x.link || '').includes('bbci.co.uk') || (x.link || '').includes('bbc.com/sinhala'))?.link;
+  if (!bbcSiLink) {
+    try {
+      const bbcRss = await fetch('https://feeds.bbci.co.uk/sinhala/rss.xml').then((r) => r.text());
+      bbcSiLink = (bbcRss.match(/<link>(https:\/\/www\.bbc\.com\/sinhala\/[^<]+)<\/link>/i) || [])[1]?.replace(/&amp;/g, '&');
+    } catch {}
+  }
 
   const fetchArt = async (link) =>
-    link ? getJson(`${BASE}/api/article?url=${encodeURIComponent(link)}&lang=si&t=${Date.now()}`) : null;
+    link ? getJson(`${BASE}/api/article?url=${encodeURIComponent(link)}&lang=si&v=${Date.now()}`) : null;
 
-  const [aHiru, aAda, aAj, aBbcW, aCric, aBbcSi] = await Promise.all([
-    fetchArt(hiruLink),
-    fetchArt(adaLink),
-    fetchArt(ajLink),
-    fetchArt(bbcWorldLink),
-    fetchArt(cricLink),
-    fetchArt(bbcSiLink),
-  ]);
+  // Fetch article checks sequentially to avoid simultaneous Gemini burst 429s
+  const aHiru = await fetchArt(hiruLink);
+  const aAda = await fetchArt(adaLink);
+  const aAj = await fetchArt(ajLink);
+  const aBbcW = await fetchArt(bbcWorldLink);
+  const aCric = await fetchArt(cricLink);
+  const aBbcSi = await fetchArt(bbcSiLink);
 
   const hiruP = aHiru?.json?.paragraphs || [];
   record(11, 'Article Hiru News >= 2 paragraphs', hiruP.length >= 2 && hiruP.join(' ').length > 120, `p=${hiruP.length} chars=${hiruP.join(' ').length}`);
