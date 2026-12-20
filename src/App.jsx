@@ -38,6 +38,7 @@ import Footer from './components/Footer';
 import { usePwaInstall } from './hooks/usePwaInstall';
 
 const NewsSection = lazy(() => import('./components/NewsSection'));
+const MultiSportsHub = lazy(() => import('./components/MultiSportsHub'));
 const WaterWeatherSection = lazy(() => import('./components/WaterWeatherSection'));
 const ServicesHubSection = lazy(() => import('./components/ServicesHubSection'));
 const EmergencyPage = lazy(() => import('./components/EmergencyPage'));
@@ -386,9 +387,9 @@ function DashboardShell() {
     await Promise.all([loadFeeds(), loadWeather()]);
   };
 
-  const criticalAlertCount = useMemo(
-    () => (alerts || []).filter((a) => a.severity === 'critical' || a.severity === 'high').length,
-    [alerts]
+  const hasLiveSports = Boolean(
+    sports?.scoreboards?.cricket?.some((m) => String(m.status || '').toUpperCase().includes('LIVE')) ||
+      sports?.liveMatch?.active
   );
 
   return (
@@ -398,114 +399,83 @@ function DashboardShell() {
         onRefresh={handleRefreshAll}
         isRefreshing={isRefreshing || weatherLoading}
         counts={{ alerts: alerts.length, highWater: spillingCount }}
+        hasLiveSports={hasLiveSports}
         isInstalled={pwa.isInstalled}
         onInstallClick={pwa.promptInstall}
         onOpenLocation={() => setLocationModalOpen(true)}
       />
       <LocationPromptBanner />
-      <HighRiskBanner alert={highRiskBanner} />
+      {activeTab === 'feed' && <HighRiskBanner alert={highRiskBanner} />}
 
-      <main className="flex-1 w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 pt-3.5 pb-28 space-y-4">
-        {/* TAB 1 (Default Home): Ultra-clean Global News Feed with optional 1-line Live Ticker */}
-        {activeTab === 'news' && (sports?.liveMatch?.active || criticalAlertCount > 0) && (
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            {sports?.liveMatch?.active && (
-              <button
-                type="button"
-                onClick={() => {
-                  setNewsInitialRegion('sports');
+      <main className="flex-1 w-full max-w-6xl min-w-0 mx-auto px-3.5 sm:px-6 pt-3.5 pb-28">
+        <div key={activeTab} className="anim-tab-panel space-y-4">
+          {/* TAB 1 (Default Home): Pure, clean Global News Feed — zero match/risk tickers */}
+          {/* TAB 2 (Sports): Dedicated Live Cricket, Football, Rugby, Tennis, F1 & Top Sports Stories */}
+          {/* TAB 3 (Alerts): Full Location Card, 5 Stat Cards, Community Pulse & All Alerts */}
+          {activeTab === 'feed' && (
+            <div className="space-y-4">
+              <LocationBar lastUpdated={lastUpdated} />
+              <StatsStrip
+                alerts={alerts}
+                waterCounts={waterData?.counts}
+                weather={weather}
+                highestNearRisk={highestNearRisk}
+              />
+              <CricketScoreBar
+                liveMatch={sports?.liveMatch}
+                onOpenSports={() => {
+                  setActiveTab('sports');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-border text-[11px] font-bold text-text hover:border-primary/50 shrink-0"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="font-mono">
-                  {sports.liveMatch.teamA} {sports.liveMatch.scoreA} vs {sports.liveMatch.teamB} {sports.liveMatch.scoreB}
-                </span>
-              </button>
-            )}
-            {criticalAlertCount > 0 && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('feed')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-danger/10 border border-danger/25 text-[11px] font-extrabold text-danger shrink-0"
-              >
-                <span>
-                  {lang === 'si'
-                    ? `⚠️ අධි අවදානම් දැනුම්දීම් ${criticalAlertCount}`
-                    : lang === 'ta'
-                    ? `⚠️ முக்கிய எச்சரிக்கைகள் ${criticalAlertCount}`
-                    : `⚠️ ${criticalAlertCount} High-Risk Alerts`}
-                </span>
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* TAB 2 (Alerts): Full Location Card, 5 Stat Cards, Community Pulse & All Alerts */}
-        {activeTab === 'feed' && (
-          <div className="space-y-4">
-            <LocationBar lastUpdated={lastUpdated} />
-            <StatsStrip
-              alerts={alerts}
-              waterCounts={waterData?.counts}
-              weather={weather}
-              highestNearRisk={highestNearRisk}
-            />
-            <CricketScoreBar
-              liveMatch={sports?.liveMatch}
-              onOpenSports={() => {
-                setNewsInitialRegion('sports');
-                setActiveTab('news');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            />
-            <CommunityPulse />
-            {alerts.length === 0 ? (
-              <div className="rounded-3xl bg-emerald-500/10 border border-emerald-500/30 p-5 flex items-center gap-3">
-                <CheckCircle2 className="w-6 h-6 text-emerald-500 shrink-0" />
-                <div>
-                  <div className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
-                    {lang === 'si'
-                      ? '✅ දැනට ප්‍රධාන ගංවතුර අවදානමක් නැත'
-                      : lang === 'ta'
-                      ? '✅ தற்போது பெரிய வெள்ள அபாயம் இல்லை'
-                      : '✅ No major flood warnings right now'}
+              />
+              <CommunityPulse />
+              {alerts.length === 0 ? (
+                <div className="rounded-3xl bg-emerald-500/10 border border-emerald-500/30 p-5 flex items-center gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-emerald-500 shrink-0" />
+                  <div>
+                    <div className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
+                      {lang === 'si'
+                        ? '✅ දැනට ප්‍රධාන ගංවතුර අවදානමක් නැත'
+                        : lang === 'ta'
+                        ? '✅ தற்போது பெரிய வெள்ள அபாயம் இல்லை'
+                        : '✅ No major flood warnings right now'}
+                    </div>
+                    <p className="text-xs text-muted mt-0.5">
+                      Data: Department of Irrigation, Sri Lanka via waterlevels.lk
+                    </p>
                   </div>
-                  <p className="text-xs text-muted mt-0.5">
-                    Data: Department of Irrigation, Sri Lanka via waterlevels.lk
-                  </p>
                 </div>
-              </div>
-            ) : (
-              <AlertsFeed alerts={alerts} />
+              ) : (
+                <AlertsFeed alerts={alerts} />
+              )}
+            </div>
+          )}
+          <Suspense fallback={<TabSkeleton />}>
+            {activeTab === 'news' && (
+              <NewsSection
+                news={news}
+                initialRegion={newsInitialRegion}
+                isLoading={isRefreshing}
+              />
             )}
-          </div>
-        )}
-        <Suspense fallback={<TabSkeleton />}>
-          {activeTab === 'news' && (
-            <NewsSection
-              news={news}
-              sports={sports}
-              initialRegion={newsInitialRegion}
-            />
-          )}
-          {activeTab === 'weather' && (
-            <WaterWeatherSection
-              weather={weather}
-              aqi={aqi}
-              weatherLoading={weatherLoading}
-              weatherError={weatherError}
-              onRetryWeather={loadWeather}
-              waterData={waterData}
-              nearestThree={nearestThree}
-              allWaterBodies={mapWaterList}
-              alerts={alerts}
-            />
-          )}
-          {activeTab === 'services' && <ServicesHubSection lottery={lottery} sports={sports} />}
-          {activeTab === 'emergency' && <EmergencyPage />}
-        </Suspense>
+            {activeTab === 'sports' && <MultiSportsHub sports={sports} />}
+            {activeTab === 'weather' && (
+              <WaterWeatherSection
+                weather={weather}
+                aqi={aqi}
+                weatherLoading={weatherLoading}
+                weatherError={weatherError}
+                onRetryWeather={loadWeather}
+                waterData={waterData}
+                nearestThree={nearestThree}
+                allWaterBodies={mapWaterList}
+                alerts={alerts}
+              />
+            )}
+            {activeTab === 'services' && <ServicesHubSection lottery={lottery} sports={sports} />}
+            {activeTab === 'emergency' && <EmergencyPage />}
+          </Suspense>
+        </div>
       </main>
 
       <Footer

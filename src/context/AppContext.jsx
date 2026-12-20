@@ -22,8 +22,9 @@ export function AppProvider({ children }) {
   const [activeTab, setActiveTab] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
-    if (['feed', 'news', 'weather', 'services', 'emergency'].includes(tab)) return tab;
+    if (['news', 'sports', 'feed', 'weather', 'services', 'emergency'].includes(tab)) return tab;
     const p = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+    if (p === '/sports' || p === '/cricket') return 'sports';
     if (p === '/alerts' || p === '/feed') return 'feed';
     if (p === '/weather') return 'weather';
     if (p === '/services') return 'services';

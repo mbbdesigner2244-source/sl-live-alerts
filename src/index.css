@@ -99,6 +99,69 @@
   animation: fairyTwinkle 2.4s ease-in-out infinite;
 }
 
+/* 60fps GPU-only Entrance, Tab Switch & Shimmer Animations */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.anim-card-enter {
+  opacity: 0;
+  animation: fadeSlideUp 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes tabCrossFade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.anim-tab-panel {
+  animation: tabCrossFade 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes skeletonShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  animation: skeletonShimmer 1.35s ease-in-out infinite;
+}
+
+@keyframes festiveShimmer {
+  0%, 100% { opacity: 0.88; transform: translate3d(0, 0, 0); }
+  50% { opacity: 1; transform: translate3d(0, -0.5px, 0); }
+}
+
+.festive-banner-glow {
+  animation: festiveShimmer 3.2s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
 @keyframes hatGentleTilt {
   0%, 100% { transform: rotate(-12deg) translateY(0); }
   50% { transform: rotate(-8deg) translateY(-1px); }
