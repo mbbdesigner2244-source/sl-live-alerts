@@ -216,8 +216,8 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
 
   return (
     <section className="space-y-4">
-      {/* Search & Untruncated Category Pills (animated entrance) */}
-      <div className="anim-search-up space-y-3">
+      {/* Sticky Search & Untruncated Category Pills right below the sticky Header */}
+      <div className="sticky top-[168px] sm:top-[164px] z-30 -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 pt-2 pb-2.5 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-border/40 anim-search-up space-y-2.5">
         <div className="relative">
           <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input

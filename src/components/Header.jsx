@@ -108,26 +108,39 @@ function BrandShieldLogo() {
         <circle cx="5.5" cy="23.5" r="4.2" fill="#ffffff" stroke="rgba(148,163,184,0.3)" strokeWidth="0.6" />
       </svg>
 
-      {/* True Horizontal 3D Coin Wrapper (rotateY ONLY) */}
+      {/* True Chunky 10px Extruded 3D Medallion Wrapper (10 slices -4px..+4px) */}
       <div className="logo-coin-spin relative w-10 h-10" style={{ transformStyle: 'preserve-3d' }}>
-        {/* Middle 3D thickness edge */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 rounded-2xl bg-emerald-600"
-          style={{ transform: 'translateZ(0px)' }}
-        />
+        {[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((z, idx) => (
+          <div
+            key={z}
+            aria-hidden="true"
+            className="absolute inset-0 rounded-2xl"
+            style={{
+              transform: `translateZ(${z}px)`,
+              backgroundColor: idx % 3 === 0 ? '#065f46' : idx % 3 === 1 ? '#047857' : '#059669',
+            }}
+          />
+        ))}
 
-        {/* Front Face */}
+        {/* Front Face (+5px) with 3D cushion & glossy bevel */}
         <div
-          className="logo-coin-face absolute inset-0 rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-600 text-white shadow-sm flex items-center justify-center ring-1 ring-emerald-400/35 overflow-hidden"
-          style={{ transform: 'translateZ(2px)', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
+          className="logo-coin-face absolute inset-0 rounded-2xl text-white flex items-center justify-center overflow-hidden"
+          style={{
+            transform: 'translateZ(5px)',
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+            background:
+              'radial-gradient(circle at 24% 20%, #34d399 0%, #059669 45%, #064e3b 100%)',
+            boxShadow:
+              'inset 0 2px 3px rgba(255,255,255,0.45), inset 0 -3px 5px rgba(0,0,0,0.4)',
+          }}
         >
           <span className="logo-coin-sheen pointer-events-none" aria-hidden="true" />
           <svg viewBox="0 0 32 32" className="w-5 h-5 relative z-10" fill="none" aria-hidden="true">
             <path
               d="M16 4L25 7.6V14.8C25 20.8 21.1 25.4 16 27.6C10.9 25.4 7 20.8 7 14.8V7.6L16 4Z"
               fill="white"
-              fillOpacity="0.95"
+              fillOpacity="0.96"
             />
             <path
               d="M11.8 15.8L14.7 18.7L20.5 12.6"
@@ -139,13 +152,17 @@ function BrandShieldLogo() {
           </svg>
         </div>
 
-        {/* Back Face (Gold/Emerald Metallic Shimmer Shield) */}
+        {/* Back Face (+5px rotated 180deg) — Gold/Emerald Metallic Shimmer */}
         <div
-          className="logo-coin-face absolute inset-0 rounded-2xl bg-gradient-to-br from-amber-500 via-emerald-600 to-teal-700 text-white shadow-sm flex items-center justify-center ring-1 ring-amber-300/60 overflow-hidden"
+          className="logo-coin-face absolute inset-0 rounded-2xl text-white flex items-center justify-center overflow-hidden"
           style={{
-            transform: 'rotateY(180deg) translateZ(2px)',
+            transform: 'rotateY(180deg) translateZ(5px)',
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
+            background:
+              'radial-gradient(circle at 24% 20%, #fcd34d 0%, #059669 52%, #064e3b 100%)',
+            boxShadow:
+              'inset 0 2px 3px rgba(255,255,255,0.45), inset 0 -3px 5px rgba(0,0,0,0.4)',
           }}
         >
           <svg viewBox="0 0 32 32" className="w-5 h-5 relative z-10" fill="none" aria-hidden="true">
@@ -217,11 +234,11 @@ export default function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full max-w-full glass-panel header-ice-edge">
+    <header className="sticky top-0 z-40 w-full max-w-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-md header-ice-edge shadow-sm overflow-visible">
       <FairyLightsStrand />
-      <div className="w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 pt-2.5 pb-2 space-y-2">
+      <div className="w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 pt-2 pb-1.5 space-y-1.5 overflow-visible">
         {/* ROW 1: Clear Brand Name (Left) + Balanced Icons strictly inside viewport (Right) */}
-        <div className="anim-header-drop flex items-center justify-between gap-1.5 min-w-0">
+        <div className="anim-header-drop flex items-center justify-between gap-1.5 min-w-0 overflow-visible">
           <div className="flex items-center gap-2 min-w-0 shrink">
             <BrandShieldLogo />
             <div className="flex items-center gap-1.5 min-w-0">
