@@ -54,17 +54,16 @@ function decodeUnicodeEscapes(str = '') {
 }
 
 function extractJsonLdBody(html, title = '') {
-  const m = html.match(/"articleBody"\s*:\s*""?([\s\S]*?)""?\s*(?:,\s*"[a-zA-Z]|\r?\n\s*})/i);
+  const m = html.match(/"articleBody"\s*:\s*""?([\s\S]*?)""?\s*\r?\n?\s*(?:,\s*"|\})/i);
   if (!m?.[1]) return [];
-  const raw = decodeUnicodeEscapes(m[1]);
-  const clean = decodeEntities(raw.replace(/<[^>]+>/g, '\n')).trim();
+  const raw = decodeUnicodeEscapes(m[1]).replace(/<br\s*\/?>/gi, '\n\n');
+  const clean = decodeEntities(raw.replace(/<[^>]+>/g, ' ')).trim();
   if (clean.length < 60) return [];
   const parts = clean
     .split(/\n{2,}|\r\n\r\n|\n+/)
     .map((x) => x.replace(/\s+/g, ' ').trim())
-    .filter((x) => x.length >= 25 && x !== title);
+    .filter((x) => x.length >= 20 && x !== title);
   if (parts.length === 1 && parts[0].length > 260) {
-    // Split long single block by Sinhala/English sentence boundaries into readable paragraphs
     const sentences = parts[0].split(/(?<=[.!?।])\s+/);
     const grouped = [];
     let cur = '';

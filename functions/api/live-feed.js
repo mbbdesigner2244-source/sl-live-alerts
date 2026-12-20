@@ -394,22 +394,140 @@ async function translateWithDeepSeek(titles, targetLang, apiKey) {
 
 async function translateWithGemini(titles, targetLang, apiKey) {
   const langName = targetLang === 'si' ? 'Sinhala' : 'Tamil';
-  const prompt = `Translate each English news headline in this JSON array into natural, idiomatic ${langName} as written by a Sri Lankan journalist. Return ONLY valid JSON: {"t": ["...", ...]}.\nInput: ${JSON.stringify(titles)}`;
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
-    }),
-  });
-  if (!res.ok) throw new Error(`Gemini ${res.status}`);
-  const data = await res.json();
-  const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-  const parsed = JSON.parse(txt);
-  if (Array.isArray(parsed.t) && parsed.t.length === titles.length) return parsed.t;
-  throw new Error('Gemini bad shape');
+  const prompt = `Translate EVERY English news headline in this JSON array into natural, fluent ${langName} (as written by a Sri Lankan journalist). Preserve exact array length (${titles.length}). Return ONLY valid JSON: {"t": ["...", ...]}.\nInput: ${JSON.stringify(titles)}`;
+  const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+  const errs = [];
+  for (const model of models) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+        }),
+      });
+      if (!res.ok) {
+        errs.push(`${model}:${res.status}`);
+        continue;
+      }
+      const data = await res.json();
+      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      const parsed = JSON.parse(txt);
+      if (Array.isArray(parsed.t) && parsed.t.length === titles.length) {
+        return { translated: parsed.t, model };
+      }
+      errs.push(`${model}:len=${parsed?.t?.length}`);
+    } catch (e) {
+      errs.push(`${model}:${e.message}`);
+    }
+  }
+  throw new Error(errs.join(' | '));
+}
+
+// Single combined batch translation across local + global + sports (stays WAY under Cloudflare 50 subrequest limit!)
+async function translateAllGroupsOnce(localItems, globalItems, sportsItems, targetLang, env) {
+  if (targetLang === 'en') {
+    return { local: localItems, global: globalItems, sports: sportsItems, method: 'none', translatedCount: 0, debug: {} };
+  }
+
+  const allRefs = [];
+  const collect = (arr, group) => {
+    arr.forEach((it, idx) => {
+      if (it.origLang !== targetLang && /[A-Za-z]{3,}/.test(it.title?.en || '')) {
+        allRefs.push({ group, idx, text: it.title.en.slice(0, 140) });
+      }
+    });
+  };
+  collect(localItems, 'local');
+  collect(globalItems, 'global');
+  collect(sportsItems, 'sports');
+
+  if (!allRefs.length) {
+    return { local: localItems, global: globalItems, sports: sportsItems, method: 'native', translatedCount: 0, debug: {} };
+  }
+
+  const titles = allRefs.map((r) => r.text);
+  const keyStr = `${targetLang}:all:${titles.slice(0, 6).join('|').slice(0, 160)}:${titles.length}`;
+  const cacheUrl = new Request(`https://sl-live-alerts.cache/tr-v4/${encodeURIComponent(keyStr)}`);
+  let cache = null;
+  let translated = null;
+  let method = 'none';
+  const debug = { needCount: titles.length, hasGemini: Boolean(env?.GEMINI_API_KEY), hasDeepSeek: Boolean(env?.DEEPSEEK_API_KEY) };
+
+  try {
+    cache = typeof caches !== 'undefined' ? caches.default : null;
+    if (cache) {
+      const hit = await cache.match(cacheUrl);
+      if (hit) {
+        const cached = await hit.json();
+        if (Array.isArray(cached) && cached.length === titles.length) {
+          translated = cached;
+          method = 'cache';
+        }
+      }
+    }
+  } catch (e) {
+    debug.cacheErr = e.message;
+  }
+
+  if (!translated && env?.GEMINI_API_KEY) {
+    try {
+      const res = await translateWithGemini(titles, targetLang, env.GEMINI_API_KEY);
+      translated = res.translated;
+      method = res.model;
+    } catch (e) {
+      debug.geminiErr = e.message;
+    }
+  }
+
+  if (!translated && env?.DEEPSEEK_API_KEY) {
+    try {
+      translated = await translateWithDeepSeek(titles, targetLang, env.DEEPSEEK_API_KEY);
+      method = 'deepseek';
+    } catch (e) {
+      debug.deepseekErr = e.message;
+    }
+  }
+
+  const didTranslate = translated && translated.some((t, i) => t && t !== titles[i]);
+  if (cache && didTranslate) {
+    try {
+      await cache.put(
+        cacheUrl,
+        new Response(JSON.stringify(translated), {
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1200' },
+        })
+      );
+    } catch {}
+  }
+
+  const outLocal = [...localItems];
+  const outGlobal = [...globalItems];
+  const outSports = [...sportsItems];
+  const buckets = { local: outLocal, global: outGlobal, sports: outSports };
+  let translatedCount = 0;
+
+  if (translated) {
+    allRefs.forEach((ref, pos) => {
+      const tr = String(translated[pos] || '').trim();
+      if (tr && tr !== ref.text) {
+        translatedCount++;
+        const item = buckets[ref.group][ref.idx];
+        buckets[ref.group][ref.idx] = {
+          ...item,
+          title: { ...item.title, [targetLang]: tr },
+          summary: {
+            ...item.summary,
+            [targetLang]: item.summary?.[targetLang] && item.origLang === targetLang ? item.summary[targetLang] : '',
+          },
+        };
+      }
+    });
+  }
+
+  return { local: outLocal, global: outGlobal, sports: outSports, method, translatedCount, debug };
 }
 
 async function translateOneMyMemory(text, targetLang) {
@@ -684,14 +802,13 @@ export async function onRequestGet(context) {
       fetchOtherScoreboards(),
     ]);
 
-    const [localTr, globalTr, sportsTr] = await Promise.all([
-      guaranteedBatchTranslate(localRes.items.slice(0, 40), lang, context.env, 'local'),
-      guaranteedBatchTranslate(globalRes.items.slice(0, 18), lang, context.env, 'global'),
-      guaranteedBatchTranslate(sportsRes.items.slice(0, 24), lang, context.env, 'sports'),
-    ]);
-
-    const totalTranslated = localTr.translatedCount + globalTr.translatedCount + sportsTr.translatedCount;
-    const primaryMethod = [globalTr.method, sportsTr.method, localTr.method].find((m) => m && m !== 'none' && m !== 'native') || 'none';
+    const trRes = await translateAllGroupsOnce(
+      localRes.items.slice(0, 40),
+      globalRes.items.slice(0, 18),
+      sportsRes.items.slice(0, 24),
+      lang,
+      context.env
+    );
 
     return new Response(
       JSON.stringify({
@@ -703,17 +820,13 @@ export async function onRequestGet(context) {
           ...sportsRes.status,
         },
         translationStatus: {
-          method: primaryMethod,
-          translatedCount: totalTranslated,
+          method: trRes.method,
+          translatedCount: trRes.translatedCount,
         },
-        translationDebug: {
-          local: localTr.debug,
-          global: globalTr.debug,
-          sports: sportsTr.debug,
-        },
-        counts: { local: localTr.items.length, international: globalTr.items.length, sports: sportsTr.items.length },
-        news: { local: localTr.items, international: globalTr.items },
-        sports: { scoreboards, articles: sportsTr.items },
+        translationDebug: trRes.debug,
+        counts: { local: trRes.local.length, international: trRes.global.length, sports: trRes.sports.length },
+        news: { local: trRes.local, international: trRes.global },
+        sports: { scoreboards, articles: trRes.sports },
       }),
       { status: 200, headers }
     );
