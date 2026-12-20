@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
-import { FileText, Download, Upload, Loader2, Check, Search } from 'lucide-react';
+import { FileText, Download, Upload, Loader2, Check, Search, Sparkles, Trash2 } from 'lucide-react';
 import { CV_TEMPLATES_250, CV_CATEGORIES } from './cvTemplates250';
 import { CvTemplateRenderer, A4_W, A4_H } from './CvTemplateRenderer';
 
@@ -323,6 +323,38 @@ function A4Document({ cv, layout, theme }) {
   );
 }
 
+const EMPTY_CV = {
+  photo: '',
+  fullName: '',
+  role: '',
+  phone: '',
+  email: '',
+  address: '',
+  summary: '',
+  experience: '',
+  education: '',
+  skills: '',
+  languages: '',
+  referees: '',
+};
+
+const SAMPLE_CV = {
+  photo: '',
+  fullName: 'Kasun Perera',
+  role: 'Software Engineer / Digital Marketing Executive',
+  phone: '+94 77 123 4567',
+  email: 'kasun.perera@email.com',
+  address: 'Colombo, Sri Lanka',
+  summary:
+    'Results-driven professional with 4+ years of experience delivering reliable projects, leading cross-functional teams, and solving real-world problems.',
+  experience:
+    'Senior Executive — ABC Holdings (2022–Present)\n• Improved reporting efficiency by 35%\n• Managed client delivery across Western Province',
+  education: 'BSc (Hons) in Information Technology — University of Colombo (2018–2022)',
+  skills: 'Project Management, React, Excel, Communication, Data Analysis, Leadership',
+  languages: 'Sinhala (Native), English (Fluent), Tamil (Working)',
+  referees: 'Nimal Silva — Director, ABC Holdings (+94 71 987 6543)',
+};
+
 export default function CvBuilderTool() {
   const [step, setStep] = useState('templates'); // 'templates' | 'edit'
   const [selectedId, setSelectedId] = useState(TEMPLATES_50[0].id);
@@ -332,22 +364,23 @@ export default function CvBuilderTool() {
   const previewWrapRef = useRef(null);
   const [previewScale, setPreviewScale] = useState(0.45);
 
-  const [cv, setCv] = useState({
-    photo: '',
-    fullName: 'Kasun Perera',
-    role: 'Software Engineer / Operations Executive',
-    phone: '+94 77 123 4567',
-    email: 'kasun.perera@email.com',
-    address: 'Colombo, Sri Lanka',
-    summary:
-      'Results-driven professional with 4+ years of experience delivering reliable projects, leading cross-functional teams, and solving real-world problems.',
-    experience:
-      'Senior Executive — ABC Holdings (2022–Present)\n• Improved reporting efficiency by 35%\n• Managed client delivery across Western Province',
-    education: 'BSc (Hons) in Information Technology — University of Colombo (2018–2022)',
-    skills: 'Project Management, React, Excel, Communication, Data Analysis, Leadership',
-    languages: 'Sinhala (Native), English (Fluent), Tamil (Working)',
-    referees: 'Nimal Silva — Director, ABC Holdings (+94 71 987 6543)',
-  });
+  const [cv, setCv] = useState(EMPTY_CV);
+
+  // Live preview fills subtle placeholder hints ONLY when a field is still empty; PDF export uses raw `cv`
+  const previewData = useMemo(() => ({
+    photo: cv.photo,
+    fullName: cv.fullName || 'Your Full Name',
+    role: cv.role || 'Your Job Title',
+    phone: cv.phone || '+94 77 XXX XXXX',
+    email: cv.email || 'yourname@email.com',
+    address: cv.address || 'City, Sri Lanka',
+    summary: cv.summary || 'Write a short 2–3 line summary about your skills, experience, and career goals...',
+    experience: cv.experience || 'Job Title — Company (2022–Present)\n• Key responsibilities and achievements',
+    education: cv.education || 'Degree / Diploma — Institute (Year)',
+    skills: cv.skills || 'Skill 1, Skill 2, Skill 3',
+    languages: cv.languages || 'Sinhala, English',
+    referees: cv.referees || 'Name — Designation, Company (Phone)',
+  }), [cv]);
 
   const activeTemplate = TEMPLATES_50.find((x) => x.id === selectedId) || TEMPLATES_50[0];
   const { layout, theme } = activeTemplate;
@@ -471,13 +504,13 @@ export default function CvBuilderTool() {
         </div>
       </div>
 
-      {/* 250-Template Gallery with Real WYSIWYG Scaled Thumbnails (12 per page) */}
+      {/* 250-Template Gallery with Real WYSIWYG Scaled Thumbnails (sample data) */}
       {step === 'templates' && (
         <TemplateGallery250
           templates={CV_TEMPLATES_250}
           categories={CV_CATEGORIES}
           selectedId={selectedId}
-          cvData={cv}
+          cvData={cv.fullName ? cv : SAMPLE_CV}
           onSelect={(id) => {
             setSelectedId(id);
             setStep('edit');
@@ -486,28 +519,144 @@ export default function CvBuilderTool() {
       )}
 
       {/* Edit Form + Exact Scaled A4 Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         {step === 'edit' && (
-          <div className="rounded-3xl bg-surface border border-border p-4 space-y-3 text-xs">
-            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-elevated border border-border cursor-pointer font-bold text-primary">
+          <div className="rounded-3xl bg-surface border border-border p-4 sm:p-5 flex flex-col gap-4 text-xs shadow-sm">
+            {/* Quick Action Buttons */}
+            <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-border">
+              <button
+                type="button"
+                onClick={() => setCv(SAMPLE_CV)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary/12 text-primary border border-primary/25 font-bold hover:bg-primary/20"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>✨ උදාහරණ දත්ත පුරවන්න (Fill Sample)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCv(EMPTY_CV)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-elevated text-muted border border-border font-bold hover:text-danger hover:border-danger/40"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>🗑️ සියල්ල හිස් කරන්න (Clear All)</span>
+              </button>
+            </div>
+
+            <label className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-surface-elevated border border-dashed border-primary/40 cursor-pointer font-bold text-primary hover:bg-primary/5">
               <Upload className="w-4 h-4" />
-              <span>Upload Profile Photo (Auto 1:1 Crop)</span>
+              <span>ඡායාරූපය එක් කරන්න / Upload Photo (Auto 1:1 Crop)</span>
               <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
             </label>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <input value={cv.fullName} onChange={(e) => setCv({ ...cv, fullName: e.target.value })} placeholder="Full Name" className="bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
-              <input value={cv.role} onChange={(e) => setCv({ ...cv, role: e.target.value })} placeholder="Job Title" className="bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
-              <input value={cv.phone} onChange={(e) => setCv({ ...cv, phone: e.target.value })} placeholder="Phone" className="bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
-              <input value={cv.email} onChange={(e) => setCv({ ...cv, email: e.target.value })} placeholder="Email" className="bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold text-text">සම්පූර්ණ නම (Full Name)</label>
+                <input
+                  value={cv.fullName}
+                  onChange={(e) => setCv({ ...cv, fullName: e.target.value })}
+                  placeholder="උදා: කසුන් පෙරේරා / Kasun Perera"
+                  className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2.5 text-text placeholder:text-muted/70 focus:outline-none focus:border-primary"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold text-text">රැකියා තනතුර (Job Title)</label>
+                <input
+                  value={cv.role}
+                  onChange={(e) => setCv({ ...cv, role: e.target.value })}
+                  placeholder="උදා: Digital Marketing Executive / Software Engineer"
+                  className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2.5 text-text placeholder:text-muted/70 focus:outline-none focus:border-primary"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold text-text">දුරකථන අංකය (Phone Number)</label>
+                <input
+                  value={cv.phone}
+                  onChange={(e) => setCv({ ...cv, phone: e.target.value })}
+                  placeholder="උදා: +94 77 123 4567"
+                  className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2.5 text-text placeholder:text-muted/70 focus:outline-none focus:border-primary"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold text-text">විද්‍යුත් තැපෑල (Email Address)</label>
+                <input
+                  type="email"
+                  value={cv.email}
+                  onChange={(e) => setCv({ ...cv, email: e.target.value })}
+                  placeholder="උදා: yourname@email.com"
+                  className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2.5 text-text placeholder:text-muted/70 focus:outline-none focus:border-primary"
+                />
+              </div>
             </div>
-            <input value={cv.address} onChange={(e) => setCv({ ...cv, address: e.target.value })} placeholder="Address" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
-            <textarea rows={3} value={cv.summary} onChange={(e) => setCv({ ...cv, summary: e.target.value })} placeholder="Profile Summary" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
-            <textarea rows={3} value={cv.experience} onChange={(e) => setCv({ ...cv, experience: e.target.value })} placeholder="Work Experience" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
-            <textarea rows={2} value={cv.education} onChange={(e) => setCv({ ...cv, education: e.target.value })} placeholder="Education" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
-            <input value={cv.skills} onChange={(e) => setCv({ ...cv, skills: e.target.value })} placeholder="Skills (comma separated)" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
-            <input value={cv.languages} onChange={(e) => setCv({ ...cv, languages: e.target.value })} placeholder="Languages" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
-            <input value={cv.referees} onChange={(e) => setCv({ ...cv, referees: e.target.value })} placeholder="Referees" className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-text" />
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold text-text">ලිපිනය / නගරය (Location / Address)</label>
+              <input
+                value={cv.address}
+                onChange={(e) => setCv({ ...cv, address: e.target.value })}
+                placeholder="උදා: අනුරාධපුර / Colombo, Sri Lanka"
+                className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2.5 text-text placeholder:text-muted/70 focus:outline-none focus:border-primary"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold text-text">ඔබ ගැන කෙටි හැඳින්වීමක් (Profile Summary)</label>
+              <textarea
+                value={cv.summary}
+                onChange={(e) => setCv({ ...cv, summary: e.target.value })}
+                placeholder="ඔබේ හැකියාවන්, පළපුරුද්ද සහ ඉලක්ක ගැන පේළි 2-3කින් ලියන්න..."
+                className="min-h-[96px] w-full resize-y bg-surface-elevated border border-border rounded-xl px-3 py-2.5 text-text placeholder:text-muted/70 focus:outline-none focus:border-primary leading-relaxed"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold text-text">රැකියා පළපුරුද්ද (Work Experience)</label>
+              <textarea
+                value={cv.experience}
+                onChange={(e) => setCv({ ...cv, experience: e.target.value })}
+                placeholder={'තනතුර — ආයතනය (2022–වර්තමානය)\n• ප්‍රධාන වගකීම් සහ ජයග්‍රහණ'}
+                className="min-h-[110px] w-full resize-y bg-surface-elevated border border-border rounded-xl px-3 py-2.5 text-text placeholder:text-muted/70 focus:outline-none focus:border-primary leading-relaxed"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold text-text">අධ්‍යාපන සුදුසුකම් (Education)</label>
+              <textarea
+                value={cv.education}
+                onChange={(e) => setCv({ ...cv, education: e.target.value })}
+                placeholder={'උපාධිය / ඩිප්ලෝමාව — ආයතනය (වර්ෂය)\nG.C.E. A/L & O/L සුදුසුකම්'}
+                className="min-h-[90px] w-full resize-y bg-surface-elevated border border-border rounded-xl px-3 py-2.5 text-text placeholder:text-muted/70 focus:outline-none focus:border-primary leading-relaxed"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold text-text">හැකියාවන් (Skills — කොමා වලින් වෙන් කරන්න)</label>
+              <input
+                value={cv.skills}
+                onChange={(e) => setCv({ ...cv, skills: e.target.value })}
+                placeholder="උදා: Graphic Design, Canva, Social Media Marketing, Excel"
+                className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2.5 text-text placeholder:text-muted/70 focus:outline-none focus:border-primary"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold text-text">භාෂා හැකියාවන් (Languages)</label>
+              <input
+                value={cv.languages}
+                onChange={(e) => setCv({ ...cv, languages: e.target.value })}
+                placeholder="උදා: Sinhala (Native), English (Fluent), Tamil (Basic)"
+                className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2.5 text-text placeholder:text-muted/70 focus:outline-none focus:border-primary"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold text-text">නිර්දේශකයින් (Referees)</label>
+              <textarea
+                value={cv.referees}
+                onChange={(e) => setCv({ ...cv, referees: e.target.value })}
+                placeholder="නම — තනතුර, ආයතනය (දුරකථන අංකය)"
+                className="min-h-[80px] w-full resize-y bg-surface-elevated border border-border rounded-xl px-3 py-2.5 text-text placeholder:text-muted/70 focus:outline-none focus:border-primary leading-relaxed"
+              />
+            </div>
           </div>
         )}
 
@@ -525,7 +674,7 @@ export default function CvBuilderTool() {
               transformOrigin: 'top left',
             }}
           >
-            <CvTemplateRenderer template={activeTemplate} data={cv} />
+            <CvTemplateRenderer template={activeTemplate} data={previewData} />
           </div>
         </div>
       </div>

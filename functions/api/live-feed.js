@@ -49,11 +49,17 @@ const GLOBAL_SPORTS_FEEDS = [
 ];
 
 const ESPN_SCOREBOARDS = [
-  { sport: 'football', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard' },
-  { sport: 'rugby', url: 'https://site.api.espn.com/apis/site/v2/sports/rugby/267979/scoreboard' },
-  { sport: 'tennis', url: 'https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard' },
-  { sport: 'f1', url: 'https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard' },
-  { sport: 'basketball', url: 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard' },
+  { sport: 'football', league: 'Premier League', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard' },
+  { sport: 'football', league: 'UEFA Champions League', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard' },
+  { sport: 'football', league: 'La Liga', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard' },
+  { sport: 'football', league: 'Serie A', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/scoreboard' },
+  { sport: 'football', league: 'Bundesliga', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/scoreboard' },
+  { sport: 'rugby', league: 'International Rugby', url: 'https://site.api.espn.com/apis/site/v2/sports/rugby/289234/scoreboard' },
+  { sport: 'rugby', league: 'Club Rugby', url: 'https://site.api.espn.com/apis/site/v2/sports/rugby/267979/scoreboard' },
+  { sport: 'tennis', league: 'ATP Tour', url: 'https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard' },
+  { sport: 'tennis', league: 'WTA Tour', url: 'https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard' },
+  { sport: 'f1', league: 'Formula 1', url: 'https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard' },
+  { sport: 'basketball', league: 'NBA', url: 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard' },
 ];
 
 function decodeEntities(str = '') {
@@ -806,20 +812,21 @@ async function guaranteedBatchTranslate(items, targetLang, env, cacheKeyTag) {
 }
 
 async function fetchOtherScoreboards() {
-  const out = {};
+  const out = { football: [], rugby: [], tennis: [], f1: [], basketball: [] };
   await Promise.allSettled(
-    ESPN_SCOREBOARDS.map(async ({ sport, url }) => {
+    ESPN_SCOREBOARDS.map(async ({ sport, league, url }) => {
       const raw = await fetchText(url, 4500);
       const data = JSON.parse(raw);
-      out[sport] = (data.events || []).slice(0, 8).map((ev) => {
+      const parsed = (data.events || []).slice(0, 6).map((ev) => {
         const comp = ev.competitions?.[0] || {};
         const competitors = comp.competitors || [];
+        const matchUrl = (ev.links || []).find((l) => /^https?:\/\//i.test(l.href || ''))?.href || '';
         return {
-          id: ev.id,
+          id: `${league.replace(/\W+/g, '')}-${ev.id}`,
           name: ev.name || ev.shortName || '',
           date: ev.date,
           venue: comp.venue?.fullName || '',
-          format: comp.notes?.[0]?.headline || ev.season?.slug || sport.toUpperCase(),
+          format: league || comp.notes?.[0]?.headline || sport.toUpperCase(),
           status: comp.status?.type?.shortDetail || ev.status?.type?.shortDetail || '',
           state: comp.status?.type?.state || 'pre',
           teamA: competitors[0]?.team?.shortDisplayName || competitors[0]?.team?.displayName || competitors[0]?.athlete?.displayName || '',
@@ -828,10 +835,27 @@ async function fetchOtherScoreboards() {
           teamB: competitors[1]?.team?.shortDisplayName || competitors[1]?.team?.displayName || competitors[1]?.athlete?.displayName || '',
           logoB: competitors[1]?.team?.logo || '',
           scoreB: competitors[1]?.score ?? '',
+          matchUrl,
         };
       });
+      if (!Array.isArray(out[sport])) out[sport] = [];
+      out[sport].push(...parsed);
     })
   );
+  // Sort each sport: Live ('in') -> Upcoming ('pre') -> Results ('post')
+  const rank = { in: 0, pre: 1, post: 2 };
+  for (const k of Object.keys(out)) {
+    const seen = new Set();
+    out[k] = out[k]
+      .filter((m) => {
+        const key = `${m.teamA}|${m.teamB}|${m.name}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .sort((a, b) => (rank[a.state] ?? 2) - (rank[b.state] ?? 2))
+      .slice(0, 14);
+  }
   return out;
 }
 

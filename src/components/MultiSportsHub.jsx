@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Trophy, Clock } from 'lucide-react';
+import { Trophy, Clock, ExternalLink } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { formatTimeAgo } from '../utils/geo';
@@ -300,7 +300,10 @@ export default function MultiSportsHub({ sports }) {
           return (
             <button
               key={s.id}
-              onClick={() => setSelectedSport(s.id)}
+              onClick={() => {
+                setSelectedSport(s.id);
+                setStatusFilter('all');
+              }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all shrink-0 ${
                 active
                   ? 'bg-primary text-primary-fg border-primary shadow-sm'
@@ -393,16 +396,45 @@ export default function MultiSportsHub({ sports }) {
                 )}
               </div>
 
-              {/* Dedicated Match Box Bottom Footer Strip */}
-              <div className="border-t border-slate-300/60 dark:border-slate-700/60 bg-sky-50 dark:bg-sky-950/40 px-3 py-2 text-[11px] font-bold text-sky-900 dark:text-sky-200 leading-snug">
-                {getBottomStripText(m, lang)}
+              {/* Dedicated Match Box Bottom Footer Strip + Direct Official Link */}
+              <div className="border-t border-slate-300/60 dark:border-slate-700/60 bg-sky-50 dark:bg-sky-950/40 px-3 py-2 text-[11px] font-bold text-sky-900 dark:text-sky-200 leading-snug flex flex-col gap-1.5">
+                <span>{getBottomStripText(m, lang)}</span>
+                {(m.matchUrl || m.link) && (
+                  <a
+                    href={m.matchUrl || m.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[10px] font-extrabold text-primary hover:underline self-end"
+                  >
+                    <span>
+                      {selectedSport === 'cricket'
+                        ? (lang === 'si' ? 'ESPNcricinfo සජීවී පුවරුව' : 'ESPNcricinfo Scorecard')
+                        : 'ESPN Match'}
+                    </span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl bg-surface border border-border p-5 text-center text-xs text-muted">
-          No matches in this filter right now — browse Top Stories below.
+        <div className="rounded-2xl bg-surface border border-border p-5 text-center space-y-2.5">
+          <p className="text-xs font-semibold text-muted">
+            {lang === 'si'
+              ? 'මේ මොහොතේ සජීවී තරග නොමැත — ඉදිරි සහ අවසන් තරග බලන්න.'
+              : lang === 'ta'
+              ? 'தற்போது நேரலை போட்டிகள் இல்லை — அனைத்து போட்டிகளையும் பார்க்கவும்.'
+              : 'No matches in this filter right now — view upcoming and recent results.'}
+          </p>
+          {statusFilter !== 'all' && (
+            <button
+              onClick={() => setStatusFilter('all')}
+              className="px-3.5 py-1.5 rounded-full bg-primary text-primary-fg text-xs font-bold"
+            >
+              {lang === 'si' ? 'සියලු තරග බලන්න' : lang === 'ta' ? 'அனைத்து போட்டிகள்' : 'View All Matches'}
+            </button>
+          )}
         </div>
       )}
 

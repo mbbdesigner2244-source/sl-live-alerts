@@ -297,6 +297,7 @@ function enrichMatch(m) {
     bottomText,
     chaseSummary: bottomText,
     statusText: bottomText,
+    matchUrl: m.matchUrl || m.link || '',
   };
 }
 
