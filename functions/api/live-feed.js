@@ -477,8 +477,29 @@ async function translateChunkedGtx(texts, targetLang) {
   return out;
 }
 
+// Method 1b: Google Chrome dict-chrome-ex endpoint (works well from edge workers)
+async function translateChunkedClients5(texts, targetLang) {
+  const out = [];
+  for (let i = 0; i < texts.length; i += 5) {
+    const batch = texts.slice(i, i + 5).map((t) => String(t || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 140));
+    const params = batch.map((t) => `q=${encodeURIComponent(t)}`).join('&');
+    const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=${targetLang}&${params}`;
+    const res = await fetch(url, { headers: { 'User-Agent': BROWSER_UA } });
+    if (!res.ok) throw new Error(`clients5 ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('clients5 bad shape');
+    batch.forEach((orig, idx) => {
+      const item = data[idx];
+      if (typeof item === 'string') out.push(item.trim());
+      else if (Array.isArray(item) && typeof item[0] === 'string') out.push(item[0].trim());
+      else out.push(orig);
+    });
+  }
+  return out;
+}
+
 async function guaranteedBatchTranslate(items, targetLang, env, cacheKeyTag) {
-  if (targetLang === 'en' || !items.length) return { items, method: 'none', translatedCount: 0 };
+  if (targetLang === 'en' || !items.length) return { items, method: 'none', translatedCount: 0, debug: {} };
   const needIdx = [];
   const titles = [];
   items.forEach((it, i) => {
@@ -487,13 +508,14 @@ async function guaranteedBatchTranslate(items, targetLang, env, cacheKeyTag) {
       titles.push(it.title.en);
     }
   });
-  if (!needIdx.length) return { items, method: 'native', translatedCount: 0 };
+  if (!needIdx.length) return { items, method: 'native', translatedCount: 0, debug: {} };
 
   const keyStr = `${targetLang}:${cacheKeyTag}:${titles.slice(0, 8).join('|').slice(0, 180)}`;
-  const cacheUrl = new Request(`https://sl-live-alerts.cache/tr-v2/${encodeURIComponent(keyStr)}`);
+  const cacheUrl = new Request(`https://sl-live-alerts.cache/tr-v3/${encodeURIComponent(keyStr)}`);
   let cache = null;
   let translated = null;
   let method = 'none';
+  const debug = { needCount: titles.length, hasDeepSeek: Boolean(env?.DEEPSEEK_API_KEY), hasGemini: Boolean(env?.GEMINI_API_KEY) };
 
   try {
     cache = typeof caches !== 'undefined' ? caches.default : null;
@@ -507,37 +529,71 @@ async function guaranteedBatchTranslate(items, targetLang, env, cacheKeyTag) {
         }
       }
     }
-  } catch {}
+  } catch (e) {
+    debug.cacheErr = e.message;
+  }
 
   if (!translated) {
-    // Method 1: Fast Chunked Google Translate (URL <= 900 chars)
+    // Method 1: Fast Chunked Google GTX
     try {
       const gtxOut = await translateChunkedGtx(titles, targetLang);
       if (gtxOut.some((t, i) => t && t !== titles[i])) {
         translated = gtxOut;
         method = 'google-gtx-chunked';
+      } else {
+        debug.gtxErr = 'unchanged';
       }
-    } catch {}
+    } catch (e) {
+      debug.gtxErr = e.message;
+    }
 
-    // Method 2: AI Backup (DeepSeek or Gemini)
+    // Method 2: clients5.google.com dict-chrome-ex
+    if (!translated) {
+      try {
+        const c5Out = await translateChunkedClients5(titles, targetLang);
+        if (c5Out.some((t, i) => t && t !== titles[i])) {
+          translated = c5Out;
+          method = 'clients5';
+        } else {
+          debug.c5Err = 'unchanged';
+        }
+      } catch (e) {
+        debug.c5Err = e.message;
+      }
+    }
+
+    // Method 3: AI Backup (DeepSeek then Gemini)
     if (!translated && env?.DEEPSEEK_API_KEY) {
       try {
         translated = await translateWithDeepSeek(titles, targetLang, env.DEEPSEEK_API_KEY);
         method = 'deepseek';
-      } catch {}
+      } catch (e) {
+        debug.deepseekErr = e.message;
+      }
     }
     if (!translated && env?.GEMINI_API_KEY) {
       try {
         translated = await translateWithGemini(titles, targetLang, env.GEMINI_API_KEY);
         method = 'gemini';
-      } catch {}
+      } catch (e) {
+        debug.geminiErr = e.message;
+      }
     }
 
-    // Method 3: MyMemory Backup
+    // Method 4: MyMemory Backup
     if (!translated) {
-      const results = await Promise.allSettled(titles.slice(0, 15).map((t) => translateOneMyMemory(t, targetLang)));
-      translated = titles.map((t, i) => (results[i]?.status === 'fulfilled' && results[i].value ? results[i].value : t));
-      if (translated.some((t, i) => t && t !== titles[i])) method = 'mymemory';
+      try {
+        const results = await Promise.allSettled(titles.slice(0, 15).map((t) => translateOneMyMemory(t, targetLang)));
+        const mmOut = titles.map((t, i) => (results[i]?.status === 'fulfilled' && results[i].value ? results[i].value : t));
+        if (mmOut.some((t, i) => t && t !== titles[i])) {
+          translated = mmOut;
+          method = 'mymemory';
+        } else {
+          debug.mmErr = 'unchanged';
+        }
+      } catch (e) {
+        debug.mmErr = e.message;
+      }
     }
 
     const didTranslate = translated && translated.some((t, i) => t && t !== titles[i]);
@@ -573,7 +629,7 @@ async function guaranteedBatchTranslate(items, targetLang, env, cacheKeyTag) {
       }
     });
   }
-  return { items: out, method, translatedCount };
+  return { items: out, method, translatedCount, debug };
 }
 
 async function fetchOtherScoreboards() {
@@ -649,6 +705,11 @@ export async function onRequestGet(context) {
         translationStatus: {
           method: primaryMethod,
           translatedCount: totalTranslated,
+        },
+        translationDebug: {
+          local: localTr.debug,
+          global: globalTr.debug,
+          sports: sportsTr.debug,
         },
         counts: { local: localTr.items.length, international: globalTr.items.length, sports: sportsTr.items.length },
         news: { local: localTr.items, international: globalTr.items },

@@ -54,6 +54,9 @@ function FlagImg({ iso, logo, fallback }) {
 }
 
 function getBottomStripText(m, lang) {
+  if (m.statusText && typeof m.statusText === 'object' && m.statusText[lang]) {
+    if (m.state === 'in') return m.statusText[lang];
+  }
   if (m.state === 'in') {
     let runs = m.runsNeeded;
     let balls = m.ballsRemaining;

@@ -21,13 +21,14 @@ const TEAM_FLAGS = {
 };
 
 const TEAM_ISO = {
-  'sri lanka': 'lk', 'sl-w': 'lk', 'sl-a': 'lk', 'sl': 'lk',
-  'india': 'in', 'ind-w': 'in', 'ind': 'in',
-  'australia': 'au', 'aus-w': 'au', 'aus': 'au',
-  'england': 'gb-eng', 'eng-w': 'gb-eng', 'eng': 'gb-eng',
-  'pakistan': 'pk', 'pak-w': 'pk', 'pak': 'pk',
-  'new zealand': 'nz', 'nz-w': 'nz', 'nz': 'nz',
-  'south africa': 'za', 'sa-w': 'za', 'sa': 'za',
+  'sri lanka': 'lk', 'sl-w': 'lk', 'sl-a': 'lk', 'sl-aw': 'lk', 'sl': 'lk',
+  'india': 'in', 'ind-w': 'in', 'in-w': 'in', 'in-a': 'in', 'in-aw': 'in', 'ind': 'in',
+  'australia': 'au', 'aus-w': 'au', 'au-a': 'au', 'au-aw': 'au', 'aus': 'au',
+  'england': 'gb-eng', 'eng-w': 'gb-eng', 'en-a': 'gb-eng', 'en-aw': 'gb-eng', 'eng': 'gb-eng',
+  'pakistan': 'pk', 'pak-w': 'pk', 'pk-w': 'pk', 'pak': 'pk',
+  'new zealand': 'nz', 'nz-w': 'nz', 'nz-a': 'nz', 'nz': 'nz',
+  'south africa': 'za', 'sa-w': 'za', 'sa-a': 'za', 'sa': 'za',
+  'west indies': 'jm', 'wi-w': 'jm', 'wi': 'jm',
   'bangladesh': 'bd', 'ban-w': 'bd', 'ban': 'bd',
   'afghanistan': 'af', 'afg': 'af',
   'zimbabwe': 'zw', 'zim': 'zw',
@@ -40,11 +41,119 @@ const TEAM_ISO = {
 };
 
 function getIso(name = '') {
-  const low = String(name || '').toLowerCase();
-  for (const [k, iso] of Object.entries(TEAM_ISO)) {
-    if (low === k || low.includes(k)) return iso;
+  const low = String(name || '').trim().toLowerCase();
+  if (TEAM_ISO[low]) return TEAM_ISO[low];
+  // Match longer keys first to avoid "sa" matching unrelated strings
+  const keys = Object.keys(TEAM_ISO).sort((a, b) => b.length - a.length);
+  for (const k of keys) {
+    const re = new RegExp(`(^|[^a-z])${k.replace(/-/g, '[- ]')}([^a-z]|$)`, 'i');
+    if (re.test(low)) return TEAM_ISO[k];
   }
   return '';
+}
+
+function enrichMatch(m) {
+  const rawScoreA = String(m.scoreA || '');
+  const rawScoreB = String(m.scoreB || '');
+  const targetMatch = rawScoreA.match(/target\s+(\d+)/i) || rawScoreB.match(/target\s+(\d+)/i);
+  const target = m.target || (targetMatch ? Number(targetMatch[1]) : null);
+
+  // Strip ", target 333" from both display scores cleanly
+  const cleanDisplay = (s) =>
+    String(s || '')
+      .replace(/,?\s*target\s+\d+/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const scoreA = cleanDisplay(rawScoreA);
+  const scoreB = cleanDisplay(rawScoreB);
+
+  // Determine which side is chasing (the side whose original score string contained "target")
+  const chasingRaw = rawScoreA.match(/target\s+\d+/i)
+    ? rawScoreA
+    : rawScoreB.match(/target\s+\d+/i)
+    ? rawScoreB
+    : '';
+  const chasingScore = cleanDisplay(chasingRaw);
+
+  let runsNeeded = m.runsNeeded ?? null;
+  let ballsRemaining = m.ballsRemaining ?? null;
+  let rrr = m.rrr || '';
+  let crr = m.crr || '';
+  let isTest = Boolean(m.isTest);
+
+  // Parse overs like "(27.1/50 ov)" or "(3 ov)"
+  const ovInfoMatch = chasingScore.match(/\(([^)]+)\)/);
+  const ovInfo = ovInfoMatch?.[1] || m.oversInfo || '';
+  const maxOvMatch = ovInfo.match(/\/(\d+)\s*ov/i);
+  const maxOvers = maxOvMatch ? Number(maxOvMatch[1]) : null;
+  if (!maxOvers && (chasingScore.includes('&') || /test/i.test(`${m.format} ${m.series}`))) {
+    isTest = true;
+  }
+
+  // Extract LAST innings runs (handles "363 & 9/0" -> 9 AND "162/2" -> 162)
+  const beforeParen = chasingScore.split('(')[0].trim();
+  const lastInnings = beforeParen.split('&').pop().trim();
+  const curRunsMatch = lastInnings.match(/^(\d+)/);
+  const curRuns = curRunsMatch ? Number(curRunsMatch[1]) : null;
+
+  if (m.state === 'in' && target && curRuns != null) {
+    if (runsNeeded == null) runsNeeded = Math.max(0, target - curRuns);
+    const curOvMatch = ovInfo.match(/^(\d+)(?:\.(\d))?/);
+    if (curOvMatch) {
+      const ballsBowled = Number(curOvMatch[1]) * 6 + Number(curOvMatch[2] || 0);
+      if (ballsBowled > 0 && !crr) {
+        crr = ((curRuns / ballsBowled) * 6).toFixed(2);
+      }
+      if (maxOvers && ballsRemaining == null) {
+        ballsRemaining = Math.max(0, maxOvers * 6 - ballsBowled);
+      }
+    }
+    if (!rrr && runsNeeded > 0 && ballsRemaining > 0) {
+      rrr = ((runsNeeded / ballsRemaining) * 6).toFixed(2);
+    }
+  }
+
+  // Build localized statusText (guaranteed Sinhala/English/Tamil chase strip!)
+  let statusText = { si: m.status || '', en: m.status || '', ta: m.status || '' };
+  if (m.state === 'in') {
+    if (target && runsNeeded != null && runsNeeded > 0 && ballsRemaining != null && ballsRemaining > 0) {
+      const rrrPart = rrr ? ` • RRR: ${rrr}` : '';
+      statusText = {
+        si: `🎯 තව බෝල ${ballsRemaining}කින් ලකුණු ${runsNeeded}ක් අවශ්‍යයි${rrrPart}`,
+        en: `🎯 Need ${runsNeeded} runs in ${ballsRemaining} balls${rrrPart}`,
+        ta: `🎯 ${ballsRemaining} பந்துகளில் ${runsNeeded} ஓட்டங்கள் தேவை${rrrPart}`,
+      };
+    } else if (target && runsNeeded != null && runsNeeded > 0) {
+      statusText = {
+        si: `🎯 ජයග්‍රහණයට තව ලකුණු ${runsNeeded}ක් අවශ්‍යයි (ඉලක්කය: ${target})`,
+        en: `🎯 Need ${runsNeeded} more runs to win (Target: ${target})`,
+        ta: `🎯 வெற்றிக்கு மேலும் ${runsNeeded} ஓட்டங்கள் தேவை (இலக்கு: ${target})`,
+      };
+    } else {
+      const crrPart = crr ? ` • CRR: ${crr}` : '';
+      statusText = {
+        si: `🔴 සජීවීව ක්‍රියාත්මකයි${crrPart}`,
+        en: `🔴 Live in progress${crrPart}`,
+        ta: `🔴 நேரலை போட்டி${crrPart}`,
+      };
+    }
+  }
+
+  return {
+    ...m,
+    isoA: m.isoA || getIso(m.teamA),
+    isoB: m.isoB || getIso(m.teamB),
+    scoreA,
+    scoreB,
+    target,
+    isTest,
+    runsNeeded,
+    ballsRemaining,
+    crr,
+    rrr,
+    statusText,
+  };
 }
 
 function cleanScoreInfo(raw = '') {
@@ -336,6 +445,7 @@ export async function onRequestGet() {
   }
 
   const finalMatches = [...map.values()]
+    .map(enrichMatch)
     .sort((x, y) => priorityScore(y) - priorityScore(x))
     .slice(0, 16);
 

@@ -44,7 +44,49 @@ function extractMeta(html, names) {
   return '';
 }
 
-function extractParagraphs(html) {
+function decodeUnicodeEscapes(str = '') {
+  return String(str)
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\n/g, '\n')
+    .replace(/\\r/g, '\n')
+    .replace(/\\"/g, '"')
+    .replace(/\\\//g, '/');
+}
+
+function extractJsonLdBody(html, title = '') {
+  const m = html.match(/"articleBody"\s*:\s*""?([\s\S]*?)""?\s*(?:,\s*"[a-zA-Z]|\r?\n\s*})/i);
+  if (!m?.[1]) return [];
+  const raw = decodeUnicodeEscapes(m[1]);
+  const clean = decodeEntities(raw.replace(/<[^>]+>/g, '\n')).trim();
+  if (clean.length < 60) return [];
+  const parts = clean
+    .split(/\n{2,}|\r\n\r\n|\n+/)
+    .map((x) => x.replace(/\s+/g, ' ').trim())
+    .filter((x) => x.length >= 25 && x !== title);
+  if (parts.length === 1 && parts[0].length > 260) {
+    // Split long single block by Sinhala/English sentence boundaries into readable paragraphs
+    const sentences = parts[0].split(/(?<=[.!?।])\s+/);
+    const grouped = [];
+    let cur = '';
+    for (const s of sentences) {
+      if ((cur + ' ' + s).length > 320 && cur.length > 60) {
+        grouped.push(cur.trim());
+        cur = s;
+      } else {
+        cur = cur ? `${cur} ${s}` : s;
+      }
+    }
+    if (cur.trim()) grouped.push(cur.trim());
+    return grouped.filter((g) => g !== title);
+  }
+  return parts;
+}
+
+function extractParagraphs(html, title = '') {
+  // 1. Try JSON-LD articleBody first (works great for Hiru News even with broken double quotes!)
+  const ldParagraphs = extractJsonLdBody(html, title);
+  if (ldParagraphs.length >= 2) return ldParagraphs.slice(0, 20);
+
   // Remove scripts, styles, nav, header, footer, aside, noscript
   let cleaned = html
     .replace(/<(script|style|noscript|svg|iframe|form|nav|header|footer|aside)[\s\S]*?<\/\1>/gi, ' ');
@@ -57,13 +99,15 @@ function extractParagraphs(html) {
     cleaned = articleMatch[1];
   }
 
+  // Convert <br><br> into paragraph delimiters for sites that don't wrap in <p>
   const pMatches = cleaned.match(/<p[^>]*>([\s\S]*?)<\/p>/gi) || [];
   const paragraphs = [];
   const seen = new Set();
 
   for (const p of pMatches) {
     const txt = stripTags(p);
-    if (txt.length < 40) continue;
+    if (txt.length < 35) continue;
+    if (title && txt.toLowerCase() === title.toLowerCase()) continue;
     if (/cookie|subscribe|newsletter|all rights reserved|follow us|advertisement|copyright|privacy policy|read more:|share this/i.test(txt)) {
       continue;
     }
@@ -73,7 +117,9 @@ function extractParagraphs(html) {
     paragraphs.push(txt);
     if (paragraphs.length >= 20) break;
   }
-  return paragraphs;
+
+  if (paragraphs.length >= 2) return paragraphs;
+  return ldParagraphs.length > 0 ? ldParagraphs : paragraphs;
 }
 
 function isMostlyEnglish(text = '') {
@@ -190,7 +236,7 @@ export async function onRequestGet(context) {
     const image = enforceHttps(extractMeta(html, ['og:image', 'twitter:image']));
     const publishedAt = extractMeta(html, ['article:published_time', 'og:updated_time', 'publishdate']);
     const title = stripTags(extractMeta(html, ['og:title', 'twitter:title']));
-    const rawParagraphs = extractParagraphs(html);
+    const rawParagraphs = extractParagraphs(html, title);
     const paragraphs = await translateParagraphs(rawParagraphs, lang, context.env);
 
     return new Response(
