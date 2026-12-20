@@ -41,41 +41,91 @@ function FairyLightsStrand() {
 
 function BrandShieldLogo() {
   return (
-    <div className="relative flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-600 text-white shadow-sm shrink-0 overflow-visible">
+    <div className="relative w-10 h-10 shrink-0 overflow-visible select-none">
+      {/* Magical Twinkling Christmas Stars synced with 5s spin */}
       <svg
-        viewBox="0 0 40 28"
-        className="no-print santa-hat-anim absolute -top-3 -left-1.5 w-7 h-5 pointer-events-none z-10"
-        fill="none"
+        viewBox="0 0 12 12"
         aria-hidden="true"
+        className="no-print magic-star magic-star-1 absolute -top-2.5 -right-2 w-3.5 h-3.5 pointer-events-none z-20"
+        fill="#fbbf24"
       >
-        <defs>
-          <linearGradient id="santaVelvet" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#dc2626" />
-            <stop offset="100%" stopColor="#991b1b" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M5 20C7 8 18 2 31 11C33 12.5 34.5 14 36 16L25 18C22 14 17 14 14 19L5 20Z"
-          fill="url(#santaVelvet)"
-        />
-        <rect x="3" y="17" width="24" height="5.5" rx="2.75" fill="#f8fafc" />
-        <circle cx="35.5" cy="16.5" r="3.4" fill="#ffffff" />
+        <path d="M6 0L7.5 4.5L12 6L7.5 7.5L6 12L4.5 7.5L0 6L4.5 4.5L6 0Z" />
+      </svg>
+      <svg
+        viewBox="0 0 12 12"
+        aria-hidden="true"
+        className="no-print magic-star magic-star-2 absolute -bottom-1.5 -left-2.5 w-3 h-3 pointer-events-none z-20"
+        fill="#ffffff"
+      >
+        <path d="M6 0L7.5 4.5L12 6L7.5 7.5L6 12L4.5 7.5L0 6L4.5 4.5L6 0Z" />
+      </svg>
+      <svg
+        viewBox="0 0 12 12"
+        aria-hidden="true"
+        className="no-print magic-star magic-star-3 absolute -bottom-2 -right-1.5 w-2.5 h-2.5 pointer-events-none z-20"
+        fill="#7dd3fc"
+      >
+        <path d="M6 0L7.5 4.5L12 6L7.5 7.5L6 12L4.5 7.5L0 6L4.5 4.5L6 0Z" />
       </svg>
 
-      <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" aria-hidden="true">
-        <path
-          d="M16 4L25 7.6V14.8C25 20.8 21.1 25.4 16 27.6C10.9 25.4 7 20.8 7 14.8V7.6L16 4Z"
-          fill="white"
-          fillOpacity="0.95"
-        />
-        <path
-          d="M11.8 15.8L14.7 18.7L20.5 12.6"
-          stroke="#047857"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      {/* Logo + Santa Hat (spins smoothly every 5s) */}
+      <div className="logo-magic-spin relative flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-600 text-white shadow-sm overflow-visible">
+        {/* Perfectly angled Santa Hat: tip bends gracefully OUTSIDE the top-left corner */}
+        <svg
+          viewBox="0 0 48 36"
+          className="no-print absolute -top-4 -left-3.5 w-10 h-7 pointer-events-none z-10"
+          fill="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="santaVelvet" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ef4444" />
+              <stop offset="55%" stopColor="#dc2626" />
+              <stop offset="100%" stopColor="#991b1b" />
+            </linearGradient>
+          </defs>
+          {/* Main velvet body draping out to the left */}
+          <path
+            d="M42 22 C38 9, 25 2, 12 9 C7 12, 4 17, 5 22 L11 21 C12 16, 15 14, 19 15 C22 16, 20 20, 17 24 L42 22 Z"
+            fill="url(#santaVelvet)"
+          />
+          {/* Subtle velvet shine highlight */}
+          <path
+            d="M36 17 C33 10, 25 7, 17 10"
+            stroke="rgba(255,255,255,0.38)"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          {/* Curved fluffy white fur brim resting across top of logo */}
+          <rect
+            x="16"
+            y="19"
+            width="28"
+            height="6.5"
+            rx="3.25"
+            fill="#f8fafc"
+            stroke="rgba(148,163,184,0.35)"
+            strokeWidth="0.6"
+          />
+          {/* Fluffy pom-pom clearly hanging OUTSIDE the left edge */}
+          <circle cx="5.5" cy="23.5" r="4.2" fill="#ffffff" stroke="rgba(148,163,184,0.3)" strokeWidth="0.6" />
+        </svg>
+
+        <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" aria-hidden="true">
+          <path
+            d="M16 4L25 7.6V14.8C25 20.8 21.1 25.4 16 27.6C10.9 25.4 7 20.8 7 14.8V7.6L16 4Z"
+            fill="white"
+            fillOpacity="0.95"
+          />
+          <path
+            d="M11.8 15.8L14.7 18.7L20.5 12.6"
+            stroke="#047857"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
     </div>
   );
 }

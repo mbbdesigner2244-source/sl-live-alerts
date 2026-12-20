@@ -238,6 +238,57 @@
   will-change: transform, opacity;
 }
 
+/* Silky 5-second Magical Christmas Logo Spin + Twinkling Stars (GPU-only) */
+@keyframes logoMagicSpin {
+  0%, 72% {
+    transform: rotate(0deg) scale(1);
+  }
+  80% {
+    transform: rotate(-10deg) scale(1.04);
+  }
+  92% {
+    transform: rotate(366deg) scale(1.08);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+.logo-magic-spin {
+  animation: logoMagicSpin 5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+@keyframes magicStarBurst {
+  0%, 68% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  82% {
+    opacity: 1;
+    transform: scale(1.22) rotate(90deg);
+  }
+  95% {
+    opacity: 0.7;
+    transform: scale(0.85) rotate(180deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(220deg);
+  }
+}
+
+.magic-star {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: magicStarBurst 5s ease-in-out infinite;
+}
+
+.magic-star-1 { animation-delay: 0s; }
+.magic-star-2 { animation-delay: 0.14s; }
+.magic-star-3 { animation-delay: 0.28s; }
+
 @keyframes hatGentleTilt {
   0%, 100% { transform: rotate(-12deg) translateY(0); }
   50% { transform: rotate(-8deg) translateY(-1px); }
