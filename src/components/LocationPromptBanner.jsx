@@ -1,6 +1,7 @@
 import React from 'react';
 import { MapPin, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { ButtonSnowCap } from './SnowCap';
 
 export default function LocationPromptBanner() {
   const { showLocationPrompt, detectGps, dismissLocationPrompt, t } = useApp();
@@ -21,8 +22,9 @@ export default function LocationPromptBanner() {
         <div className="flex items-center justify-end gap-2 shrink-0">
           <button
             onClick={detectGps}
-            className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-primary text-primary-fg text-xs font-bold hover:opacity-90 transition-opacity"
+            className="snow-cap-btn flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-primary text-primary-fg text-xs font-bold hover:opacity-90 transition-opacity"
           >
+            <ButtonSnowCap />
             {t.location.enableBtn}
           </button>
           <button

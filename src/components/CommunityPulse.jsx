@@ -3,6 +3,7 @@ import { Radio } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { getItemEngagement, toggleReaction, getUserReactions } from '../services/firebaseService';
+import { CardSnowDrift } from './SnowCap';
 
 const PULSE_OPTIONS = [
   { key: 'rain', emoji: '🌧️', color: 'bg-sky-500' },
@@ -51,7 +52,8 @@ export default function CommunityPulse() {
   );
 
   return (
-    <div className="rounded-3xl bg-surface border border-border p-4 shadow-sm space-y-3">
+    <div className="snow-cap-card rounded-3xl bg-surface border border-border p-4 shadow-sm space-y-3">
+      <CardSnowDrift variant="right-heavy" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-extrabold text-text flex items-center gap-1.5">

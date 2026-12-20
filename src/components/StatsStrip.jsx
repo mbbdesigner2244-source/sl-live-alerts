@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bell, ShieldAlert, Waves, ThermometerSun, Droplets } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { CardSnowDrift } from './SnowCap';
 
 export default function StatsStrip({ alerts, waterCounts, weather, highestNearRisk }) {
   const { t, setActiveTab } = useApp();
@@ -66,12 +67,14 @@ export default function StatsStrip({ alerts, waterCounts, weather, highestNearRi
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {cards.map((c, idx) => {
           const Icon = c.icon;
+          const variants = ['left-heavy', 'center-mound', 'right-heavy'];
           return (
             <button
               key={idx}
               onClick={c.onClick}
-              className="card-border text-left rounded-2xl bg-surface border border-border p-3 hover:border-primary/50 hover:bg-surface-elevated transition-all group"
+              className="snow-cap-card card-border text-left rounded-2xl bg-surface border border-border p-3 hover:border-primary/50 hover:bg-surface-elevated transition-all group"
             >
+              <CardSnowDrift variant={variants[idx % variants.length]} />
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="text-[11px] font-semibold text-muted truncate">{c.label}</span>
                 <Icon className={`w-4 h-4 shrink-0 ${c.tone} group-hover:scale-110 transition-transform`} />

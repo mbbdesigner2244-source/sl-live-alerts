@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LANGUAGES, THEME_MODES, pickText } from '../i18n/translations';
+import { ButtonSnowCap } from './SnowCap';
 
 function FairyLightsStrand() {
   const colors = ['#fbbf24', '#e11d48', '#10b981', '#38bdf8'];
@@ -79,7 +80,7 @@ function BrandShieldLogo() {
   );
 }
 
-export default function Header({ onRefresh, isRefreshing, counts = {}, snowEnabled = true, onToggleSnow }) {
+export default function Header({ onRefresh, isRefreshing, counts = {} }) {
   const {
     lang,
     setLang,
@@ -112,7 +113,7 @@ export default function Header({ onRefresh, isRefreshing, counts = {}, snowEnabl
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full max-w-full glass-panel border-b border-border/70">
+    <header className="sticky top-0 z-40 w-full max-w-full glass-panel border-b border-border/70 header-ice-edge">
       <FairyLightsStrand />
       <div className="w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 pt-3 pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -184,20 +185,6 @@ export default function Header({ onRefresh, isRefreshing, counts = {}, snowEnabl
               {notifActive ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
             </button>
 
-            {onToggleSnow && (
-              <button
-                onClick={onToggleSnow}
-                title={snowEnabled ? 'Pause snowfall' : 'Resume snowfall'}
-                className={`no-print px-2 py-1.5 rounded-xl border text-xs transition-colors ${
-                  snowEnabled
-                    ? 'bg-sky-500/15 border-sky-500/35 text-sky-600 dark:text-sky-300'
-                    : 'bg-surface-elevated border-border text-muted opacity-70'
-                }`}
-              >
-                ❄️
-              </button>
-            )}
-
             <button
               onClick={cycleThemeMode}
               title={`${t.theme}: ${pickText(currentThemeObj.label, lang)}`}
@@ -251,13 +238,14 @@ export default function Header({ onRefresh, isRefreshing, counts = {}, snowEnabl
                   className={`relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 px-1 sm:px-2 rounded-xl text-[10px] sm:text-xs font-bold transition-all min-w-0 border ${
                     active
                       ? item.isSos
-                        ? 'bg-danger text-white border-danger shadow-sm'
-                        : 'bg-primary text-primary-fg border-primary shadow-sm'
+                        ? 'snow-cap-btn bg-danger text-white border-danger shadow-sm'
+                        : 'snow-cap-btn bg-primary text-primary-fg border-primary shadow-sm'
                       : item.isSos
                       ? 'bg-danger/10 text-danger border-danger/20 hover:bg-danger/15'
                       : 'bg-surface-elevated/70 text-muted border-transparent hover:text-text hover:border-border'
                   }`}
                 >
+                  {active && <ButtonSnowCap />}
                   <div className="relative shrink-0">
                     <Icon className="w-4 h-4" />
                     {item.badge > 0 && (

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { FooterSnowGround } from './SnowCap';
 
 export default function Footer({ lastUpdated }) {
   const { t } = useApp();
@@ -27,6 +28,7 @@ export default function Footer({ lastUpdated }) {
           </span>
         )}
       </div>
+      <FooterSnowGround />
     </footer>
   );
 }

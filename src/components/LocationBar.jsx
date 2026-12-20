@@ -3,6 +3,7 @@ import { MapPin, LocateFixed, Loader2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { SRI_LANKA_DISTRICTS } from '../data/sriLankaDistricts';
 import { pickText } from '../i18n/translations';
+import { ButtonSnowCap } from './SnowCap';
 
 export default function LocationBar({ lastUpdated }) {
   const { lang, t, districtId, selectDistrict, coords, localityName, gpsStatus, detectGps } = useApp();
@@ -32,12 +33,13 @@ export default function LocationBar({ lastUpdated }) {
           <button
             onClick={detectGps}
             disabled={gpsStatus === 'loading'}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+            className={`snow-cap-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
               gpsStatus === 'active'
                 ? 'bg-success/15 text-success border-success/40'
                 : 'bg-surface-elevated text-text border-border hover:border-primary hover:text-primary'
             }`}
           >
+            <ButtonSnowCap />
             {gpsStatus === 'loading' ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (

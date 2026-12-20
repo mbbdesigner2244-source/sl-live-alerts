@@ -1,0 +1,104 @@
+/* ============================================================================
+   SL Live Alerts — Ultra-Luxury 3D Snow Caps, Frost Drifts & Winter Ground
+   Light & Dark Theme Contrast Polished + Print/PDF Safe
+   ============================================================================ */
+
+.snow-cap-btn {
+  position: relative;
+  overflow: visible !important;
+}
+
+.snow-cap-btn-svg {
+  position: absolute;
+  top: -6px;
+  left: 4%;
+  width: 92%;
+  height: 14px;
+  pointer-events: none;
+  z-index: 20;
+  filter: drop-shadow(0 2px 2px rgba(14, 116, 144, 0.28));
+}
+
+[data-theme='dark'] .snow-cap-btn-svg {
+  filter: drop-shadow(0 2px 4px rgba(2, 6, 23, 0.55));
+}
+
+.snow-cap-btn-circle {
+  position: absolute;
+  top: -7px;
+  left: 10%;
+  width: 80%;
+  height: 14px;
+  pointer-events: none;
+  z-index: 20;
+  filter: drop-shadow(0 2px 2px rgba(14, 116, 144, 0.28));
+}
+
+[data-theme='dark'] .snow-cap-btn-circle {
+  filter: drop-shadow(0 2px 4px rgba(2, 6, 23, 0.55));
+}
+
+.snow-cap-card {
+  position: relative;
+  overflow: visible !important;
+}
+
+.snow-cap-card-svg {
+  position: absolute;
+  top: -7px;
+  left: 2%;
+  width: 96%;
+  height: 16px;
+  pointer-events: none;
+  z-index: 15;
+  filter: drop-shadow(0 2px 2px rgba(14, 116, 144, 0.24));
+}
+
+[data-theme='dark'] .snow-cap-card-svg {
+  filter: drop-shadow(0 2px 5px rgba(2, 6, 23, 0.6));
+}
+
+/* Subtle header icy bottom edge glow */
+.header-ice-edge {
+  box-shadow: 0 4px 16px -6px rgba(56, 189, 248, 0.28);
+}
+
+[data-theme='dark'] .header-ice-edge {
+  box-shadow: 0 4px 20px -6px rgba(186, 230, 253, 0.2);
+}
+
+/* Subtle sparkle pulse on frost crystals */
+@keyframes frostSparkle {
+  0%, 100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+
+.frost-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: frostSparkle 3.2s ease-in-out infinite;
+}
+
+/* Footer Snowdrift Ground Mound */
+.footer-snowdrift {
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Print / PDF safety — hide all decorative snow & winter layers */
+@media print {
+  #sl-christmas-snowfall,
+  .snow-cap-btn-svg,
+  .snow-cap-btn-circle,
+  .snow-cap-card-svg,
+  .footer-snowdrift,
+  .no-print {
+    display: none !important;
+  }
+}
