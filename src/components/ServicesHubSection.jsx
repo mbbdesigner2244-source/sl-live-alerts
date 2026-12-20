@@ -42,6 +42,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { SRI_LANKA_DISTRICTS } from '../data/sriLankaDistricts';
+import { SERVICE_CATEGORIES, SERVICES_META } from '../data/servicesCatalog';
 import RatesSection from './RatesSection';
 import MultiSportsHub from './MultiSportsHub';
 import CalculatorTool from './services/CalculatorTool';
@@ -554,66 +555,91 @@ export default function ServicesHubSection({ lottery, sports }) {
     setAiQuery('');
   };
 
-  const categories = [
-    { id: 'all', label: lang === 'si' ? 'සියල්ල (All)' : 'All' },
-    { id: 'gov', label: lang === 'si' ? '🏛️ රාජ්‍ය අයදුම්පත්' : '🏛️ Gov Forms' },
-    { id: 'money', label: lang === 'si' ? '💰 මුදල් & බිල්පත්' : '💰 Money & Bills' },
-    { id: 'docs', label: lang === 'si' ? '📄 ලියකියවිලි & Print' : '📄 Docs & Print' },
-    { id: 'smart', label: lang === 'si' ? '🇱🇰 Smart සේවා' : '🇱🇰 SL Smart' },
-    { id: 'ai', label: lang === 'si' ? '⚡ AI & හදිසි' : '⚡ AI & Life' },
+  const categories = SERVICE_CATEGORIES.map((c) => ({
+    id: c.id,
+    label: pickText(c.label, lang),
+  }));
+
+  const rawDefs = [
+    { id: 'govforms', cat: 'gov', icon: Landmark, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
+    { id: 'ceb', cat: 'money', icon: Zap, tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/12' },
+    { id: 'waterbill', cat: 'money', icon: Droplets, tone: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/12' },
+    { id: 'salary', cat: 'money', icon: Receipt, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
+    { id: 'leasing', cat: 'money', icon: Car, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
+    { id: 'fueltrip', cat: 'money', icon: Fuel, tone: 'text-rose-600 dark:text-rose-400 bg-rose-500/12' },
+    { id: 'goldpawum', cat: 'money', icon: Gem, tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/12' },
+    { id: 'rates', cat: 'money', icon: Coins, tone: 'text-sky-600 dark:text-sky-400 bg-sky-500/12' },
+    { id: 'cv', cat: 'docs', icon: FileText, tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/12' },
+    { id: 'singlish', cat: 'docs', icon: Languages, tone: 'text-primary bg-primary/12' },
+    { id: 'letter', cat: 'docs', icon: FileSignature, tone: 'text-sky-600 dark:text-sky-400 bg-sky-500/12' },
+    { id: 'invoice', cat: 'docs', icon: ReceiptText, tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/12' },
+    { id: 'idphoto', cat: 'docs', icon: Camera, tone: 'text-violet-600 dark:text-violet-400 bg-violet-500/12' },
+    { id: 'imgopt', cat: 'docs', icon: ImageDown, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
+    { id: 'nic', cat: 'smart', icon: IdCard, tone: 'text-sky-600 dark:text-sky-400 bg-sky-500/12' },
+    { id: 'postal', cat: 'smart', icon: Mail, tone: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/12' },
+    { id: 'land', cat: 'smart', icon: Ruler, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
+    { id: 'age', cat: 'smart', icon: Cake, tone: 'text-pink-600 dark:text-pink-400 bg-pink-500/12' },
+    { id: 'qr', cat: 'smart', icon: QrCode, tone: 'text-primary bg-primary/12' },
+    { id: 'gpa', cat: 'smart', icon: GraduationCap, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
+    { id: 'holidays', cat: 'smart', icon: CalendarDays, tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/12' },
+    { id: 'transport', cat: 'smart', icon: TrainFront, tone: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/12' },
+    { id: 'calc', cat: 'ai', icon: Calculator, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
+    { id: 'recipes', cat: 'ai', icon: UtensilsCrossed, tone: 'text-orange-600 dark:text-orange-400 bg-orange-500/12' },
+    { id: 'stations', cat: 'ai', icon: Fuel, tone: 'text-rose-600 dark:text-rose-400 bg-rose-500/12' },
+    { id: 'health', cat: 'ai', icon: Hospital, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
+    { id: 'sports', cat: 'ai', icon: Trophy, tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/12' },
+    { id: 'veg', cat: 'ai', icon: Sprout, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
+    { id: 'lottery', cat: 'ai', icon: Ticket, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
+    { id: 'blood', cat: 'ai', icon: Droplet, tone: 'text-rose-600 dark:text-rose-400 bg-rose-500/12' },
+    { id: 'docs', cat: 'gov', icon: ClipboardCheck, tone: 'text-slate-600 dark:text-slate-300 bg-slate-500/12' },
   ];
 
-  const tiles = [
-    { id: 'govforms', cat: 'gov', title: lang === 'si' ? 'රාජ්‍ය ආයතන අයදුම්පත්' : 'SL Gov Forms Hub', sub: 'Passport, NIC, DMT, RGD, IRD, EPF', icon: Landmark, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
-    { id: 'ceb', cat: 'money', title: lang === 'si' ? 'CEB විදුලි බිල් (2026)' : 'CEB/LECO Bill (2026)', sub: 'May 2026 PUCSL + 2.5% SSCL', icon: Zap, tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/12' },
-    { id: 'waterbill', cat: 'money', title: lang === 'si' ? 'ජල බිල්පත් ගණකය' : 'NWSDB Water Bill', sub: 'Gazette 2398/19 Cascading', icon: Droplets, tone: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/12' },
-    { id: 'salary', cat: 'money', title: lang === 'si' ? 'වැටුප් බදු (APIT) & EPF' : 'Salary Tax & EPF/ETF', sub: 'IRD 2025/26 Table No. 01', icon: Receipt, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
-    { id: 'leasing', cat: 'money', title: lang === 'si' ? 'ලීසිං & ණය වාරික' : 'Leasing & Loan EMI', sub: 'EMI + Amortization Table', icon: Car, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
-    { id: 'fueltrip', cat: 'money', title: lang === 'si' ? 'ගමන් ඉන්ධන වියදම්' : 'Fuel Trip Cost', sub: 'Live /api/rates Auto-Sync', icon: Fuel, tone: 'text-rose-600 dark:text-rose-400 bg-rose-500/12' },
-    { id: 'goldpawum', cat: 'money', title: lang === 'si' ? 'රන් පවුම් & උකස්' : 'Gold Pawum & Pawn', sub: '24K/22K/21K/18K Live Rate', icon: Gem, tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/12' },
-    { id: 'rates', cat: 'money', title: t.services.ratesTitle, sub: t.services.ratesSub, icon: Coins, tone: 'text-sky-600 dark:text-sky-400 bg-sky-500/12' },
-    { id: 'cv', cat: 'docs', title: '250-Template CV Builder', sub: '16 Layouts · HD A4 PDF', icon: FileText, tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/12' },
-    { id: 'singlish', cat: 'docs', title: lang === 'si' ? 'සිංග්ලිෂ් → යුනිකෝඩ්' : 'Singlish Converter', sub: 'Realtime Sinhala Unicode', icon: Languages, tone: 'text-primary bg-primary/12' },
-    { id: 'letter', cat: 'docs', title: lang === 'si' ? 'නිල ලිපි සාදන්නා' : 'Official Letter Maker', sub: 'Cover, Leave, GN · A4 PDF', icon: FileSignature, tone: 'text-sky-600 dark:text-sky-400 bg-sky-500/12' },
-    { id: 'invoice', cat: 'docs', title: lang === 'si' ? 'Invoice & Quotation' : 'Free Invoice Maker', sub: 'A4 PDF + WhatsApp Summary', icon: ReceiptText, tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/12' },
-    { id: 'idphoto', cat: 'docs', title: 'Passport / NIC ID Photo', sub: '300 DPI 4×6 Print Sheet', icon: Camera, tone: 'text-violet-600 dark:text-violet-400 bg-violet-500/12' },
-    { id: 'imgopt', cat: 'docs', title: 'Image Compress & Resize', sub: 'Private Browser Optimizer', icon: ImageDown, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
-    { id: 'nic', cat: 'smart', title: 'SL NIC Decoder', sub: 'Old 9+V & New 12-Digit', icon: IdCard, tone: 'text-sky-600 dark:text-sky-400 bg-sky-500/12' },
-    { id: 'postal', cat: 'smart', title: 'SL Postal Code Finder', sub: 'All 25 Districts · 1-Tap Copy', icon: Mail, tone: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/12' },
-    { id: 'land', cat: 'smart', title: lang === 'si' ? 'ඉඩම් & මුද්දර ගාස්තු' : 'Land & Stamp Duty', sub: 'Perch/Acre/Sq.ft + 3%/4%', icon: Ruler, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
-    { id: 'age', cat: 'smart', title: lang === 'si' ? 'නිශ්චිත වයස් ගණකය' : 'Exact Age Calculator', sub: 'Exam Closing Date Ready', icon: Cake, tone: 'text-pink-600 dark:text-pink-400 bg-pink-500/12' },
-    { id: 'qr', cat: 'smart', title: 'QR & WhatsApp Link', sub: 'Download QR + wa.me/94', icon: QrCode, tone: 'text-primary bg-primary/12' },
-    { id: 'gpa', cat: 'smart', title: 'GPA & Exam Countdown', sub: '4.0 Scale + O/L A/L Timer', icon: GraduationCap, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
-    { id: 'holidays', cat: 'smart', title: t.services.holidaysTitle, sub: 'Google Live Holidays 2026/27', icon: CalendarDays, tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/12' },
-    { id: 'transport', cat: 'smart', title: t.services.transportTitle, sub: t.services.transportSub, icon: TrainFront, tone: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/12' },
-    { id: 'calc', cat: 'ai', title: lang === 'si' ? 'කැල්කියුලේටරය' : 'Calculator', sub: 'Standard + History', icon: Calculator, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
-    { id: 'recipes', cat: 'ai', title: lang === 'si' ? 'ඉවුම් පිහුම් & බීම' : 'Recipes & Drinks', sub: 'SL + World + AI Chef', icon: UtensilsCrossed, tone: 'text-orange-600 dark:text-orange-400 bg-orange-500/12' },
-    { id: 'stations', cat: 'ai', title: lang === 'si' ? 'EV & ඉන්ධන සිතියම' : 'EV & Fuel Map', sub: 'CEYPETCO, LIOC, Sinopec', icon: Fuel, tone: 'text-rose-600 dark:text-rose-400 bg-rose-500/12' },
-    { id: 'health', cat: 'ai', title: lang === 'si' ? 'රෝහල් & ෆාමසි' : 'Hospitals & Pharmacies', sub: 'Live Google Maps Check', icon: Hospital, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
-    { id: 'sports', cat: 'ai', title: 'Multi-Sports Hub', sub: 'Cricket, Football, F1, NBA', icon: Trophy, tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/12' },
-    { id: 'veg', cat: 'ai', title: t.services.vegTitle, sub: t.services.vegSub, icon: Sprout, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
-    { id: 'lottery', cat: 'ai', title: t.services.lotteryTitle, sub: t.services.lotterySub, icon: Ticket, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
-    { id: 'blood', cat: 'ai', title: t.services.bloodTitle, sub: t.services.bloodSub, icon: Droplet, tone: 'text-rose-600 dark:text-rose-400 bg-rose-500/12' },
-    { id: 'docs', cat: 'gov', title: t.services.docsTitle, sub: t.services.docsSub, icon: ClipboardCheck, tone: 'text-slate-600 dark:text-slate-300 bg-slate-500/12' },
-  ];
+  const tiles = rawDefs.map((d) => {
+    const m = SERVICES_META[d.id];
+    return {
+      ...d,
+      title: pickText(m.title, lang),
+      sub: pickText(m.sub, lang),
+      searchBlob: `${m.title.si} ${m.title.en} ${m.title.ta} ${m.sub.si} ${m.sub.en} ${m.sub.ta} ${m.keywords || ''} ${d.id}`.toLowerCase(),
+    };
+  });
 
+  // Smart cross-language search (matches Sinhala, English, Tamil, and abbreviations like CV, NIC, CEB, QR, PDF)
   const visibleTiles = tiles.filter((tile) => {
     if (catFilter !== 'all' && tile.cat !== catFilter) return false;
     const q = toolSearch.trim().toLowerCase();
     if (!q) return true;
-    return `${tile.title} ${tile.sub} ${tile.id}`.toLowerCase().includes(q);
+    return tile.searchBlob.includes(q);
   });
 
   if (activeTool) {
+    const activeTile = tiles.find((x) => x.id === activeTool);
+    const ActiveIcon = activeTile?.icon;
     return (
       <section className="space-y-4">
-        <button
-          onClick={() => setActiveTool(null)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-surface border border-border text-xs font-extrabold text-primary hover:border-primary/50 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>{t.services.back}</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            onClick={() => setActiveTool(null)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-surface border border-border text-xs sm:text-sm font-extrabold text-primary hover:border-primary/50 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{t.services.back}</span>
+          </button>
+
+          {activeTile && (
+            <div className="flex items-center gap-2 min-w-0">
+              {ActiveIcon && (
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${activeTile.tone}`}>
+                  <ActiveIcon className="w-4 h-4" />
+                </div>
+              )}
+              <div className="min-w-0 text-right">
+                <div className="text-xs sm:text-sm font-extrabold text-text truncate">{activeTile.title}</div>
+                <div className="text-[10px] sm:text-xs text-muted truncate">{activeTile.sub}</div>
+              </div>
+            </div>
+          )}
+        </div>
 
         <Suspense fallback={<ToolLoader />}>
           {activeTool === 'govforms' && <GovFormsHubTool />}
@@ -742,25 +768,39 @@ export default function ServicesHubSection({ lottery, sports }) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-base sm:text-lg font-extrabold text-text">{t.services.title}</h2>
-            <p className="text-xs text-muted mt-0.5">{t.services.subtitle} ({visibleTiles.length} tools)</p>
+            <p className="text-xs text-muted mt-0.5">
+              {t.services.subtitle} (
+              {lang === 'si'
+                ? `සේවා ${visibleTiles.length}ක්`
+                : lang === 'ta'
+                ? `${visibleTiles.length} சேவைகள்`
+                : `${visibleTiles.length} tools`}
+              )
+            </p>
           </div>
-          <div className="relative sm:w-64">
+          <div className="relative sm:w-72">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input
               type="text"
               value={toolSearch}
               onChange={(e) => setToolSearch(e.target.value)}
-              placeholder={lang === 'si' ? 'සේවා සොයන්න...' : 'Search tools...'}
-              className="w-full bg-surface-elevated border border-border rounded-xl pl-9 pr-3 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
+              placeholder={
+                lang === 'si'
+                  ? 'සේවා සොයන්න... උදා: CV, NIC, බිල්'
+                  : lang === 'ta'
+                  ? 'தேடு... எ.கா: CV, NIC, பில்'
+                  : 'Search tools... e.g. CV, NIC, bill'
+              }
+              className="w-full bg-surface-elevated border border-border rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-text focus:outline-none focus:border-primary"
             />
           </div>
         </div>
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {categories.map((c) => (
             <button
               key={c.id}
               onClick={() => setCatFilter(c.id)}
-              className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 border transition-colors ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 border transition-colors active:scale-95 ${
                 catFilter === c.id ? 'bg-primary text-primary-fg border-primary' : 'bg-surface-elevated text-muted border-border hover:text-text'
               }`}
             >

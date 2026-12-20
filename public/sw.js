@@ -2,7 +2,7 @@
 // - /api/* and external live feeds: 100% Network-Only (NEVER cached)
 // - Same-origin HTML/JS/CSS/assets: Network-First (always latest deploy; offline fallback only)
 
-const CACHE_NAME = 'sl-live-alerts-shell-v4';
+const CACHE_NAME = 'sl-live-alerts-shell-v5';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
