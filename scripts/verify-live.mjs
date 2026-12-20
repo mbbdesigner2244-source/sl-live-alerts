@@ -37,16 +37,20 @@ async function main() {
     check('Check 1 (/api/live-feed?lang=si)', false, e.message);
   }
 
-  // Check 2: /api/article (real Hiru News or Ada Derana link from feed)
+  // Check 2: /api/article (both real Hiru News AND real Ada Derana links from feed)
   try {
     const hiruLink = feed?.news?.local?.find((x) => (x.link || '').includes('hirunews.lk'))?.link;
-    const adaLink = feed?.news?.local?.find((x) => (x.link || '').includes('adaderana.lk'))?.link;
-    const target = hiruLink || adaLink || 'https://sinhala.adaderana.lk/news/256468';
-    const art = await fetch(`${BASE}/api/article?url=${encodeURIComponent(target)}&lang=si&t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json());
-    const totalLen = (art?.paragraphs || []).join(' ').length;
-    const ok = (art?.paragraphs?.length || 0) >= 2 && totalLen > 250;
-    check('Check 2 (/api/article)', ok, `source=${hiruLink ? 'hiru' : 'adaderana'} paragraphs=${art?.paragraphs?.length || 0} chars=${totalLen}`);
-    if (!ok) console.log('   target:', target, 'err:', art?.error);
+    const adaLink = feed?.news?.local?.find((x) => (x.link || '').includes('adaderana.lk'))?.link || 'https://sinhala.adaderana.lk/news/256468';
+    const [hiruArt, adaArt] = await Promise.all([
+      hiruLink ? fetch(`${BASE}/api/article?url=${encodeURIComponent(hiruLink)}&lang=si&t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()) : null,
+      fetch(`${BASE}/api/article?url=${encodeURIComponent(adaLink)}&lang=si&t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()),
+    ]);
+    const hiruLen = (hiruArt?.paragraphs || []).join(' ').length;
+    const adaLen = (adaArt?.paragraphs || []).join(' ').length;
+    const hiruOk = !hiruArt || ((hiruArt.paragraphs?.length || 0) >= 2 && hiruArt.paragraphs[0] !== hiruArt.title);
+    const adaOk = (adaArt?.paragraphs?.length || 0) >= 2 && adaLen > 250;
+    const ok = hiruOk && adaOk;
+    check('Check 2 (/api/article)', ok, `hiru=${hiruArt?.paragraphs?.length || 0}p/${hiruLen}c | adaderana=${adaArt?.paragraphs?.length || 0}p/${adaLen}c`);
   } catch (e) {
     check('Check 2 (/api/article)', false, e.message);
   }
