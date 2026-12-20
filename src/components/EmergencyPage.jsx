@@ -48,6 +48,12 @@ export default function EmergencyPage() {
     setSirenMode('off');
   };
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('sl_sos_contacts_v1', JSON.stringify(EMERGENCY_CONTACTS));
+    } catch {}
+  }, []);
+
   useEffect(() => () => stopSiren(), []);
 
   // Offline Web Audio oscillating SOS Siren

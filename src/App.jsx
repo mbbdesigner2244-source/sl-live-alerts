@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import {
@@ -6,6 +6,7 @@ import {
   buildRealAlertsFromWater,
   loadLotteryFeed,
   loadLiveFeed,
+  loadLiveCricket,
 } from './services/alertsService';
 import { fetchLiveWeather, fetchLiveAqi } from './services/weatherService';
 import { evaluateAndNotifyAlerts } from './services/notificationService';
@@ -19,16 +20,26 @@ import StatsStrip from './components/StatsStrip';
 import CricketScoreBar from './components/CricketScoreBar';
 import CommunityPulse from './components/CommunityPulse';
 import AlertsFeed from './components/AlertsFeed';
-import NewsSection from './components/NewsSection';
-import WaterWeatherSection from './components/WaterWeatherSection';
-import ServicesHubSection from './components/ServicesHubSection';
-import EmergencyPage from './components/EmergencyPage';
-import StatusPosterModal from './components/StatusPosterModal';
 import ArticleReaderModal from './components/ArticleReaderModal';
 import CommentsModal from './components/CommentsModal';
 import AiAssistant from './components/AiAssistant';
-import InstallModal from './components/InstallModal';
 import Footer from './components/Footer';
+
+const NewsSection = lazy(() => import('./components/NewsSection'));
+const WaterWeatherSection = lazy(() => import('./components/WaterWeatherSection'));
+const ServicesHubSection = lazy(() => import('./components/ServicesHubSection'));
+const EmergencyPage = lazy(() => import('./components/EmergencyPage'));
+const StatusPosterModal = lazy(() => import('./components/StatusPosterModal'));
+
+function TabSkeleton() {
+  return (
+    <div className="space-y-3 animate-pulse">
+      <div className="h-24 rounded-3xl bg-surface border border-border" />
+      <div className="h-40 rounded-3xl bg-surface border border-border" />
+      <div className="h-28 rounded-3xl bg-surface border border-border" />
+    </div>
+  );
+}
 
 function DashboardShell() {
   const { activeTab, setActiveTab, coords, localityName, activeDistrict, districtId, lang } = useApp();
@@ -47,13 +58,60 @@ function DashboardShell() {
   const [weatherError, setWeatherError] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  const applyCricketMatches = useCallback((matches) => {
+    if (!Array.isArray(matches) || matches.length === 0) return;
+    const top = matches[0];
+    setSports((prev) => ({
+      ...prev,
+      liveMatch: {
+        active: true,
+        series: {
+          si: top.format || 'සජීවී ක්‍රිකට්',
+          en: top.format || 'Live Cricket',
+          ta: top.format || 'நேரலை கிரிக்கெட்',
+        },
+        teamA: top.teamA,
+        scoreA: top.scoreA,
+        teamB: top.teamB,
+        scoreB: top.scoreB,
+        status: { si: top.status || '', en: top.status || '', ta: top.status || '' },
+      },
+      scoreboards: { ...prev.scoreboards, cricket: matches },
+    }));
+  }, []);
+
+  const refreshLiveCricket = useCallback(async () => {
+    if (document.visibilityState !== 'visible') return;
+    const data = await loadLiveCricket();
+    if (data?.matches?.length) applyCricketMatches(data.matches);
+  }, [applyCricketMatches]);
+
+  const refreshLiveNews = useCallback(async () => {
+    if (document.visibilityState !== 'visible') return;
+    const liveRes = await loadLiveFeed(lang);
+    if (liveRes?.news) {
+      setNews({
+        local: liveRes.news.local || [],
+        international: liveRes.news.international || [],
+      });
+    }
+    if (liveRes?.sports) {
+      setSports((prev) => ({
+        ...prev,
+        scoreboards: { ...prev.scoreboards, ...(liveRes.sports.scoreboards || {}) },
+        articles: liveRes.sports.articles?.length ? liveRes.sports.articles : prev.articles,
+      }));
+    }
+  }, [lang]);
+
   const loadFeeds = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      const [realWater, lotteryRes, liveRes] = await Promise.all([
+      const [realWater, lotteryRes, liveRes, cricketRes] = await Promise.all([
         loadRealWaterLevels(),
         loadLotteryFeed(),
         loadLiveFeed(lang),
+        loadLiveCricket(),
       ]);
 
       setWaterData(realWater);
@@ -67,22 +125,19 @@ function DashboardShell() {
         });
       }
 
-      const liveCricket = liveRes?.sports?.scoreboards?.cricket?.[0];
-      setSports({
-        liveMatch: liveCricket
-          ? {
-              active: true,
-              series: { si: 'ESPNcricinfo සජීවී ක්‍රිකට්', en: 'ESPNcricinfo Live Cricket', ta: 'ESPNcricinfo நேரலை' },
-              teamA: liveCricket.teamA,
-              scoreA: liveCricket.scoreA,
-              teamB: liveCricket.teamB,
-              scoreB: liveCricket.scoreB,
-              status: { si: liveCricket.status, en: liveCricket.status, ta: liveCricket.status },
-            }
-          : null,
-        scoreboards: liveRes?.sports?.scoreboards || {},
-        articles: liveRes?.sports?.articles || [],
-      });
+      if (liveRes?.sports) {
+        setSports((prev) => ({
+          ...prev,
+          scoreboards: liveRes.sports.scoreboards || prev.scoreboards,
+          articles: liveRes.sports.articles || prev.articles,
+        }));
+      }
+
+      if (cricketRes?.matches?.length) {
+        applyCricketMatches(cricketRes.matches);
+      } else if (liveRes?.sports?.scoreboards?.cricket?.length) {
+        applyCricketMatches(liveRes.sports.scoreboards.cricket);
+      }
 
       setLottery(lotteryRes || { lastUpdated: '', draws: [] });
       setLastUpdated(realWater?.newestReading || realWater?.generatedAt || liveRes?.updatedAt || new Date().toISOString());
@@ -92,13 +147,24 @@ function DashboardShell() {
     } finally {
       setIsRefreshing(false);
     }
-  }, [districtId, lang]);
+  }, [districtId, lang, applyCricketMatches]);
 
   useEffect(() => {
     loadFeeds();
-    const interval = setInterval(loadFeeds, 2 * 60 * 1000);
-    return () => clearInterval(interval);
-  }, [loadFeeds]);
+    // 2 min water levels & full refresh
+    const waterTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') loadFeeds();
+    }, 2 * 60 * 1000);
+    // 25s instant breaking news refresh
+    const newsTimer = setInterval(refreshLiveNews, 25 * 1000);
+    // 10s live cricket refresh
+    const cricketTimer = setInterval(refreshLiveCricket, 10 * 1000);
+    return () => {
+      clearInterval(waterTimer);
+      clearInterval(newsTimer);
+      clearInterval(cricketTimer);
+    };
+  }, [loadFeeds, refreshLiveNews, refreshLiveCricket]);
 
   const loadWeather = useCallback(async () => {
     setWeatherLoading(true);
@@ -119,6 +185,10 @@ function DashboardShell() {
 
   useEffect(() => {
     loadWeather();
+    const wxTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') loadWeather();
+    }, 2 * 60 * 1000);
+    return () => clearInterval(wxTimer);
   }, [loadWeather]);
 
   // Nearest 3 real waterlevels.lk river stations for map & risk badge
@@ -231,32 +301,35 @@ function DashboardShell() {
             )}
           </>
         )}
-        {activeTab === 'news' && (
-          <NewsSection news={news} sports={sports} initialRegion={newsInitialRegion} />
-        )}
-        {activeTab === 'weather' && (
-          <WaterWeatherSection
-            weather={weather}
-            aqi={aqi}
-            weatherLoading={weatherLoading}
-            weatherError={weatherError}
-            onRetryWeather={loadWeather}
-            waterData={waterData}
-            nearestThree={nearestThree}
-            allWaterBodies={mapWaterList}
-            alerts={alerts}
-          />
-        )}
-        {activeTab === 'services' && <ServicesHubSection lottery={lottery} sports={sports} />}
-        {activeTab === 'emergency' && <EmergencyPage />}
+        <Suspense fallback={<TabSkeleton />}>
+          {activeTab === 'news' && (
+            <NewsSection news={news} sports={sports} initialRegion={newsInitialRegion} />
+          )}
+          {activeTab === 'weather' && (
+            <WaterWeatherSection
+              weather={weather}
+              aqi={aqi}
+              weatherLoading={weatherLoading}
+              weatherError={weatherError}
+              onRetryWeather={loadWeather}
+              waterData={waterData}
+              nearestThree={nearestThree}
+              allWaterBodies={mapWaterList}
+              alerts={alerts}
+            />
+          )}
+          {activeTab === 'services' && <ServicesHubSection lottery={lottery} sports={sports} />}
+          {activeTab === 'emergency' && <EmergencyPage />}
+        </Suspense>
       </main>
 
       <Footer lastUpdated={lastUpdated} />
       <CommentsModal />
       <AiAssistant contextSummary={aiContextSummary} />
       <ArticleReaderModal />
-      <StatusPosterModal />
-      <InstallModal />
+      <Suspense fallback={null}>
+        <StatusPosterModal />
+      </Suspense>
     </div>
   );
 }

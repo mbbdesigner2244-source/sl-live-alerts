@@ -3,6 +3,7 @@ import { Trophy, Clock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 import { formatTimeAgo } from '../utils/geo';
+import { loadLiveCricket } from '../services/alertsService';
 
 const SPORTS_TABS = [
   { id: 'cricket', label: { si: 'ක්‍රිකට්', en: 'Cricket', ta: 'கிரிக்கெட்' }, emoji: '🏏', bg: 'from-teal-600 to-sky-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/cricket/8039/scoreboard' },
@@ -31,6 +32,25 @@ export default function MultiSportsHub({ sports }) {
       setScores((prev) => ({ ...prev, ...sports.scoreboards }));
     }
   }, [sports?.scoreboards]);
+
+  // Real-time 10s polling for Google Sports-style Live Cricket when tab is visible
+  useEffect(() => {
+    if (selectedSport !== 'cricket') return;
+    let cancelled = false;
+    const poll = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const data = await loadLiveCricket();
+      if (!cancelled && Array.isArray(data?.matches) && data.matches.length > 0) {
+        setScores((prev) => ({ ...prev, cricket: data.matches }));
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 10000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [selectedSport]);
 
   // Direct ESPN public API fallback when running locally
   useEffect(() => {
@@ -144,18 +164,18 @@ export default function MultiSportsHub({ sports }) {
         })}
       </div>
 
-      {/* Horizontal Swipeable Match Scorecards Carousel */}
+      {/* Google Sports-Style Horizontal Swipeable Match Scorecards Carousel */}
       {filteredMatches.length > 0 ? (
         <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
           {filteredMatches.map((m) => (
             <div
               key={m.id}
-              className="min-w-[270px] max-w-[290px] shrink-0 rounded-2xl bg-surface border border-border p-3.5 shadow-sm flex flex-col justify-between gap-2.5"
+              className="min-w-[285px] max-w-[310px] shrink-0 rounded-2xl bg-surface border border-border p-3.5 shadow-sm flex flex-col justify-between gap-2.5"
             >
-              {/* Top Row: LIVE/RESULT/UPCOMING + Format/Venue */}
+              {/* Top Row: Pulsing LIVE/RESULT/UPCOMING + Format/Venue */}
               <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold">
                 <span
-                  className={`px-1.5 py-0.5 rounded uppercase tracking-wide shrink-0 ${
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded uppercase tracking-wide shrink-0 ${
                     m.state === 'in'
                       ? 'bg-danger text-white'
                       : m.state === 'post'
@@ -163,46 +183,69 @@ export default function MultiSportsHub({ sports }) {
                       : 'bg-primary/12 text-primary'
                   }`}
                 >
-                  {m.state === 'in' ? '● LIVE' : m.state === 'post' ? 'RESULT' : 'UPCOMING'}
+                  {m.state === 'in' && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                  )}
+                  <span>
+                    {m.state === 'in' ? 'LIVE' : m.state === 'post' ? 'RESULT' : 'UPCOMING'}
+                  </span>
                 </span>
                 <span className="text-muted truncate font-semibold">
                   {m.format || pickText(activeMeta.label, lang)}{m.venue ? ` • ${m.venue}` : ''}
                 </span>
               </div>
 
-              {/* Middle Row: Teams + Bold Scores */}
+              {/* Middle Row: Teams (with Flags/Logos) + Bold Score & Overs */}
               {m.teamA && m.teamB ? (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       {m.logoA ? (
                         <img src={m.logoA} alt="" className="w-5 h-5 object-contain shrink-0" />
-                      ) : (
-                        <span className="text-sm shrink-0">{activeMeta.emoji}</span>
-                      )}
+                      ) : null}
                       <span className="text-xs font-extrabold text-text truncate">{m.teamA}</span>
                     </div>
-                    <span className="font-mono text-sm font-black text-text shrink-0">{m.scoreA || '—'}</span>
+                    <span className="font-mono text-xs sm:text-sm font-black text-text shrink-0">
+                      {m.scoreA || '—'}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       {m.logoB ? (
                         <img src={m.logoB} alt="" className="w-5 h-5 object-contain shrink-0" />
-                      ) : (
-                        <span className="text-sm shrink-0">{activeMeta.emoji}</span>
-                      )}
+                      ) : null}
                       <span className="text-xs font-extrabold text-text truncate">{m.teamB}</span>
                     </div>
-                    <span className="font-mono text-sm font-black text-text shrink-0">{m.scoreB || '—'}</span>
+                    <span className="font-mono text-xs sm:text-sm font-black text-text shrink-0">
+                      {m.scoreB || '—'}
+                    </span>
                   </div>
                 </div>
               ) : (
                 <div className="text-xs font-extrabold text-text py-1">{m.name}</div>
               )}
 
-              {/* Bottom Status */}
-              <div className="pt-2 border-t border-border/60 text-[11px] font-bold text-sky-600 dark:text-sky-400 truncate">
-                {m.status || 'View match updates'}
+              {/* Bottom Status + CRR / RRR badges */}
+              <div className="pt-2 border-t border-border/60 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-sky-600 dark:text-sky-400 truncate">
+                  {m.status || (m.state === 'pre'
+                    ? (lang === 'si' ? 'ඉදිරියේදී පැවැත්වේ' : lang === 'ta' ? 'விரைவில் நடைபெறும்' : 'Scheduled')
+                    : 'Match updates')}
+                </span>
+                {(m.crr || m.rrr) && (
+                  <div className="flex items-center gap-1 shrink-0 font-mono text-[9px] font-extrabold">
+                    {m.crr && (
+                      <span className="px-1.5 py-0.5 rounded bg-surface-elevated border border-border text-text">
+                        CRR {m.crr}
+                      </span>
+                    )}
+                    {m.rrr && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400">
+                        RRR {m.rrr}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           ))}

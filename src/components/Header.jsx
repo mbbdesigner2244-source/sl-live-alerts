@@ -5,8 +5,6 @@ import {
   Monitor,
   Bell,
   BellOff,
-  Download,
-  Check,
   WifiOff,
   RefreshCw,
   Newspaper,
@@ -50,8 +48,6 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
     notifMuted,
     toggleNotifications,
     isOnline,
-    isInstalled,
-    triggerInstall,
     activeTab,
     setActiveTab,
   } = useApp();
@@ -166,18 +162,6 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
                 <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-primary' : ''}`} />
               </button>
             )}
-
-            <button
-              onClick={triggerInstall}
-              className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all shrink-0 ${
-                isInstalled
-                  ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                  : 'bg-primary text-primary-fg hover:opacity-90'
-              }`}
-            >
-              {isInstalled ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{isInstalled ? t.installed : t.installApp}</span>
-            </button>
           </div>
         </div>
 

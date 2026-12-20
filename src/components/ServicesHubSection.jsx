@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Coins,
   Zap,
@@ -30,8 +30,9 @@ import WaterBillTool from './services/WaterBillTool';
 import HolidayCalendarTool from './services/HolidayCalendarTool';
 import HealthFacilitiesTool from './services/HealthFacilitiesTool';
 import NearbyStationsMapTool from './services/NearbyStationsMapTool';
-import CvBuilderTool from './services/CvBuilderTool';
 import RecipesHubTool from './services/RecipesHubTool';
+
+const CvBuilderTool = lazy(() => import('./services/CvBuilderTool'));
 
 // 2026 PUCSL Domestic CEB Tariff Estimator (with Fixed Charge + 2.5% SSCL)
 function calculateCebBill(unitsRaw) {
@@ -526,7 +527,17 @@ export default function ServicesHubSection({ lottery, sports }) {
         {activeTool === 'ceb' && <CebCalculatorTool lang={lang} />}
         {activeTool === 'waterbill' && <WaterBillTool lang={lang} />}
         {activeTool === 'calc' && <CalculatorTool lang={lang} />}
-        {activeTool === 'cv' && <CvBuilderTool />}
+        {activeTool === 'cv' && (
+          <Suspense
+            fallback={
+              <div className="rounded-3xl bg-surface border border-border p-8 text-center text-xs font-bold text-muted animate-pulse">
+                Loading CV Builder...
+              </div>
+            }
+          >
+            <CvBuilderTool />
+          </Suspense>
+        )}
         {activeTool === 'recipes' && <RecipesHubTool />}
         {activeTool === 'stations' && <NearbyStationsMapTool />}
         {activeTool === 'health' && <HealthFacilitiesTool />}

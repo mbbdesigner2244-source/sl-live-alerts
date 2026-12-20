@@ -2,9 +2,9 @@
 // Uses Department of Irrigation, Sri Lanka via waterlevels.lk (NO mock/fake alerts!)
 
 export async function loadRealWaterLevels() {
-  // 1. Try Cloudflare Pages Function /api/water-levels (cached 2 mins)
+  // 1. Try Cloudflare Pages Function /api/water-levels (network-only, no-store)
   try {
-    const res = await fetch(`/api/water-levels?t=${Math.floor(Date.now() / 120000)}`);
+    const res = await fetch(`/api/water-levels?t=${Date.now()}`, { cache: 'no-store' });
     if (res.ok) {
       const ct = res.headers.get('content-type') || '';
       if (ct.includes('application/json')) {
@@ -18,10 +18,11 @@ export async function loadRealWaterLevels() {
 
   // 2. Direct public API fallback (works on local dev too)
   try {
+    const ts = Date.now();
     const [levelsRes, reservoirsRes, spillingRes] = await Promise.all([
-      fetch('https://waterlevels.lk/api/levels'),
-      fetch('https://waterlevels.lk/api/reservoirs'),
-      fetch('https://waterlevels.lk/api/reservoirs?status=spilling'),
+      fetch(`https://waterlevels.lk/api/levels?t=${ts}`, { cache: 'no-store' }),
+      fetch(`https://waterlevels.lk/api/reservoirs?t=${ts}`, { cache: 'no-store' }),
+      fetch(`https://waterlevels.lk/api/reservoirs?status=spilling&t=${ts}`, { cache: 'no-store' }),
     ]);
     const levelsData = levelsRes.ok ? await levelsRes.json() : { stations: [] };
     const reservoirsData = reservoirsRes.ok ? await reservoirsRes.json() : { reservoirs: [] };
@@ -144,7 +145,7 @@ export async function loadSportsFeed() {
 
 export async function loadLotteryFeed() {
   try {
-    const res = await fetch(`/data/lottery.json?t=${Math.floor(Date.now() / 60000)}`);
+    const res = await fetch(`/data/lottery.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (data?.draws) return data;
@@ -154,7 +155,21 @@ export async function loadLotteryFeed() {
 
 export async function loadLiveFeed(lang = 'si') {
   try {
-    const res = await fetch(`/api/live-feed?lang=${encodeURIComponent(lang)}&t=${Math.floor(Date.now() / 120000)}`);
+    const res = await fetch(`/api/live-feed?lang=${encodeURIComponent(lang)}&t=${Date.now()}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) throw new Error('Not JSON');
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function loadLiveCricket() {
+  try {
+    const res = await fetch(`/api/cricket-live?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const ct = res.headers.get('content-type') || '';
     if (!ct.includes('application/json')) throw new Error('Not JSON');

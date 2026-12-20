@@ -5,7 +5,7 @@ export async function onRequestGet(context) {
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
-    'Cache-Control': 'public, max-age=120',
+    'Cache-Control': 'public, s-maxage=60, max-age=0',
   };
 
   const cacheUrl = new Request(context.request.url, { method: 'GET' });
