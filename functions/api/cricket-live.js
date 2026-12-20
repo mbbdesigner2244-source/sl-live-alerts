@@ -69,13 +69,74 @@ function parseFirstRuns(scoreStr = '') {
   return m ? Number(m[1]) : null;
 }
 
+function parseScoreParts(scoreStr = '') {
+  const s = String(scoreStr || '').trim();
+  const beforeParen = s.split('(')[0].trim();
+  const inningsParts = beforeParen.split('&').map((p) => p.trim()).filter(Boolean);
+  const lastInn = inningsParts[inningsParts.length - 1] || '';
+  const rw = lastInn.match(/^(\d+)(?:\/(\d+))?/);
+  const runs = rw ? Number(rw[1]) : null;
+  const wickets = rw && rw[2] != null ? Number(rw[2]) : null;
+  // Total runs across all innings (for Test matches like "240 & 40/2" vs "171 & 107")
+  const totalRuns = inningsParts.reduce((acc, p) => {
+    const m = p.match(/^(\d+)/);
+    return acc + (m ? Number(m[1]) : 0);
+  }, 0);
+  const ovMatch = s.match(/\((\d+)(?:\.(\d))?(?:\/(\d+))?\s*ov/i);
+  const oversInt = ovMatch ? Number(ovMatch[1]) : null;
+  const ballsPart = ovMatch ? Number(ovMatch[2] || 0) : 0;
+  const maxOvers = ovMatch && ovMatch[3] ? Number(ovMatch[3]) : null;
+  const ballsBowled = oversInt != null ? oversInt * 6 + ballsPart : null;
+  return { runs, wickets, totalRuns, hasMulti: inningsParts.length > 1, oversInt, ballsPart, maxOvers, ballsBowled };
+}
+
+function translateOfficialNote(note = '', fallbackTeam = '') {
+  const s = String(note || '').trim();
+  // e.g. "Australia Women won by 51 runs"
+  let m = s.match(/^(.+?)\s+won\s+by\s+(\d+)\s+runs?/i);
+  if (m) {
+    return {
+      si: `🏆 ${m[1].trim()} ලකුණු ${m[2]}කින් ජය ගත්තේය`,
+      en: `🏆 ${s}`,
+      ta: `🏆 ${m[1].trim()} ${m[2]} ஓட்டங்களால் வெற்றி பெற்றது`,
+    };
+  }
+  // e.g. "India won by 9 wickets (with 16 balls remaining)"
+  m = s.match(/^(.+?)\s+won\s+by\s+(\d+)\s+wickets?(?:\s*\(with\s+(\d+)\s+balls?\s+remaining\))?/i);
+  if (m) {
+    const balls = m[3] ? ` (බෝල ${m[3]}ක් ඉතිරිව)` : '';
+    const ballsEn = m[3] ? ` (${m[3]} balls remaining)` : '';
+    const ballsTa = m[3] ? ` (${m[3]} பந்துகள் மீதம்)` : '';
+    return {
+      si: `🏆 ${m[1].trim()} කඩුලු ${m[2]}කින් ජය ගත්තේය${balls}`,
+      en: `🏆 ${m[1].trim()} won by ${m[2]} wickets${ballsEn}`,
+      ta: `🏆 ${m[1].trim()} ${m[2]} விக்கெட்டுகளால் வெற்றி${ballsTa}`,
+    };
+  }
+  if (/match\s+tied/i.test(s)) {
+    return { si: '🤝 තරගය සම විය (Match Tied)', en: '🤝 Match Tied', ta: '🤝 போட்டி சமநிலையில் முடிந்தது' };
+  }
+  if (/match\s+drawn/i.test(s)) {
+    return { si: '🤝 තරගය ජය පැරදුමෙන් තොරව අවසන් විය', en: '🤝 Match Drawn', ta: '🤝 போட்டி சமனில் முடிந்தது' };
+  }
+  m = s.match(/need\s+(\d+)\s+runs?\s+(?:in|from)\s+(\d+)\s+balls?/i);
+  if (m) {
+    const who = fallbackTeam ? `${fallbackTeam} ට ` : '';
+    return {
+      si: `🎯 ${who}ජයග්‍රහණයට තව බෝල ${m[2]}කින් ලකුණු ${m[1]}ක් අවශ්‍යයි`,
+      en: `🎯 ${s}`,
+      ta: `🎯 ${m[2]} பந்துகளில் ${m[1]} ஓட்டங்கள் தேவை`,
+    };
+  }
+  return null;
+}
+
 function enrichMatch(m) {
   const rawScoreA = String(m.scoreA || '');
   const rawScoreB = String(m.scoreB || '');
   const targetMatch = rawScoreA.match(/target\s+(\d+)/i) || rawScoreB.match(/target\s+(\d+)/i);
   let target = m.target || (targetMatch ? Number(targetMatch[1]) : null);
 
-  // Strip ", target 333" from both display scores cleanly
   const cleanDisplay = (s) =>
     String(s || '')
       .replace(/,?\s*target\s+\d+/gi, '')
@@ -84,108 +145,143 @@ function enrichMatch(m) {
 
   const scoreA = cleanDisplay(rawScoreA);
   const scoreB = cleanDisplay(rawScoreB);
+  const pA = parseScoreParts(scoreA);
+  const pB = parseScoreParts(scoreB);
 
-  // Determine which side is chasing (explicit target OR side with overs while other side already batted)
-  let chasingRaw = rawScoreA.match(/target\s+\d+/i)
-    ? rawScoreA
-    : rawScoreB.match(/target\s+\d+/i)
-    ? rawScoreB
-    : '';
+  let state = m.state;
+  const officialTr = translateOfficialNote(m.status, m.teamA);
+
+  // Auto-Finish Detection for 2nd-innings ODI/T20 (e.g. SL-W 281/9 (50 ov) vs AUS-W 332/5)
+  let autoResult = null;
+  const isChasingA = Boolean(rawScoreA.match(/target\s+\d+/i) || (pA.maxOvers && !pB.maxOvers));
+  const isChasingB = Boolean(rawScoreB.match(/target\s+\d+/i) || (pB.maxOvers && !pA.maxOvers));
+  const chaser = isChasingB ? { team: m.teamB, p: pB, otherTeam: m.teamA, otherP: pA } : { team: m.teamA, p: pA, otherTeam: m.teamB, otherP: pB };
+
+  if (chaser.p.maxOvers && chaser.p.runs != null && chaser.otherP.runs != null && (state === 'in' || state === 'post')) {
+    const ovDone = chaser.p.ballsBowled != null && chaser.p.ballsBowled >= chaser.p.maxOvers * 6;
+    const allOut = chaser.p.wickets != null && chaser.p.wickets >= 10;
+    const chasedDown = chaser.p.runs > chaser.otherP.runs;
+    if (chasedDown) {
+      state = 'post';
+      const wLeft = chaser.p.wickets != null ? Math.max(1, 10 - chaser.p.wickets) : 10;
+      const bLeft = chaser.p.ballsBowled != null ? Math.max(0, chaser.p.maxOvers * 6 - chaser.p.ballsBowled) : null;
+      autoResult = {
+        si: `🏆 ${chaser.team} කඩුලු ${wLeft}කින් ජය ගත්තේය${bLeft != null ? ` (බෝල ${bLeft}ක් ඉතිරිව)` : ''}`,
+        en: `🏆 ${chaser.team} won by ${wLeft} wickets${bLeft != null ? ` (${bLeft} balls remaining)` : ''}`,
+        ta: `🏆 ${chaser.team} ${wLeft} விக்கெட்டுகளால் வெற்றி`,
+      };
+    } else if (ovDone || allOut || state === 'post') {
+      state = 'post';
+      const margin = chaser.otherP.runs - chaser.p.runs;
+      if (margin > 0) {
+        autoResult = {
+          si: `🏆 ${chaser.otherTeam} ලකුණු ${margin}කින් ජය ගත්තේය`,
+          en: `🏆 ${chaser.otherTeam} won by ${margin} runs`,
+          ta: `🏆 ${chaser.otherTeam} ${margin} ஓட்டங்களால் வெற்றி`,
+        };
+      } else if (margin === 0) {
+        autoResult = { si: '🤝 තරගය සම විය (Match Tied)', en: '🤝 Match Tied', ta: '🤝 போட்டி சமநிலையில் முடிந்தது' };
+      }
+    }
+  } else if (state === 'post' && pA.totalRuns > 0 && pB.totalRuns > 0 && pA.totalRuns !== pB.totalRuns) {
+    // Test / Multi-innings finished match (e.g. IN-AW 240 & 40/2 vs EN-AW 171 & 107)
+    const winner = pA.totalRuns > pB.totalRuns ? { team: m.teamA, p: pA } : { team: m.teamB, p: pB };
+    const marginRuns = Math.abs(pA.totalRuns - pB.totalRuns);
+    if (winner.p.wickets != null && winner.p.wickets < 10 && target && winner.p.runs != null && winner.p.runs >= target) {
+      const wLeft = Math.max(1, 10 - winner.p.wickets);
+      autoResult = {
+        si: `🏆 ${winner.team} කඩුලු ${wLeft}කින් ජය ගත්තේය`,
+        en: `🏆 ${winner.team} won by ${wLeft} wickets`,
+        ta: `🏆 ${winner.team} ${wLeft} விக்கெட்டுகளால் வெற்றி`,
+      };
+    } else {
+      autoResult = {
+        si: `🏆 ${winner.team} ලකුණු ${marginRuns}කින් ජය ගත්තේය`,
+        en: `🏆 ${winner.team} won by ${marginRuns} runs`,
+        ta: `🏆 ${winner.team} ${marginRuns} ஓட்டங்களால் வெற்றி`,
+      };
+    }
+  }
+
+  // Live chase calculations
+  let chasingRaw = rawScoreA.match(/target\s+\d+/i) ? rawScoreA : rawScoreB.match(/target\s+\d+/i) ? rawScoreB : '';
   let otherRaw = chasingRaw === rawScoreA ? rawScoreB : rawScoreA;
-
-  if (!chasingRaw && m.state === 'in') {
-    const aHasMaxOv = /\/\d+\s*ov/i.test(scoreA);
-    const bHasMaxOv = /\/\d+\s*ov/i.test(scoreB);
-    const aRuns = parseFirstRuns(scoreA);
-    const bRuns = parseFirstRuns(scoreB);
-    if (aHasMaxOv && !bHasMaxOv && bRuns != null && bRuns > 0 && aRuns != null) {
+  if (!chasingRaw && state === 'in') {
+    if (pA.maxOvers && !pB.maxOvers && pB.runs != null && pA.runs != null) {
       chasingRaw = scoreA;
       otherRaw = scoreB;
-      if (!target) target = bRuns + 1;
-    } else if (bHasMaxOv && !aHasMaxOv && aRuns != null && aRuns > 0 && bRuns != null) {
+      if (!target) target = pB.runs + 1;
+    } else if (pB.maxOvers && !pA.maxOvers && pA.runs != null && pB.runs != null) {
       chasingRaw = scoreB;
       otherRaw = scoreA;
-      if (!target) target = aRuns + 1;
+      if (!target) target = pA.runs + 1;
     }
   }
 
   const chasingScore = cleanDisplay(chasingRaw || (scoreA.includes('(') ? scoreA : scoreB));
+  const chasingTeam = chasingScore === scoreB ? m.teamB : m.teamA;
+  const cp = parseScoreParts(chasingScore);
   let runsNeeded = m.runsNeeded ?? null;
   let ballsRemaining = m.ballsRemaining ?? null;
   let rrr = m.rrr || '';
   let crr = m.crr || '';
-  let isTest = Boolean(m.isTest);
+  let isTest = Boolean(m.isTest) || (!cp.maxOvers && (chasingScore.includes('&') || /test/i.test(`${m.format} ${m.series}`)));
 
-  // Parse overs like "(37.6/50 ov)" or "(3 ov)"
-  const ovInfoMatch = chasingScore.match(/\(([^)]+)\)/);
-  const ovInfo = ovInfoMatch?.[1] || m.oversInfo || '';
-  const maxOvMatch = ovInfo.match(/\/(\d+)\s*ov/i);
-  const maxOvers = maxOvMatch ? Number(maxOvMatch[1]) : null;
-  if (!maxOvers && (chasingScore.includes('&') || /test/i.test(`${m.format} ${m.series}`))) {
-    isTest = true;
+  if (!target && state === 'in' && cp.maxOvers && otherRaw) {
+    const oRuns = parseFirstRuns(otherRaw);
+    if (oRuns != null && oRuns > 0 && cp.runs != null) target = oRuns + 1;
   }
 
-  const curRuns = parseFirstRuns(chasingScore);
-  if (!target && m.state === 'in' && maxOvers && otherRaw) {
-    const otherRuns = parseFirstRuns(otherRaw);
-    if (otherRuns != null && otherRuns > 0 && curRuns != null) {
-      target = otherRuns + 1;
+  if (state === 'in' && target && cp.runs != null) {
+    if (runsNeeded == null) runsNeeded = Math.max(0, target - cp.runs);
+    if (cp.ballsBowled > 0 && !crr) crr = ((cp.runs / cp.ballsBowled) * 6).toFixed(2);
+    if (cp.maxOvers && cp.ballsBowled != null && ballsRemaining == null) {
+      ballsRemaining = Math.max(0, cp.maxOvers * 6 - cp.ballsBowled);
     }
+    if (!rrr && runsNeeded > 0 && ballsRemaining > 0) rrr = ((runsNeeded / ballsRemaining) * 6).toFixed(2);
+  } else if (state === 'in' && cp.runs != null && cp.ballsBowled > 0 && !crr) {
+    crr = ((cp.runs / cp.ballsBowled) * 6).toFixed(2);
   }
 
-  if (m.state === 'in' && target && curRuns != null) {
-    if (runsNeeded == null) runsNeeded = Math.max(0, target - curRuns);
-    const curOvMatch = ovInfo.match(/^(\d+)(?:\.(\d))?/);
-    if (curOvMatch) {
-      const oversInt = Number(curOvMatch[1]);
-      const ballsPart = Number(curOvMatch[2] || 0);
-      const ballsBowled = oversInt * 6 + ballsPart;
-      if (ballsBowled > 0 && !crr) {
-        crr = ((curRuns / ballsBowled) * 6).toFixed(2);
-      }
-      if (maxOvers && ballsRemaining == null) {
-        ballsRemaining = Math.max(0, maxOvers * 6 - ballsBowled);
-      }
-    }
-    if (!rrr && runsNeeded > 0 && ballsRemaining > 0) {
-      rrr = ((runsNeeded / ballsRemaining) * 6).toFixed(2);
-    }
-  } else if (m.state === 'in' && curRuns != null && !crr) {
-    const curOvMatch = ovInfo.match(/^(\d+)(?:\.(\d))?/);
-    if (curOvMatch) {
-      const ballsBowled = Number(curOvMatch[1]) * 6 + Number(curOvMatch[2] || 0);
-      if (ballsBowled > 0) crr = ((curRuns / ballsBowled) * 6).toFixed(2);
-    }
-  }
-
-  // Build localized chaseSummary / statusText
-  let statusText = { si: m.status || '', en: m.status || '', ta: m.status || '' };
-  if (m.state === 'in') {
+  // Final bottomText (used across ALL states: Result, Live Chase, 1st Innings, Upcoming)
+  let bottomText = { si: m.status || '', en: m.status || '', ta: m.status || '' };
+  if (state === 'post') {
+    bottomText = officialTr || autoResult || { si: '🏆 තරගය අවසන් විය', en: '🏆 Match Ended', ta: '🏆 போட்டி முடிவடைந்தது' };
+  } else if (state === 'in') {
     if (target && runsNeeded != null && runsNeeded > 0 && ballsRemaining != null && ballsRemaining > 0) {
       const rrrPart = rrr ? ` • RRR: ${rrr}` : '';
-      statusText = {
-        si: `🎯 තව බෝල ${ballsRemaining}කින් ලකුණු ${runsNeeded}ක් අවශ්‍යයි${rrrPart}`,
-        en: `🎯 Need ${runsNeeded} runs in ${ballsRemaining} balls${rrrPart}`,
-        ta: `🎯 ${ballsRemaining} பந்துகளில் ${runsNeeded} ஓட்டங்கள் தேவை${rrrPart}`,
+      bottomText = {
+        si: `🎯 ${chasingTeam} ට ජයග්‍රහණයට තව බෝල ${ballsRemaining}කින් ලකුණු ${runsNeeded}ක් අවශ්‍යයි${rrrPart}`,
+        en: `🎯 ${chasingTeam} need ${runsNeeded} runs in ${ballsRemaining} balls${rrrPart}`,
+        ta: `🎯 ${chasingTeam} அணிக்கு ${ballsRemaining} பந்துகளில் ${runsNeeded} ஓட்டங்கள் தேவை${rrrPart}`,
       };
     } else if (target && runsNeeded != null && runsNeeded > 0) {
-      statusText = {
-        si: `🎯 ජයග්‍රහණයට තව ලකුණු ${runsNeeded}ක් අවශ්‍යයි (ඉලක්කය: ${target})`,
-        en: `🎯 Need ${runsNeeded} more runs to win (Target: ${target})`,
-        ta: `🎯 வெற்றிக்கு மேலும் ${runsNeeded} ஓட்டங்கள் தேவை (இலக்கு: ${target})`,
+      bottomText = {
+        si: `🎯 ${chasingTeam} ට ජයග්‍රහණයට තව ලකුණු ${runsNeeded}ක් අවශ්‍යයි (ඉලක්කය: ${target})`,
+        en: `🎯 ${chasingTeam} need ${runsNeeded} more runs to win (Target: ${target})`,
+        ta: `🎯 ${chasingTeam} வெற்றிக்கு மேலும் ${runsNeeded} ஓட்டங்கள் தேவை (இலக்கு: ${target})`,
       };
+    } else if (officialTr) {
+      bottomText = officialTr;
     } else {
       const crrPart = crr ? ` • CRR: ${crr}` : '';
-      statusText = {
+      bottomText = {
         si: `🔴 සජීවීව ක්‍රියාත්මකයි${crrPart}`,
         en: `🔴 Live in progress${crrPart}`,
         ta: `🔴 நேரலை போட்டி${crrPart}`,
       };
     }
+  } else if (state === 'pre') {
+    bottomText = {
+      si: m.status && !/^scheduled$/i.test(m.status) ? `🕒 ${m.status}` : '🕒 ඉදිරියේදී පැවැත්වේ',
+      en: m.status ? `🕒 ${m.status}` : '🕒 Scheduled',
+      ta: '🕒 விரைவில் நடைபெறும்',
+    };
   }
 
   return {
     ...m,
+    state,
     isoA: m.isoA || getIso(m.teamA),
     isoB: m.isoB || getIso(m.teamB),
     scoreA,
@@ -198,8 +294,9 @@ function enrichMatch(m) {
     ballsRemaining,
     crr,
     rrr,
-    chaseSummary: statusText,
-    statusText,
+    bottomText,
+    chaseSummary: bottomText,
+    statusText: bottomText,
   };
 }
 
@@ -386,7 +483,7 @@ function parseHeaderScoreboard(data) {
           scoreB: c1?.score || '',
           crr: '',
           rrr: '',
-          status: ev.fullStatus?.type?.description || ev.summary || (state === 'pre' ? 'Scheduled' : ''),
+          status: ev.summary || ev.note || ev.fullStatus?.type?.description || (state === 'pre' ? 'Scheduled' : ''),
           link: ev.link || '',
         });
       }

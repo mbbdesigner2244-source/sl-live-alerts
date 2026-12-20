@@ -2,22 +2,22 @@
 // Zero duplicate visual signatures across 16 layouts × 5 headers × 5 skill visualizers × 5 fonts × 5 dividers × 20 palettes
 
 export const CV_LAYOUTS = [
-  { id: 'classic-single', name: 'Classic Executive', sidebar: 'none', cols: 1 },
-  { id: 'left-dark-sidebar', name: 'Left Dark Sidebar', sidebar: 'left-dark', cols: 2 },
-  { id: 'left-light-sidebar', name: 'Left Light Sidebar', sidebar: 'left-light', cols: 2 },
+  { id: 'dark-left-sidebar', name: 'Dark Left Sidebar', sidebar: 'left-dark', cols: 2 },
+  { id: 'light-left-sidebar', name: 'Light Left Sidebar', sidebar: 'left-light', cols: 2 },
   { id: 'right-accent-sidebar', name: 'Right Accent Sidebar', sidebar: 'right', cols: 2 },
-  { id: 'top-dark-banner', name: 'Top Dark Banner', sidebar: 'none', cols: 1, banner: true },
-  { id: 'split-50-50', name: 'Split Two-Column', sidebar: 'split', cols: 2 },
-  { id: 'swiss-grid', name: 'Swiss Minimalist Grid', sidebar: 'none', cols: 2 },
-  { id: 'vertical-timeline', name: 'Vertical Timeline', sidebar: 'none', cols: 1, timeline: true },
-  { id: 'boxed-modular', name: 'Boxed Card Modular', sidebar: 'none', cols: 2, boxed: true },
-  { id: 'diagonal-header', name: 'Diagonal Geometric', sidebar: 'none', cols: 1, diagonal: true },
+  { id: 'full-bleed-dark-banner', name: 'Full-Bleed Dark Banner', sidebar: 'none', cols: 2, banner: true },
+  { id: 'diagonal-geometric', name: 'Diagonal Geometric', sidebar: 'none', cols: 2, diagonal: true },
   { id: 'editorial-magazine', name: 'Editorial Magazine', sidebar: 'left-light', cols: 2 },
-  { id: 'tech-mono-grid', name: 'Tech Developer Grid', sidebar: 'left-dark', cols: 2 },
-  { id: 'academic-formal', name: 'Academic Formal', sidebar: 'none', cols: 1 },
+  { id: 'vertical-timeline', name: 'Vertical Timeline', sidebar: 'none', cols: 1, timeline: true },
+  { id: 'swiss-minimalist', name: 'Swiss Minimalist Grid', sidebar: 'none', cols: 2 },
+  { id: 'boxed-card-modular', name: 'Boxed Card Modular', sidebar: 'none', cols: 2, boxed: true },
+  { id: 'tech-developer-grid', name: 'Tech Developer Grid', sidebar: 'left-dark', cols: 2 },
+  { id: 'luxury-executive', name: 'Luxury Executive', sidebar: 'none', cols: 1 },
+  { id: 'split-50-50', name: 'Split Two-Column 50/50', sidebar: 'split', cols: 2 },
   { id: 'left-photo-strip', name: 'Left Photo Strip', sidebar: 'left-strip', cols: 2 },
-  { id: 'compact-ats', name: 'Compact ATS Clean', sidebar: 'none', cols: 1 },
   { id: 'creative-asymmetric', name: 'Creative Asymmetric', sidebar: 'right', cols: 2 },
+  { id: 'academic-formal', name: 'Academic Formal', sidebar: 'none', cols: 1 },
+  { id: 'compact-ats-ultra', name: 'Compact ATS Ultra', sidebar: 'none', cols: 1 },
 ];
 
 export const CV_HEADERS = ['clean', 'solid', 'centered', 'stripe', 'minimal'];

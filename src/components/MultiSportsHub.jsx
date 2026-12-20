@@ -121,6 +121,9 @@ function computeClientChase(m, lang) {
 }
 
 function getBottomStripText(m, lang) {
+  if (m.bottomText && typeof m.bottomText === 'object' && m.bottomText[lang]) {
+    return m.bottomText[lang];
+  }
   if (m.state === 'in') {
     const computed = computeClientChase(m, lang);
     if (computed) return computed;
