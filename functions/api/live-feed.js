@@ -171,6 +171,23 @@ function detectSport(text = '', fallback = 'general') {
   return fallback;
 }
 
+// Parse date string safely with +05:30 (Asia/Colombo) default for Sri Lankan feeds + Future Timestamp Guard
+function parseSafeTimestamp(raw = '', isSriLankan = false) {
+  if (!raw) return null;
+  const s = String(raw).trim();
+  const hasTz = /(?:GMT|UTC|Z|[+-]\d{2}:?\d{2})$/i.test(s);
+  let ms = Date.parse(!hasTz && isSriLankan ? `${s.replace(' ', 'T')}+05:30` : s);
+  if (Number.isNaN(ms)) ms = Date.parse(s);
+  if (Number.isNaN(ms)) return null;
+  const now = Date.now();
+  // Future Timestamp Guard: if > 2 min in future (e.g. UTC/IST misparse), subtract 5.5h or clamp to now
+  if (ms > now + 2 * 60000) {
+    const shifted = ms - 5.5 * 3600000;
+    ms = shifted <= now + 2 * 60000 ? shifted : now;
+  }
+  return new Date(ms).toISOString();
+}
+
 async function fetchText(url, ms = 6000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
@@ -179,6 +196,7 @@ async function fetchText(url, ms = 6000) {
       signal: controller.signal,
       headers: {
         'User-Agent': BROWSER_UA,
+        'Cache-Control': 'no-cache',
         Accept: 'application/rss+xml, application/xml, text/xml, text/html, */*',
         'Accept-Language': 'si,en;q=0.9,ta;q=0.8',
       },
@@ -212,10 +230,10 @@ function parseRssItems(xml, feedMeta, region) {
     let isoTime = new Date().toISOString();
     let tsMs = nowMs;
     if (pubDate) {
-      const parsed = Date.parse(pubDate);
-      if (!Number.isNaN(parsed)) {
-        tsMs = parsed;
-        isoTime = new Date(parsed).toISOString();
+      const safeIso = parseSafeTimestamp(pubDate, region === 'local');
+      if (safeIso) {
+        isoTime = safeIso;
+        tsMs = Date.parse(safeIso);
       }
     }
 
@@ -826,7 +844,7 @@ export async function onRequestGet(context) {
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
-    'Cache-Control': 'public, s-maxage=10, max-age=0',
+    'Cache-Control': 'public, s-maxage=10, max-age=0, must-revalidate',
   };
 
   try {
