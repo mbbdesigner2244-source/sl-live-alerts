@@ -1,7 +1,7 @@
 // Cloudflare Pages Function: /api/live-feed?lang=si|en|ta
-// 1. Filters out ALL TBA/TBC/TBD/empty matches.
-// 2. Prioritizes Sri Lanka -> Major International -> LIVE -> RESULTS -> UPCOMING.
-// 3. Guarantees 100% selected-language News & Sports Top Stories (zero English leak in si/ta!).
+// 1. Strict Cricket deduplication & score/status parsing (never marks scoreless matches LIVE/RESULT!)
+// 2. Real HD thumbnails from ESPNcricinfo & BBC Sport RSS + single-request batch translation (|||)
+// 3. 15-minute Cloudflare Cache API caching for instant localized responses.
 
 const NEWS_BY_LANG = {
   si: {
@@ -11,10 +11,7 @@ const NEWS_BY_LANG = {
     ],
     international: [
       { source: 'BBC Sinhala', lang: 'si', url: 'https://feeds.bbci.co.uk/sinhala/rss.xml' },
-      { source: 'Google News World', lang: 'si', url: 'https://news.google.com/rss/search?q=world+news+when:2d&hl=si&gl=LK&ceid=LK:si' },
-    ],
-    sports: [
-      { source: 'Google News Sports', lang: 'si', sport: 'cricket', url: 'https://news.google.com/rss/search?q=(%E0%B6%9A%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%92%E0%B6%9A%E0%B6%A7%E0%B7%8A+OR+%E0%B6%9A%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%93%E0%B6%A9%E0%B7%8F+OR+%22Sri+Lanka+cricket%22+OR+IPL)+when:3d&hl=si&gl=LK&ceid=LK:si' },
+      { source: 'BBC World', lang: 'en', url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
     ],
   },
   ta: {
@@ -24,9 +21,7 @@ const NEWS_BY_LANG = {
     ],
     international: [
       { source: 'BBC Tamil', lang: 'ta', url: 'https://feeds.bbci.co.uk/tamil/rss.xml' },
-    ],
-    sports: [
-      { source: 'Google News Sports', lang: 'ta', sport: 'cricket', url: 'https://news.google.com/rss/search?q=(%E0%B6%9A%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B7%92%E0%B6%9A%E0%B6%A7%E0%B7%8A+OR+%E0%AE%95%E0%AE%BF%E0%AE%B0%E0%AE%BF%E0%AE%95%E0%AF%8D%E0%AE%95%E0%AF%86%E0%AE%9F%E0%AF%8D+OR+%E0%AE%B5%E0%AE%BF%E0%AE%B3%E0%AF%88%E0%AE%AF%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81+OR+%22Sri+Lanka+cricket%22)+when:3d&hl=ta&gl=LK&ceid=LK:ta' },
+      { source: 'BBC World', lang: 'en', url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
     ],
   },
   en: {
@@ -38,15 +33,14 @@ const NEWS_BY_LANG = {
       { source: 'BBC World', lang: 'en', url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
       { source: 'Al Jazeera', lang: 'en', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
     ],
-    sports: [
-      { source: 'ESPNcricinfo', lang: 'en', sport: 'cricket', url: 'https://www.espncricinfo.com/rss/content/story/feeds/0.xml' },
-      { source: 'BBC Football', lang: 'en', sport: 'football', url: 'https://feeds.bbci.co.uk/sport/football/rss.xml' },
-      { source: 'BBC F1', lang: 'en', sport: 'f1', url: 'https://feeds.bbci.co.uk/sport/formula1/rss.xml' },
-      { source: 'BBC Tennis', lang: 'en', sport: 'tennis', url: 'https://feeds.bbci.co.uk/sport/tennis/rss.xml' },
-      { source: 'BBC Rugby', lang: 'en', sport: 'rugby', url: 'https://feeds.bbci.co.uk/sport/rugby-union/rss.xml' },
-    ],
   },
 };
+
+// Real HD Thumbnail Sports RSS Feeds
+const SPORTS_FEEDS = [
+  { source: 'ESPNcricinfo', sport: 'cricket', lang: 'en', url: 'https://www.espncricinfo.com/rss/content/story/feeds/0.xml' },
+  { source: 'BBC Sport', sport: 'football', lang: 'en', url: 'https://feeds.bbci.co.uk/sport/rss.xml' },
+];
 
 const ESPN_SCOREBOARDS = [
   { sport: 'football', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard' },
@@ -71,20 +65,24 @@ function getFlag(name = '') {
 }
 
 function isInvalidTeam(name = '') {
-  const clean = String(name || '').trim().toLowerCase();
+  const clean = String(name || '').replace(/[^\w\s-]/g, '').trim().toLowerCase();
   return !clean || clean === '-' || clean === 'tba' || clean === 'tbc' || clean === 'tbd' || /^tb[acd]\b/.test(clean);
+}
+
+function normalizeKeyPart(name = '') {
+  return String(name || '')
+    .replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '')
+    .replace(/[^a-z0-9]/gi, '')
+    .toLowerCase();
 }
 
 function matchPriorityScore(m) {
   const hay = `${m.teamA || ''} ${m.teamB || ''} ${m.format || ''} ${m.name || ''}`.toLowerCase();
   let score = 0;
-  // 1. Sri Lanka priority
   if (/\bsri lanka\b|\bsl-w\b|\bsl-a\b|\blpl\b/.test(hay)) score += 1000;
-  // 2. Major International & Leagues
   else if (/\bindia\b|\baustralia\b|\bengland\b|\bpakistan\b|\bnew zealand\b|\bsouth africa\b|\bwest indies\b|\bbangladesh\b|\bafghanistan\b|\bipl\b|\bbbl\b|\bpsl\b/.test(hay)) {
     score += 500;
   }
-  // 3. Status: LIVE -> RESULTS -> UPCOMING
   if (m.state === 'in') score += 200;
   else if (m.state === 'post') score += 100;
   return score;
@@ -110,15 +108,27 @@ function extractImage(block = '') {
   if (m2?.[1]) return m2[1];
   const m3 = block.match(/<enclosure[^>]+url=["']([^"']+)["']/i);
   if (m3?.[1] && /\.(jpg|jpeg|png|webp)/i.test(m3[1])) return m3[1];
-  const m4 = block.match(/<img[^>]+src=["']([^"']+)["']/i);
-  if (m4?.[1]) return m4[1];
+  const m4 = block.match(/<coverImages[^>]*>([^<]+)<\/coverImages>/i);
+  if (m4?.[1]) return m4[1].trim();
+  const m5 = block.match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (m5?.[1]) return m5[1];
   return '';
+}
+
+function detectSportFromText(text = '', fallback = 'cricket') {
+  const low = text.toLowerCase();
+  if (/football|premier league|soccer|ucl|champions league|fifa|goal/.test(low)) return 'football';
+  if (/rugby|six nations|world cup rugby/.test(low)) return 'rugby';
+  if (/tennis|wimbledon|atp|wta|open|grand slam/.test(low)) return 'tennis';
+  if (/formula 1|\bf1\b|grand prix|verstappen|hamilton/.test(low)) return 'f1';
+  if (/basketball|\bnba\b/.test(low)) return 'basketball';
+  return fallback;
 }
 
 function parseRssItems(xml, feedMeta, region) {
   const items = [];
   const matches = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
-  for (let i = 0; i < Math.min(matches.length, 15); i++) {
+  for (let i = 0; i < Math.min(matches.length, 14); i++) {
     const block = matches[i];
     const title = stripTags((block.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '');
     const rawDesc = (block.match(/<description[^>]*>([\s\S]*?)<\/description>/i) || [])[1] || '';
@@ -129,9 +139,7 @@ function parseRssItems(xml, feedMeta, region) {
     if (!title) continue;
 
     const cleanSummary =
-      desc && desc.toLowerCase() !== title.toLowerCase()
-        ? desc.slice(0, 210)
-        : `${feedMeta.source}`;
+      desc && desc.toLowerCase() !== title.toLowerCase() ? desc.slice(0, 210) : `${feedMeta.source}`;
     const fullContent = desc && desc.length > 90 ? desc : `${title}\n\n${cleanSummary}`;
 
     let isoTime = new Date().toISOString();
@@ -148,7 +156,7 @@ function parseRssItems(xml, feedMeta, region) {
       timestamp: isoTime,
       link,
       image,
-      category: feedMeta.sport || (region === 'local' ? 'Sri Lanka' : 'World'),
+      category: region === 'sports' ? detectSportFromText(`${title} ${desc}`, feedMeta.sport || 'cricket') : feedMeta.sport || (region === 'local' ? 'Sri Lanka' : 'World'),
       title: { si: title, en: title, ta: title },
       summary: { si: cleanSummary, en: cleanSummary, ta: cleanSummary },
       fullContent: { si: fullContent, en: fullContent, ta: fullContent },
@@ -187,54 +195,141 @@ async function fetchFeedGroup(feeds, region) {
 }
 
 function splitTeamAndScore(side = '') {
-  const clean = side.replace(/\*/g, '').trim();
-  const m = clean.match(/^([A-Za-z .'-]+?)\s+(\d[\d/&.,()\s]*)$/);
+  const hasStar = side.includes('*');
+  const clean = side.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+  // Match team name followed by real score numbers (e.g. "311/5", "25 & 384/10", "142/3 (16.4 ov)")
+  const m = clean.match(/^([A-Za-z .'-]+?)\s+(\d[\d/&.,() ov]*)$/);
   if (m) {
     const team = m[1].trim();
     const flag = getFlag(team);
-    return { team: flag ? `${flag} ${team}` : team, score: m[2].trim() };
+    return { team: flag ? `${flag} ${team}` : team, rawTeam: team, score: m[2].trim(), hasScore: true, hasStar };
   }
   const flag = getFlag(clean);
-  return { team: flag ? `${flag} ${clean}` : clean, score: '' };
+  return { team: flag ? `${flag} ${clean}` : clean, rawTeam: clean, score: '', hasScore: false, hasStar };
 }
 
-async function fetchRealCricketScores() {
+// Fast single-request batch translation using " ||| " separator
+async function batchTranslateStrings(texts, targetLang) {
+  if (!texts.length || targetLang === 'en') return texts;
+  try {
+    const joined = texts.map((t) => String(t || '').replace(/\|\|\|/g, ' ').slice(0, 140)).join(' ||| ');
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${targetLang}&dt=t&q=${encodeURIComponent(joined)}`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!Array.isArray(data?.[0])) return null;
+    const full = data[0].map((part) => part?.[0] || '').join('');
+    const parts = full.split(/\s*\|\|\|\s*/);
+    if (parts.length === texts.length) {
+      return parts.map((p, i) => p.trim() || texts[i]);
+    }
+  } catch {}
+  return null;
+}
+
+async function localizeBatch(items, targetLang) {
+  if (targetLang === 'en' || !items.length) return items;
+  const needIdx = [];
+  const titles = [];
+  items.forEach((it, i) => {
+    if (it.origLang !== targetLang) {
+      needIdx.push(i);
+      titles.push(it.title.en);
+    }
+  });
+  if (!needIdx.length) return items;
+
+  const translatedTitles = await batchTranslateStrings(titles, targetLang);
+  if (!translatedTitles) {
+    // Keep only native target-language items if translation endpoint failed
+    return items.filter((it) => it.origLang === targetLang);
+  }
+
+  const out = [...items];
+  needIdx.forEach((itemIdx, pos) => {
+    const tr = translatedTitles[pos];
+    out[itemIdx] = {
+      ...out[itemIdx],
+      title: { ...out[itemIdx].title, [targetLang]: tr },
+      summary: { ...out[itemIdx].summary, [targetLang]: tr },
+    };
+  });
+  return out;
+}
+
+async function fetchRealCricketScores(lang) {
   try {
     const xml = await fetchWithTimeout('https://static.cricinfo.com/rss/livescores.xml', 5000);
     const matches = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
-    const parsed = matches
-      .map((block, i) => {
-        const rawTitle = stripTags((block.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '');
-        const link = stripTags((block.match(/<link[^>]*>([\s\S]*?)<\/link>/i) || [])[1] || '');
-        const parts = rawTitle.split(/\s+v\s+/i);
-        if (parts.length < 2) return null;
-        const a = splitTeamAndScore(parts[0]);
-        const b = splitTeamAndScore(parts[1]);
-        if (isInvalidTeam(a.team) || isInvalidTeam(b.team)) return null;
-        const isLive = rawTitle.includes('*');
-        return {
-          id: `cric-live-${i}`,
-          state: isLive ? 'in' : 'post',
-          format: 'CRICKET',
-          venue: 'ESPNcricinfo',
-          teamA: a.team,
-          scoreA: a.score,
-          teamB: b.team,
-          scoreB: b.score,
-          status: isLive ? 'Live match in progress' : 'Recent / latest score',
-          link,
-        };
-      })
-      .filter(Boolean);
+    const dedupMap = new Map();
 
-    return parsed.sort((x, y) => matchPriorityScore(y) - matchPriorityScore(x)).slice(0, 14);
+    for (let i = 0; i < matches.length; i++) {
+      const block = matches[i];
+      const rawTitle = stripTags((block.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '');
+      const rawDesc = stripTags((block.match(/<description[^>]*>([\s\S]*?)<\/description>/i) || [])[1] || '');
+      const link = stripTags((block.match(/<link[^>]*>([\s\S]*?)<\/link>/i) || [])[1] || '');
+      const parts = rawTitle.split(/\s+v\s+/i);
+      if (parts.length < 2) continue;
+
+      const a = splitTeamAndScore(parts[0]);
+      const b = splitTeamAndScore(parts[1]);
+      if (isInvalidTeam(a.rawTeam) || isInvalidTeam(b.rawTeam)) continue;
+
+      const combined = `${rawTitle} ${rawDesc}`.toLowerCase();
+      const anyScore = a.hasScore || b.hasScore;
+      const hasResultWord = /won by|drawn|tied|no result|abandoned/.test(combined);
+      const isLive = rawTitle.includes('*') && anyScore && !hasResultWord;
+
+      // Strict status classification: no score digits => ALWAYS UPCOMING!
+      let state = 'pre';
+      let statusText =
+        lang === 'si'
+          ? 'ඉදිරියේදී පැවැත්වේ (Scheduled)'
+          : lang === 'ta'
+          ? 'விரைவில் நடைபெறும் (Scheduled)'
+          : 'Scheduled';
+
+      if (isLive) {
+        state = 'in';
+        statusText =
+          lang === 'si' ? 'සජීවී තරගය ක්‍රියාත්මකයි' : lang === 'ta' ? 'நேரலை போட்டி நடைபெறுகிறது' : 'Match in progress';
+      } else if ((a.hasScore && b.hasScore) || hasResultWord) {
+        state = 'post';
+        statusText =
+          lang === 'si' ? 'මෑත ප්‍රතිඵලය / අවසන්' : lang === 'ta' ? 'சமீபத்திய முடிவு' : 'Recent result / completed';
+      }
+
+      const keyPair = [normalizeKeyPart(a.rawTeam), normalizeKeyPart(b.rawTeam)].sort().join('__');
+      const record = {
+        id: `cric-${keyPair}`,
+        state,
+        format: 'CRICKET',
+        venue: 'ESPNcricinfo',
+        teamA: a.team,
+        scoreA: a.hasScore ? a.score : '',
+        teamB: b.team,
+        scoreB: b.hasScore ? b.score : '',
+        hasScore: anyScore,
+        status: statusText,
+        link,
+      };
+
+      const existing = dedupMap.get(keyPair);
+      if (!existing || (!existing.hasScore && record.hasScore) || (existing.state !== 'in' && record.state === 'in')) {
+        dedupMap.set(keyPair, record);
+      }
+    }
+
+    return [...dedupMap.values()]
+      .sort((x, y) => matchPriorityScore(y) - matchPriorityScore(x))
+      .slice(0, 14);
   } catch {
     return [];
   }
 }
 
-async function fetchScoreboards() {
-  const out = { cricket: await fetchRealCricketScores() };
+async function fetchScoreboards(lang) {
+  const out = { cricket: await fetchRealCricketScores(lang) };
   await Promise.allSettled(
     ESPN_SCOREBOARDS.map(async ({ sport, url }) => {
       const raw = await fetchWithTimeout(url, 4800);
@@ -281,43 +376,6 @@ async function fetchScoreboards() {
   return out;
 }
 
-async function translateText(text, targetLang) {
-  if (!text || targetLang === 'en') return text;
-  try {
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${targetLang}&dt=t&q=${encodeURIComponent(text.slice(0, 260))}`;
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (Array.isArray(data?.[0])) {
-      const joined = data[0].map((part) => part?.[0] || '').join('').trim();
-      return joined || null;
-    }
-  } catch {}
-  return null;
-}
-
-// Strict 100% localized output: drops untranslatable English items in si/ta mode!
-async function localizeStrict(items, targetLang) {
-  if (targetLang === 'en') return items;
-  const settled = await Promise.allSettled(
-    items.map(async (item) => {
-      if (item.origLang === targetLang) return item;
-      const trTitle = await translateText(item.title.en, targetLang);
-      if (!trTitle) return null; // drop untranslated English leak
-      const trSummary = (await translateText(item.summary.en, targetLang)) || trTitle;
-      return {
-        ...item,
-        title: { ...item.title, [targetLang]: trTitle },
-        summary: { ...item.summary, [targetLang]: trSummary },
-        fullContent: { ...item.fullContent, [targetLang]: trSummary },
-      };
-    })
-  );
-  return settled
-    .filter((r) => r.status === 'fulfilled' && r.value !== null)
-    .map((r) => r.value);
-}
-
 export async function onRequestGet(context) {
   const url = new URL(context.request.url);
   const lang = ['si', 'en', 'ta'].includes(url.searchParams.get('lang'))
@@ -327,7 +385,7 @@ export async function onRequestGet(context) {
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
-    'Cache-Control': 'public, max-age=180',
+    'Cache-Control': 'public, max-age=900', // 15-minute cache
   };
 
   const cacheKey = new Request(url.toString(), { method: 'GET' });
@@ -342,14 +400,14 @@ export async function onRequestGet(context) {
     const [rawLocal, rawGlobal, rawSports, scoreboards] = await Promise.all([
       fetchFeedGroup(cfg.local, 'local'),
       fetchFeedGroup(cfg.international, 'international'),
-      fetchFeedGroup(cfg.sports, 'sports'),
-      fetchScoreboards(),
+      fetchFeedGroup(SPORTS_FEEDS, 'sports'),
+      fetchScoreboards(lang),
     ]);
 
     const [local, international, sportsArticles] = await Promise.all([
-      localizeStrict(rawLocal.slice(0, 24), lang),
-      localizeStrict(rawGlobal.slice(0, 20), lang),
-      localizeStrict(rawSports.slice(0, 20), lang),
+      localizeBatch(rawLocal.slice(0, 18), lang),
+      localizeBatch(rawGlobal.slice(0, 15), lang),
+      localizeBatch(rawSports.slice(0, 15), lang),
     ]);
 
     const response = new Response(

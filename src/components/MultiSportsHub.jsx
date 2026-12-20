@@ -5,19 +5,19 @@ import { pickText } from '../i18n/translations';
 import { formatTimeAgo } from '../utils/geo';
 
 const SPORTS_TABS = [
-  { id: 'cricket', label: 'Cricket', emoji: '🏏', bg: 'from-teal-600 to-sky-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/cricket/8039/scoreboard' },
-  { id: 'football', label: 'Football', emoji: '⚽', bg: 'from-emerald-600 to-teal-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard' },
-  { id: 'rugby', label: 'Rugby', emoji: '🏉', bg: 'from-indigo-600 to-blue-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/rugby/267979/scoreboard' },
-  { id: 'tennis', label: 'Tennis', emoji: '🎾', bg: 'from-lime-600 to-emerald-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard' },
-  { id: 'f1', label: 'Formula 1', emoji: '🏎️', bg: 'from-rose-600 to-orange-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard' },
-  { id: 'basketball', label: 'Basketball', emoji: '🏀', bg: 'from-orange-600 to-amber-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard' },
+  { id: 'cricket', label: { si: 'ක්‍රිකට්', en: 'Cricket', ta: 'கிரிக்கெட்' }, emoji: '🏏', bg: 'from-teal-600 to-sky-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/cricket/8039/scoreboard' },
+  { id: 'football', label: { si: 'පාපන්දු', en: 'Football', ta: 'கால்பந்து' }, emoji: '⚽', bg: 'from-emerald-600 to-teal-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard' },
+  { id: 'rugby', label: { si: 'රග්බි', en: 'Rugby', ta: 'ரக்பி' }, emoji: '🏉', bg: 'from-indigo-600 to-blue-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/rugby/267979/scoreboard' },
+  { id: 'tennis', label: { si: 'ටෙනිස්', en: 'Tennis', ta: 'டென்னிஸ்' }, emoji: '🎾', bg: 'from-lime-600 to-emerald-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard' },
+  { id: 'f1', label: { si: 'F1', en: 'Formula 1', ta: 'F1' }, emoji: '🏎️', bg: 'from-rose-600 to-orange-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard' },
+  { id: 'basketball', label: { si: 'බාස්කට්බෝල්', en: 'Basketball', ta: 'கூடைப்பந்து' }, emoji: '🏀', bg: 'from-orange-600 to-amber-700', espn: 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard' },
 ];
 
 const STATUS_FILTERS = [
-  { id: 'all', label: 'All Matches' },
-  { id: 'in', label: 'Live' },
-  { id: 'pre', label: 'Upcoming' },
-  { id: 'post', label: 'Results' },
+  { id: 'all', label: { si: 'සියලු තරග', en: 'All Matches', ta: 'அனைத்து போட்டிகள்' } },
+  { id: 'in', label: { si: 'සජීවී', en: 'Live', ta: 'நேரலை' } },
+  { id: 'pre', label: { si: 'ඉදිරි', en: 'Upcoming', ta: 'வரவிருப்பவை' } },
+  { id: 'post', label: { si: 'ප්‍රතිඵල', en: 'Results', ta: 'முடிவுகள்' } },
 ];
 
 export default function MultiSportsHub({ sports }) {
@@ -118,7 +118,7 @@ export default function MultiSportsHub({ sports }) {
               }`}
             >
               <span>{s.emoji}</span>
-              <span>{s.label}</span>
+              <span>{pickText(s.label, lang)}</span>
             </button>
           );
         })}
@@ -138,7 +138,7 @@ export default function MultiSportsHub({ sports }) {
                   : 'bg-surface-elevated text-muted border-border hover:text-text'
               }`}
             >
-              {f.label}
+              {pickText(f.label, lang)}
             </button>
           );
         })}
@@ -166,7 +166,7 @@ export default function MultiSportsHub({ sports }) {
                   {m.state === 'in' ? '● LIVE' : m.state === 'post' ? 'RESULT' : 'UPCOMING'}
                 </span>
                 <span className="text-muted truncate font-semibold">
-                  {m.format || activeMeta.label}{m.venue ? ` • ${m.venue}` : ''}
+                  {m.format || pickText(activeMeta.label, lang)}{m.venue ? ` • ${m.venue}` : ''}
                 </span>
               </div>
 

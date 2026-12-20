@@ -120,38 +120,38 @@ export default function NewsSection({ news, sports, initialRegion = 'local' }) {
         <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-surface-elevated border border-border">
           <button
             onClick={() => setRegion('local')}
-            className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl text-xs font-bold transition-all min-w-0 ${
+            className={`flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all min-w-0 ${
               region === 'local'
                 ? 'bg-surface text-primary shadow-sm border border-border/60'
                 : 'text-muted hover:text-text'
             }`}
           >
             <MapPin className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{t.news.localTab}</span>
+            <span>{t.news.localTab}</span>
           </button>
 
           <button
             onClick={() => setRegion('international')}
-            className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl text-xs font-bold transition-all min-w-0 ${
+            className={`flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all min-w-0 ${
               region === 'international'
                 ? 'bg-surface text-primary shadow-sm border border-border/60'
                 : 'text-muted hover:text-text'
             }`}
           >
             <Globe className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{t.news.globalTab}</span>
+            <span>{t.news.globalTab}</span>
           </button>
 
           <button
             onClick={() => setRegion('sports')}
-            className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl text-xs font-bold transition-all min-w-0 ${
+            className={`flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all min-w-0 ${
               region === 'sports'
                 ? 'bg-surface text-primary shadow-sm border border-border/60'
                 : 'text-muted hover:text-text'
             }`}
           >
             <Trophy className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{t.news.sportsTab}</span>
+            <span>{t.news.sportsTab}</span>
           </button>
         </div>
       </div>

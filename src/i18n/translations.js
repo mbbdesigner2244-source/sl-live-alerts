@@ -119,7 +119,7 @@ export const translations = {
     news: {
       title: 'සජීවී පුවත්',
       localTab: 'ශ්‍රී ලංකා',
-      globalTab: 'ජාත්‍යන්තර',
+      globalTab: 'විදෙස්',
       sportsTab: 'ක්‍රීඩා',
       searchPlaceholder: 'පුවත් සොයන්න...',
       empty: 'පුවත් හමු නොවීය.',

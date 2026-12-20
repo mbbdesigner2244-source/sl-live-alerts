@@ -87,7 +87,7 @@ export default function AiAssistant({ contextSummary = '' }) {
           onClick={() => openAiWithPrompt('')}
           aria-label="Open AI Assistant"
           title="SL Live AI Assistant"
-          className="fixed bottom-5 right-4 z-40 w-12 h-12 rounded-full bg-gradient-to-br from-teal-600 to-sky-600 text-white shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform ring-2 ring-white/20"
+          className="fixed bottom-4 right-3 z-40 w-12 h-12 rounded-full bg-gradient-to-br from-teal-600 to-sky-600 text-white shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform ring-2 ring-white/20"
         >
           <Sparkles className="w-5 h-5" />
         </button>
