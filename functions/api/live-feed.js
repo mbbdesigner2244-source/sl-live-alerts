@@ -550,9 +550,10 @@ async function translateAllGroupsOnce(localItems, globalItems, sportsItems, targ
             summary: { ...item.summary, [targetLang]: tr },
           };
         } else {
+          const cleanTr = tr.length > 115 ? `${tr.slice(0, 112).trim()}…` : tr;
           buckets[ref.group][ref.idx] = {
             ...item,
-            title: { ...item.title, [targetLang]: tr },
+            title: { ...item.title, [targetLang]: cleanTr },
             summary: {
               ...item.summary,
               [targetLang]: item.summary?.[targetLang] && item.origLang === targetLang ? item.summary[targetLang] : item.summary?.[targetLang] || '',

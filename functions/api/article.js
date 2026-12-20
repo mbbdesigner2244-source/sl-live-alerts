@@ -142,7 +142,7 @@ async function translateParagraphs(paragraphs, targetLang, env) {
   if (!isMostlyEnglish(joinedSample)) return paragraphs;
 
   const langName = targetLang === 'si' ? 'Sinhala' : 'Tamil';
-  const batch = paragraphs.slice(0, 12).map((x) => x.slice(0, 650));
+  const batch = paragraphs.slice(0, 10).map((x) => x.slice(0, 500));
 
   // Cache translated paragraphs for 30 minutes at edge
   const cacheUrl = new Request(
@@ -172,8 +172,30 @@ async function translateParagraphs(paragraphs, targetLang, env) {
     } catch {}
   };
 
-  // Method 1 (Primary): Gemini 3.5 Flash Lite single JSON batch (100% works on Cloudflare Workers!)
+  // Method 1 (Primary): Groq (if configured) then Gemini 3.5 Flash Lite
   const prompt = `Translate EVERY paragraph in this JSON array into natural, fluent ${langName} (Sri Lankan news style). Preserve exact array length (${batch.length}). Return ONLY valid JSON: {"p": ["...", ...]}.\nInput: ${JSON.stringify(batch)}`;
+  if (env?.GROQ_API_KEY) {
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          messages: [{ role: 'user', content: prompt }],
+          response_format: { type: 'json_object' },
+          temperature: 0.2,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const parsed = JSON.parse(data?.choices?.[0]?.message?.content || '{}');
+        if (Array.isArray(parsed.p) && parsed.p.length > 0 && parsed.p.some((t, i) => t !== batch[i])) {
+          await saveCache(parsed.p);
+          return parsed.p;
+        }
+      }
+    } catch {}
+  }
   if (env?.GEMINI_API_KEY) {
     for (const model of ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']) {
       try {
