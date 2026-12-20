@@ -40,23 +40,40 @@ const TEAM_ISO = {
   'uae': 'ae', 'usa': 'us', 'oman': 'om',
 };
 
+function normalizeTeamKey(name = '') {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/\b(women|men|u-?19|a-team|xi|emerging|under-?19)\b/gi, '')
+    .replace(/[-_](aw|w|a|u19)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function getIso(name = '') {
-  const low = String(name || '').trim().toLowerCase();
+  const low = normalizeTeamKey(name);
   if (TEAM_ISO[low]) return TEAM_ISO[low];
-  // Match longer keys first to avoid "sa" matching unrelated strings
+  const rawLow = String(name || '').trim().toLowerCase();
+  if (TEAM_ISO[rawLow]) return TEAM_ISO[rawLow];
   const keys = Object.keys(TEAM_ISO).sort((a, b) => b.length - a.length);
   for (const k of keys) {
     const re = new RegExp(`(^|[^a-z])${k.replace(/-/g, '[- ]')}([^a-z]|$)`, 'i');
-    if (re.test(low)) return TEAM_ISO[k];
+    if (re.test(low) || re.test(rawLow)) return TEAM_ISO[k];
   }
   return '';
+}
+
+function parseFirstRuns(scoreStr = '') {
+  const beforeParen = String(scoreStr || '').split('(')[0].trim();
+  const lastInnings = beforeParen.split('&').pop().trim();
+  const m = lastInnings.match(/^(\d+)/);
+  return m ? Number(m[1]) : null;
 }
 
 function enrichMatch(m) {
   const rawScoreA = String(m.scoreA || '');
   const rawScoreB = String(m.scoreB || '');
   const targetMatch = rawScoreA.match(/target\s+(\d+)/i) || rawScoreB.match(/target\s+(\d+)/i);
-  const target = m.target || (targetMatch ? Number(targetMatch[1]) : null);
+  let target = m.target || (targetMatch ? Number(targetMatch[1]) : null);
 
   // Strip ", target 333" from both display scores cleanly
   const cleanDisplay = (s) =>
@@ -68,21 +85,38 @@ function enrichMatch(m) {
   const scoreA = cleanDisplay(rawScoreA);
   const scoreB = cleanDisplay(rawScoreB);
 
-  // Determine which side is chasing (the side whose original score string contained "target")
-  const chasingRaw = rawScoreA.match(/target\s+\d+/i)
+  // Determine which side is chasing (explicit target OR side with overs while other side already batted)
+  let chasingRaw = rawScoreA.match(/target\s+\d+/i)
     ? rawScoreA
     : rawScoreB.match(/target\s+\d+/i)
     ? rawScoreB
     : '';
-  const chasingScore = cleanDisplay(chasingRaw);
+  let otherRaw = chasingRaw === rawScoreA ? rawScoreB : rawScoreA;
 
+  if (!chasingRaw && m.state === 'in') {
+    const aHasMaxOv = /\/\d+\s*ov/i.test(scoreA);
+    const bHasMaxOv = /\/\d+\s*ov/i.test(scoreB);
+    const aRuns = parseFirstRuns(scoreA);
+    const bRuns = parseFirstRuns(scoreB);
+    if (aHasMaxOv && !bHasMaxOv && bRuns != null && bRuns > 0 && aRuns != null) {
+      chasingRaw = scoreA;
+      otherRaw = scoreB;
+      if (!target) target = bRuns + 1;
+    } else if (bHasMaxOv && !aHasMaxOv && aRuns != null && aRuns > 0 && bRuns != null) {
+      chasingRaw = scoreB;
+      otherRaw = scoreA;
+      if (!target) target = aRuns + 1;
+    }
+  }
+
+  const chasingScore = cleanDisplay(chasingRaw || (scoreA.includes('(') ? scoreA : scoreB));
   let runsNeeded = m.runsNeeded ?? null;
   let ballsRemaining = m.ballsRemaining ?? null;
   let rrr = m.rrr || '';
   let crr = m.crr || '';
   let isTest = Boolean(m.isTest);
 
-  // Parse overs like "(27.1/50 ov)" or "(3 ov)"
+  // Parse overs like "(37.6/50 ov)" or "(3 ov)"
   const ovInfoMatch = chasingScore.match(/\(([^)]+)\)/);
   const ovInfo = ovInfoMatch?.[1] || m.oversInfo || '';
   const maxOvMatch = ovInfo.match(/\/(\d+)\s*ov/i);
@@ -91,17 +125,21 @@ function enrichMatch(m) {
     isTest = true;
   }
 
-  // Extract LAST innings runs (handles "363 & 9/0" -> 9 AND "162/2" -> 162)
-  const beforeParen = chasingScore.split('(')[0].trim();
-  const lastInnings = beforeParen.split('&').pop().trim();
-  const curRunsMatch = lastInnings.match(/^(\d+)/);
-  const curRuns = curRunsMatch ? Number(curRunsMatch[1]) : null;
+  const curRuns = parseFirstRuns(chasingScore);
+  if (!target && m.state === 'in' && maxOvers && otherRaw) {
+    const otherRuns = parseFirstRuns(otherRaw);
+    if (otherRuns != null && otherRuns > 0 && curRuns != null) {
+      target = otherRuns + 1;
+    }
+  }
 
   if (m.state === 'in' && target && curRuns != null) {
     if (runsNeeded == null) runsNeeded = Math.max(0, target - curRuns);
     const curOvMatch = ovInfo.match(/^(\d+)(?:\.(\d))?/);
     if (curOvMatch) {
-      const ballsBowled = Number(curOvMatch[1]) * 6 + Number(curOvMatch[2] || 0);
+      const oversInt = Number(curOvMatch[1]);
+      const ballsPart = Number(curOvMatch[2] || 0);
+      const ballsBowled = oversInt * 6 + ballsPart;
       if (ballsBowled > 0 && !crr) {
         crr = ((curRuns / ballsBowled) * 6).toFixed(2);
       }
@@ -112,9 +150,15 @@ function enrichMatch(m) {
     if (!rrr && runsNeeded > 0 && ballsRemaining > 0) {
       rrr = ((runsNeeded / ballsRemaining) * 6).toFixed(2);
     }
+  } else if (m.state === 'in' && curRuns != null && !crr) {
+    const curOvMatch = ovInfo.match(/^(\d+)(?:\.(\d))?/);
+    if (curOvMatch) {
+      const ballsBowled = Number(curOvMatch[1]) * 6 + Number(curOvMatch[2] || 0);
+      if (ballsBowled > 0) crr = ((curRuns / ballsBowled) * 6).toFixed(2);
+    }
   }
 
-  // Build localized statusText (guaranteed Sinhala/English/Tamil chase strip!)
+  // Build localized chaseSummary / statusText
   let statusText = { si: m.status || '', en: m.status || '', ta: m.status || '' };
   if (m.state === 'in') {
     if (target && runsNeeded != null && runsNeeded > 0 && ballsRemaining != null && ballsRemaining > 0) {
@@ -403,7 +447,7 @@ export async function onRequestGet() {
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
-    'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+    'Cache-Control': 'public, s-maxage=4, max-age=0',
   };
 
   let matches = [];

@@ -1,43 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
-import { FileText, Download, Upload, Loader2, Check } from 'lucide-react';
+import { FileText, Download, Upload, Loader2, Check, Search } from 'lucide-react';
+import { CV_TEMPLATES_250, CV_CATEGORIES } from './cvTemplates250';
 
 // Fixed A4 pixel dimensions (exact 210:297 ratio = 794:1123 at 96 DPI)
 const A4_W = 794;
 const A4_H = 1123;
-
-// 10 Layouts × 5 Color Themes = 50 Unique Professional CV Templates
-const LAYOUTS = [
-  { id: 'modern', name: 'Modern Split', sidebar: 'left', header: 'clean' },
-  { id: 'executive', name: 'Executive Banner', sidebar: 'none', header: 'solid' },
-  { id: 'minimal', name: 'Minimal Classic', sidebar: 'none', header: 'minimal' },
-  { id: 'creative', name: 'Creative Accent', sidebar: 'right', header: 'clean' },
-  { id: 'tech', name: 'Tech Grid', sidebar: 'left', header: 'compact' },
-  { id: 'classic', name: 'Academic Serif', sidebar: 'none', header: 'serif' },
-  { id: 'corporate', name: 'Corporate Card', sidebar: 'none', header: 'card' },
-  { id: 'elegant', name: 'Elegant Strip', sidebar: 'left', header: 'strip' },
-  { id: 'bold', name: 'Bold Header', sidebar: 'right', header: 'solid' },
-  { id: 'compact', name: 'Compact Pro', sidebar: 'none', header: 'compact' },
-];
-
-const COLOR_THEMES = [
-  { id: 'teal', name: 'Teal', primary: '#0f766e', soft: '#ccfbf1', dark: '#115e59' },
-  { id: 'navy', name: 'Navy', primary: '#1e3a8a', soft: '#dbeafe', dark: '#1e3a5f' },
-  { id: 'slate', name: 'Charcoal', primary: '#1f2937', soft: '#f1f5f9', dark: '#111827' },
-  { id: 'emerald', name: 'Emerald', primary: '#047857', soft: '#d1fae5', dark: '#065f46' },
-  { id: 'crimson', name: 'Burgundy', primary: '#9f1239', soft: '#ffe4e6', dark: '#881337' },
-];
-
-const TEMPLATES_50 = LAYOUTS.flatMap((layout, li) =>
-  COLOR_THEMES.map((theme, ti) => ({
-    id: `${layout.id}-${theme.id}`,
-    number: li * 5 + ti + 1,
-    name: `${layout.name} · ${theme.name}`,
-    layout,
-    theme,
-  }))
-);
+const TEMPLATES_50 = CV_TEMPLATES_250;
 
 // HTML5 <canvas> Center-Crop to exact 1:1 square (400×400px) so html2canvas NEVER stretches photos
 function cropImageToSquareDataUrl(file, size = 400) {
@@ -464,10 +434,10 @@ export default function CvBuilderTool() {
         <div>
           <h3 className="text-base font-extrabold text-text flex items-center gap-2">
             <FileText className="w-5 h-5 text-primary" />
-            <span>50-Template Job CV Builder (HD A4 PDF)</span>
+            <span>250-Template Job CV Builder (HD A4 PDF)</span>
           </h3>
           <p className="text-xs text-muted">
-            Active: <strong className="text-text">#{activeTemplate.number} {activeTemplate.name}</strong>
+            Active: <strong className="text-text">#{activeTemplate.number} {activeTemplate.name}</strong> · {activeTemplate.category}
           </p>
         </div>
         <div className="flex items-center gap-1.5">
@@ -479,7 +449,7 @@ export default function CvBuilderTool() {
                 : 'bg-surface-elevated text-muted border-border'
             }`}
           >
-            Templates (50)
+            Templates (250)
           </button>
           <button
             onClick={() => setStep('edit')}
@@ -502,54 +472,17 @@ export default function CvBuilderTool() {
         </div>
       </div>
 
-      {/* 50-Template Gallery */}
+      {/* 250-Template Gallery with Search, Categories & Smooth Pagination */}
       {step === 'templates' && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 max-h-[420px] overflow-y-auto pr-1">
-          {TEMPLATES_50.map((tpl) => {
-            const active = tpl.id === selectedId;
-            return (
-              <button
-                key={tpl.id}
-                onClick={() => {
-                  setSelectedId(tpl.id);
-                  setStep('edit');
-                }}
-                className={`text-left rounded-2xl border p-2 transition-all bg-surface ${
-                  active ? 'border-primary ring-2 ring-primary/40' : 'border-border hover:border-primary/40'
-                }`}
-              >
-                <div className="h-20 rounded-xl overflow-hidden bg-white border border-slate-200 flex mb-1.5">
-                  {tpl.layout.sidebar === 'left' && (
-                    <div className="w-1/3 h-full" style={{ background: tpl.theme.primary }} />
-                  )}
-                  <div className="flex-1 flex flex-col">
-                    <div
-                      className="h-5 w-full"
-                      style={{
-                        background:
-                          tpl.layout.header === 'solid' ? tpl.theme.primary : tpl.theme.soft,
-                      }}
-                    />
-                    <div className="p-1.5 space-y-1">
-                      <div className="h-1.5 w-3/4 rounded bg-slate-300" />
-                      <div className="h-1 w-full rounded bg-slate-200" />
-                      <div className="h-1 w-5/6 rounded bg-slate-200" />
-                    </div>
-                  </div>
-                  {tpl.layout.sidebar === 'right' && (
-                    <div className="w-2 h-full" style={{ background: tpl.theme.primary }} />
-                  )}
-                </div>
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-bold text-text truncate">
-                    #{tpl.number} {tpl.name}
-                  </span>
-                  {active && <Check className="w-3 h-3 text-primary shrink-0" />}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        <TemplateGallery250
+          templates={CV_TEMPLATES_250}
+          categories={CV_CATEGORIES}
+          selectedId={selectedId}
+          onSelect={(id) => {
+            setSelectedId(id);
+            setStep('edit');
+          }}
+        />
       )}
 
       {/* Edit Form + Exact Scaled A4 Preview */}
@@ -596,6 +529,107 @@ export default function CvBuilderTool() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function TemplateGallery250({ templates, categories, selectedId, onSelect }) {
+  const [cat, setCat] = useState('All');
+  const [q, setQ] = useState('');
+  const [limit, setLimit] = useState(25);
+
+  const filtered = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    return templates.filter((t) => {
+      if (cat !== 'All' && t.category !== cat) return false;
+      if (!query) return true;
+      return `${t.id} ${t.name} ${t.category} ${t.theme.name} ${t.layout.name}`.toLowerCase().includes(query);
+    });
+  }, [templates, cat, q]);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
+        <div className="relative flex-1 sm:max-w-xs">
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            type="text"
+            value={q}
+            onChange={(e) => { setQ(e.target.value); setLimit(25); }}
+            placeholder="Search 250 designs (e.g. ATS, Dark, Teal)..."
+            className="w-full bg-surface border border-border rounded-xl pl-8 pr-3 py-1.5 text-xs text-text placeholder:text-muted focus:outline-none focus:border-primary"
+          />
+        </div>
+        <span className="text-[11px] font-bold text-muted">{filtered.length} designs</span>
+      </div>
+
+      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        {categories.map((c) => (
+          <button
+            key={c}
+            onClick={() => { setCat(c); setLimit(25); }}
+            className={`px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 border ${
+              cat === c ? 'bg-primary text-primary-fg border-primary' : 'bg-surface text-muted border-border hover:text-text'
+            }`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+        {filtered.slice(0, limit).map((tpl) => {
+          const active = tpl.id === selectedId;
+          const isLeft = String(tpl.layout.sidebar || '').startsWith('left');
+          const isRight = tpl.layout.sidebar === 'right';
+          return (
+            <button
+              key={tpl.id}
+              onClick={() => onSelect(tpl.id)}
+              className={`text-left rounded-2xl border p-2 transition-all bg-surface ${
+                active ? 'border-primary ring-2 ring-primary/40' : 'border-border hover:border-primary/40'
+              }`}
+            >
+              <div className="h-20 rounded-xl overflow-hidden bg-white border border-slate-200 flex mb-1.5">
+                {isLeft && (
+                  <div
+                    className={tpl.layout.sidebar === 'left-strip' ? 'w-3 h-full' : 'w-1/3 h-full'}
+                    style={{ background: tpl.layout.sidebar === 'left-light' ? tpl.theme.soft : tpl.theme.primary }}
+                  />
+                )}
+                <div className="flex-1 flex flex-col">
+                  <div
+                    className="h-5 w-full"
+                    style={{ background: tpl.header === 'solid' || tpl.layout.banner ? tpl.theme.primary : tpl.theme.soft }}
+                  />
+                  <div className="p-1.5 space-y-1">
+                    <div className="h-1.5 w-3/4 rounded bg-slate-300" />
+                    <div className="h-1 w-full rounded bg-slate-200" />
+                    <div className="h-1 w-5/6 rounded bg-slate-200" />
+                  </div>
+                </div>
+                {isRight && <div className="w-1/4 h-full" style={{ background: tpl.theme.primary }} />}
+              </div>
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[10px] font-bold text-text truncate">{tpl.name}</span>
+                {active && <Check className="w-3 h-3 text-primary shrink-0" />}
+              </div>
+              <div className="text-[9px] text-muted truncate">{tpl.category} · {tpl.skillStyle}</div>
+            </button>
+          );
+        })}
+      </div>
+
+      {filtered.length > limit && (
+        <div className="text-center pt-1">
+          <button
+            onClick={() => setLimit((n) => n + 25)}
+            className="px-4 py-2 rounded-xl bg-surface border border-border text-xs font-extrabold text-primary hover:border-primary/50"
+          >
+            Load More ({filtered.length - limit} remaining)
+          </button>
+        </div>
+      )}
     </div>
   );
 }

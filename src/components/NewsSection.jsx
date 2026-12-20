@@ -6,16 +6,28 @@ import { formatTimeAgo } from '../utils/geo';
 import { getItemEngagement, getUserReactions, toggleReaction } from '../services/firebaseService';
 import MultiSportsHub from './MultiSportsHub';
 
-function formatSriLankaTime(isoStr, lang, dateLabel = '') {
+function formatSriLankaTime(isoStr, lang, dateLabel = '', nowMs = Date.now()) {
   if (!isoStr) {
     if (dateLabel) return dateLabel;
     return lang === 'si' ? 'අද' : lang === 'ta' ? 'இன்று' : 'Today';
   }
   const dt = new Date(isoStr);
   if (Number.isNaN(dt.getTime())) return '';
-  const diffMin = Math.floor((Date.now() - dt.getTime()) / 60000);
+  const diffSec = Math.floor((nowMs - dt.getTime()) / 1000);
+  if (diffSec >= 0 && diffSec < 60) {
+    return lang === 'si'
+      ? `තත්පර ${Math.max(1, diffSec)}කට පෙර`
+      : lang === 'ta'
+      ? `${Math.max(1, diffSec)} வி. முன்`
+      : `${Math.max(1, diffSec)}s ago`;
+  }
+  const diffMin = Math.floor(diffSec / 60);
   if (diffMin >= 0 && diffMin < 60) {
-    return formatTimeAgo(isoStr, lang);
+    return lang === 'si'
+      ? `විනාඩි ${diffMin}කට පෙර`
+      : lang === 'ta'
+      ? `${diffMin} நி. முன்`
+      : `${diffMin}m ago`;
   }
   const timeStr = new Intl.DateTimeFormat(lang === 'si' ? 'si-LK' : lang === 'ta' ? 'ta-LK' : 'en-LK', {
     timeZone: 'Asia/Colombo',
@@ -103,25 +115,25 @@ export default function NewsSection({
   news,
   sports,
   initialRegion = 'local',
-  pendingNews = { local: [], international: [] },
-  onApplyPending,
 }) {
   const { t, lang, setReaderItem, setCommentsTarget } = useApp();
   const [region, setRegion] = useState(initialRegion); // 'local' | 'international' | 'sports'
   const [search, setSearch] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     setRegion(initialRegion);
     setVisibleCount(20);
   }, [initialRegion]);
 
-  const pendingCount =
-    region === 'local'
-      ? pendingNews?.local?.length || 0
-      : region === 'international'
-      ? pendingNews?.international?.length || 0
-      : 0;
+  // Smooth 1-second tick for live relative timestamps
+  useEffect(() => {
+    const tick = setInterval(() => {
+      if (document.visibilityState === 'visible') setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(tick);
+  }, []);
 
   const items = useMemo(() => {
     const list =
@@ -207,30 +219,7 @@ export default function NewsSection({
         </div>
       </div>
 
-      {/* Non-Disruptive Helakuru Esana Style New Stories Pill */}
-      {pendingCount > 0 && region !== 'sports' && (
-        <div className="sticky top-2 z-20 flex justify-center">
-          <button
-            type="button"
-            onClick={() => {
-              onApplyPending?.(region);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-fg text-xs font-extrabold shadow-lg hover:opacity-95 active:scale-95 transition-all"
-          >
-            <Zap className="w-3.5 h-3.5 fill-current" />
-            <span>
-              {lang === 'si'
-                ? `අලුත් පුවත් ${pendingCount}ක් ඇත — බලන්න`
-                : lang === 'ta'
-                ? `${pendingCount} புதிய செய்திகள் — பார்க்க`
-                : `${pendingCount} new stories — View now`}
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* Sports Hub vs News Cards */}
+      {/* Sports Hub vs News Cards (Zero-banner instant auto-inject!) */}
       {region === 'sports' ? (
         <MultiSportsHub sports={sports} />
       ) : items.length === 0 ? (
@@ -271,7 +260,7 @@ export default function NewsSection({
                       </span>
                       <span className="inline-flex items-center gap-1 text-muted shrink-0 font-semibold">
                         <Clock className="w-3 h-3" />
-                        {formatSriLankaTime(article.timestamp, lang, article.dateLabel)}
+                        {formatSriLankaTime(article.timestamp, lang, article.dateLabel, nowMs)}
                       </span>
                     </div>
 

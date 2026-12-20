@@ -97,30 +97,23 @@ function DashboardShell() {
     if (document.visibilityState !== 'visible') return;
     const liveRes = await loadLiveFeed(lang);
     if (liveRes?.news) {
+      // Zero-banner instant auto-inject: prepend genuinely new stories without blinking or erasing older items
       setNews((current) => {
-        // If current list is empty, populate immediately
+        const localSeen = new Set(current.local.map(normalizeNewsKey));
+        const globalSeen = new Set(current.international.map(normalizeNewsKey));
+        const newLocal = (liveRes.news.local || []).filter((it) => !localSeen.has(normalizeNewsKey(it)));
+        const newGlobal = (liveRes.news.international || []).filter((it) => !globalSeen.has(normalizeNewsKey(it)));
         if (current.local.length === 0 && current.international.length === 0) {
           return {
             local: liveRes.news.local || [],
             international: liveRes.news.international || [],
           };
         }
-        // Otherwise queue genuinely new stories without disrupting scroll position
-        const localSeen = new Set(current.local.map(normalizeNewsKey));
-        const globalSeen = new Set(current.international.map(normalizeNewsKey));
-        const newLocal = (liveRes.news.local || []).filter((it) => !localSeen.has(normalizeNewsKey(it)));
-        const newGlobal = (liveRes.news.international || []).filter((it) => !globalSeen.has(normalizeNewsKey(it)));
-        if (newLocal.length > 0 || newGlobal.length > 0) {
-          setPendingNews((prev) => {
-            const pLocalSeen = new Set(prev.local.map(normalizeNewsKey));
-            const pGlobalSeen = new Set(prev.international.map(normalizeNewsKey));
-            return {
-              local: [...newLocal.filter((it) => !pLocalSeen.has(normalizeNewsKey(it))), ...prev.local],
-              international: [...newGlobal.filter((it) => !pGlobalSeen.has(normalizeNewsKey(it))), ...prev.international],
-            };
-          });
-        }
-        return current;
+        if (newLocal.length === 0 && newGlobal.length === 0) return current;
+        return {
+          local: [...newLocal, ...current.local].slice(0, 60),
+          international: [...newGlobal, ...current.international].slice(0, 35),
+        };
       });
     }
     if (liveRes?.sports) {
@@ -196,10 +189,10 @@ function DashboardShell() {
     const waterTimer = setInterval(() => {
       if (document.visibilityState === 'visible') loadFeeds();
     }, 2 * 60 * 1000);
-    // 25s silent background breaking news check (non-disruptive Esana style)
-    const newsTimer = setInterval(refreshLiveNews, 25 * 1000);
-    // 10s live cricket refresh
-    const cricketTimer = setInterval(refreshLiveCricket, 10 * 1000);
+    // 12s zero-banner instant breaking news auto-inject
+    const newsTimer = setInterval(refreshLiveNews, 12 * 1000);
+    // 5s live cricket auto-update
+    const cricketTimer = setInterval(refreshLiveCricket, 5 * 1000);
     return () => {
       clearInterval(waterTimer);
       clearInterval(newsTimer);
@@ -348,8 +341,6 @@ function DashboardShell() {
               news={news}
               sports={sports}
               initialRegion={newsInitialRegion}
-              pendingNews={pendingNews}
-              onApplyPending={applyPendingNews}
             />
           )}
           {activeTab === 'weather' && (

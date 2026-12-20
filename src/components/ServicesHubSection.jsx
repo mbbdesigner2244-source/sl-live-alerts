@@ -19,6 +19,8 @@ import {
   AlertTriangle,
   Share2,
   CheckCircle2,
+  Sparkles,
+  Send,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
@@ -491,15 +493,31 @@ function GovDocsChecklistTool({ lang }) {
 }
 
 export default function ServicesHubSection({ lottery, sports }) {
-  const { t, lang } = useApp();
+  const { t, lang, openAiWithPrompt } = useApp();
   const [activeTool, setActiveTool] = useState(null);
+  const [aiQuery, setAiQuery] = useState('');
+
+  const aiPrompts =
+    lang === 'en'
+      ? ['Today weather?', 'Spilling reservoirs?', 'USD & gold rate?', 'Petrol & gas price?']
+      : lang === 'ta'
+      ? ['இன்றைய வானிலை?', 'வழிந்தோடும் நீர்த்தேக்கங்கள்?', 'டாலர் & தங்க விலை?', 'பெட்ரோல் & எரிவாயு விலை?']
+      : ['අද කාලගුණය?', 'වාන් දමන වැව්?', 'අද ඩොලර් & රන් මිල?', 'පෙට්‍රල් & ගෑස් මිල?'];
+
+  const handleAiSubmit = (e) => {
+    e.preventDefault();
+    const q = aiQuery.trim();
+    if (!q) return;
+    openAiWithPrompt(q);
+    setAiQuery('');
+  };
 
   const tiles = [
     { id: 'rates', title: t.services.ratesTitle, sub: t.services.ratesSub, icon: Coins, tone: 'text-sky-600 dark:text-sky-400 bg-sky-500/12' },
     { id: 'ceb', title: t.services.cebTitle, sub: t.services.cebSub, icon: Zap, tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/12' },
     { id: 'waterbill', title: lang === 'si' ? 'ජල බිල්පත් ගණකය' : lang === 'ta' ? 'நீர் கட்டணக் கணிப்பான்' : 'NWSDB Water Bill', sub: lang === 'si' ? 'NWSDB ගාස්තු + VAT' : 'Domestic + 18% VAT', icon: Droplets, tone: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/12' },
     { id: 'calc', title: lang === 'si' ? 'කැල්කියුලේටරය' : lang === 'ta' ? 'கணிப்பான்' : 'Calculator', sub: lang === 'si' ? 'Standard + History' : 'Fast with History', icon: Calculator, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
-    { id: 'cv', title: lang === 'si' ? '50-Template CV Builder' : '50-Template CV Builder', sub: lang === 'si' ? 'Watermark-Free PDF' : '10 Layouts × 5 Colors', icon: FileText, tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/12' },
+    { id: 'cv', title: lang === 'si' ? '250-Template CV Builder' : '250-Template CV Builder', sub: lang === 'si' ? '16 Layouts · HD A4 PDF' : '16 Layouts × 250 Designs', icon: FileText, tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/12' },
     { id: 'recipes', title: lang === 'si' ? 'ඉවුම් පිහුම් & බීම' : 'Recipes & Drinks', sub: lang === 'si' ? 'SL + World + AI Chef' : 'TheMealDB + AI Chef', icon: UtensilsCrossed, tone: 'text-orange-600 dark:text-orange-400 bg-orange-500/12' },
     { id: 'stations', title: lang === 'si' ? 'EV & ඉන්ධන සිතියම' : 'EV & Fuel Map', sub: 'CEYPETCO, LIOC, Sinopec', icon: Fuel, tone: 'text-rose-600 dark:text-rose-400 bg-rose-500/12' },
     { id: 'health', title: lang === 'si' ? 'රෝහල් & ෆාමසි' : 'Hospitals & Pharmacies', sub: lang === 'si' ? 'Open Status & Directions' : 'Live Google Maps Check', icon: Hospital, tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12' },
@@ -554,6 +572,55 @@ export default function ServicesHubSection({ lottery, sports }) {
 
   return (
     <section className="space-y-4">
+      {/* Prominent SL Live AI Assistant Hub Card */}
+      <div className="rounded-3xl bg-gradient-to-br from-teal-600 to-sky-700 text-white p-4 sm:p-5 shadow-md space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold leading-tight">
+                {lang === 'si' ? 'SL Live AI සහායක (AI Assistant Hub)' : lang === 'ta' ? 'SL Live AI உதவியாளர்' : 'SL Live AI Assistant Hub'}
+              </h2>
+              <p className="text-[11px] text-white/85 mt-0.5">
+                {lang === 'si' ? 'Groq • Gemini • Grok • DeepSeek • Live Sri Lanka Data' : 'Multi-Provider AI · Instant Live Sri Lanka Answers'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <form onSubmit={handleAiSubmit} className="flex gap-2">
+          <input
+            type="text"
+            value={aiQuery}
+            onChange={(e) => setAiQuery(e.target.value)}
+            placeholder={lang === 'si' ? 'ඕනෑම ප්‍රශ්නයක් මෙතැන ටයිප් කරන්න...' : lang === 'ta' ? 'எந்த கேள்வியையும் தட்டச்சு செய்யவும்...' : 'Ask anything about Sri Lanka...'}
+            className="flex-1 rounded-2xl bg-white/15 border border-white/25 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-white/70 focus:outline-none focus:bg-white/20"
+          />
+          <button
+            type="submit"
+            className="px-4 py-2.5 rounded-2xl bg-white text-teal-700 text-xs font-extrabold inline-flex items-center gap-1.5 hover:bg-white/90 shrink-0"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{lang === 'si' ? 'අහන්න' : 'Ask'}</span>
+          </button>
+        </form>
+
+        <div className="flex flex-wrap gap-1.5">
+          {aiPrompts.map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              onClick={() => openAiWithPrompt(chip)}
+              className="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold text-white hover:bg-white/25 transition-colors"
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="rounded-3xl bg-surface border border-border p-4 sm:p-5 shadow-sm">
         <h2 className="text-base sm:text-lg font-extrabold text-text">{t.services.title}</h2>
         <p className="text-xs text-muted mt-0.5">{t.services.subtitle}</p>

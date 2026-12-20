@@ -38,12 +38,44 @@ function formatMatchStart(isoStr, lang) {
   return isToday ? `Starts today at ${timeStr}` : `Starts ${dt.getMonth() + 1}/${dt.getDate()} at ${timeStr}`;
 }
 
-function FlagImg({ iso, logo, fallback }) {
+const FRONTEND_ISO_MAP = {
+  'sri lanka': 'lk', 'sl': 'lk',
+  'australia': 'au', 'aus': 'au',
+  'india': 'in', 'ind': 'in', 'in': 'in',
+  'england': 'gb-eng', 'eng': 'gb-eng', 'en': 'gb-eng',
+  'new zealand': 'nz', 'nz': 'nz',
+  'south africa': 'za', 'sa': 'za',
+  'pakistan': 'pk', 'pak': 'pk',
+  'bangladesh': 'bd', 'ban': 'bd',
+  'afghanistan': 'af', 'afg': 'af',
+  'west indies': 'jm', 'wi': 'jm',
+  'zimbabwe': 'zw', 'zim': 'zw',
+  'ireland': 'ie', 'ire': 'ie',
+  'scotland': 'gb-sct', 'sco': 'gb-sct',
+  'netherlands': 'nl', 'ned': 'nl',
+};
+
+function resolveFlagIso(iso, teamName = '') {
+  if (iso) return iso;
+  const cleaned = String(teamName || '')
+    .toLowerCase()
+    .replace(/\b(women|men|u-?19|xi)\b/gi, '')
+    .replace(/[-_](aw|w|a|u19)\b/gi, '')
+    .trim();
+  if (FRONTEND_ISO_MAP[cleaned]) return FRONTEND_ISO_MAP[cleaned];
+  for (const [k, v] of Object.entries(FRONTEND_ISO_MAP)) {
+    if (cleaned.startsWith(k)) return v;
+  }
+  return '';
+}
+
+function FlagImg({ iso, teamName, logo, fallback }) {
   if (logo) return <img src={logo} alt="" className="w-5 h-5 object-contain shrink-0" />;
-  if (iso) {
+  const finalIso = resolveFlagIso(iso, teamName);
+  if (finalIso) {
     return (
       <img
-        src={`https://flagcdn.com/w40/${iso}.png`}
+        src={`https://flagcdn.com/w40/${finalIso}.png`}
         alt=""
         className="w-5 h-3.5 rounded-sm object-cover shrink-0 border border-border/50"
         loading="lazy"
@@ -53,12 +85,51 @@ function FlagImg({ iso, logo, fallback }) {
   return <span className="text-sm shrink-0">{fallback}</span>;
 }
 
-function getBottomStripText(m, lang) {
-  if (m.chaseSummary && typeof m.chaseSummary === 'object' && m.chaseSummary[lang]) {
-    if (m.state === 'in') return m.chaseSummary[lang];
+function computeClientChase(m, lang) {
+  const sA = String(m.displayScoreA || m.scoreA || '');
+  const sB = String(m.displayScoreB || m.scoreB || '');
+  const parseRuns = (s) => {
+    const last = s.split('(')[0].split('&').pop().trim();
+    const match = last.match(/^(\d+)/);
+    return match ? Number(match[1]) : null;
+  };
+  const aOv = sA.match(/\((\d+)(?:\.(\d))?\/(\d+)\s*ov/i);
+  const bOv = sB.match(/\((\d+)(?:\.(\d))?\/(\d+)\s*ov/i);
+  const chaseOv = aOv || bOv;
+  const chaseScore = aOv ? sA : bOv ? sB : '';
+  const otherScore = aOv ? sB : bOv ? sA : '';
+  const targetMatch = `${m.scoreA || ''} ${m.scoreB || ''}`.match(/target\s+(\d+)/i);
+  const otherRuns = parseRuns(otherScore);
+  const target = m.target || (targetMatch ? Number(targetMatch[1]) : otherRuns != null && otherRuns > 0 ? otherRuns + 1 : null);
+  const curRuns = parseRuns(chaseScore);
+
+  if (m.state === 'in' && target && curRuns != null && chaseOv) {
+    const oversInt = Number(chaseOv[1]);
+    const ballsPart = Number(chaseOv[2] || 0);
+    const maxOvers = Number(chaseOv[3]);
+    const ballsBowled = oversInt * 6 + ballsPart;
+    const ballsLeft = Math.max(0, maxOvers * 6 - ballsBowled);
+    const runsNeeded = Math.max(0, target - curRuns);
+    const rrr = ballsLeft > 0 ? ((runsNeeded / ballsLeft) * 6).toFixed(2) : '0.00';
+    if (runsNeeded > 0 && ballsLeft > 0) {
+      if (lang === 'si') return `🎯 තව බෝල ${ballsLeft}කින් ලකුණු ${runsNeeded}ක් අවශ්‍යයි • RRR: ${rrr}`;
+      if (lang === 'ta') return `🎯 ${ballsLeft} பந்துகளில் ${runsNeeded} ஓட்டங்கள் தேவை • RRR: ${rrr}`;
+      return `🎯 Need ${runsNeeded} runs in ${ballsLeft} balls • RRR: ${rrr}`;
+    }
   }
-  if (m.statusText && typeof m.statusText === 'object' && m.statusText[lang]) {
-    if (m.state === 'in') return m.statusText[lang];
+  return '';
+}
+
+function getBottomStripText(m, lang) {
+  if (m.state === 'in') {
+    const computed = computeClientChase(m, lang);
+    if (computed) return computed;
+    if (m.chaseSummary && typeof m.chaseSummary === 'object' && m.chaseSummary[lang]) {
+      return m.chaseSummary[lang];
+    }
+    if (m.statusText && typeof m.statusText === 'object' && m.statusText[lang]) {
+      return m.statusText[lang];
+    }
   }
   if (m.state === 'in') {
     let runs = m.runsNeeded;
@@ -120,7 +191,7 @@ export default function MultiSportsHub({ sports }) {
       }
     };
     poll();
-    const timer = setInterval(poll, 10000);
+    const timer = setInterval(poll, 5000);
     return () => {
       cancelled = true;
       clearInterval(timer);
@@ -297,7 +368,7 @@ export default function MultiSportsHub({ sports }) {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <FlagImg iso={m.isoA} logo={m.logoA} fallback={activeMeta.emoji} />
+                        <FlagImg iso={m.isoA} teamName={m.teamA} logo={m.logoA} fallback={activeMeta.emoji} />
                         <span className="text-xs font-extrabold text-text truncate">{m.teamA}</span>
                       </div>
                       <span className="font-mono text-xs sm:text-sm font-black text-text shrink-0">
@@ -306,7 +377,7 @@ export default function MultiSportsHub({ sports }) {
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <FlagImg iso={m.isoB} logo={m.logoB} fallback={activeMeta.emoji} />
+                        <FlagImg iso={m.isoB} teamName={m.teamB} logo={m.logoB} fallback={activeMeta.emoji} />
                         <span className="text-xs font-extrabold text-text truncate">{m.teamB}</span>
                       </div>
                       <span className="font-mono text-xs sm:text-sm font-black text-text shrink-0">
