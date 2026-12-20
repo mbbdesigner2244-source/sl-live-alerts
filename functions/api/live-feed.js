@@ -869,7 +869,6 @@ const BIZ_WHITELIST_RE = /(ආර්ථික|ව්‍යාපාර|බැං
 const BUSINESS_TECH_FEEDS = [
   { key: 'biz_economynext', source: 'EconomyNext', url: 'https://economynext.com/feed/', origLang: 'en' },
   { key: 'biz_bbc_biz', source: 'BBC Business', url: 'https://feeds.bbci.co.uk/news/business/rss.xml', origLang: 'en' },
-  { key: 'biz_bbc_tech', source: 'BBC Tech', url: 'https://feeds.bbci.co.uk/news/technology/rss.xml', origLang: 'en' },
 ];
 
 function itemTextBlob(it) {
@@ -926,25 +925,23 @@ export async function onRequestGet(context) {
 
     const combinedSports = dedupByTitle([...sportsRes.items, ...movedSports]);
 
+    // Single combined translation call (keeps Worker well under CPU & subrequest limits!)
+    const globalSlice = cleanGlobal.slice(0, 12);
+    const bizSlice = cleanBiz.slice(0, 10);
+    const combinedGlobalBiz = [...globalSlice, ...bizSlice];
+
     const trRes = await translateAllGroupsOnce(
-      cleanLocal.slice(0, 35),
-      cleanGlobal.slice(0, 16),
-      combinedSports.slice(0, 22),
+      cleanLocal.slice(0, 28),
+      combinedGlobalBiz,
+      combinedSports.slice(0, 16),
       lang,
       context.env
     );
 
-    // Also translate business titles in the same helper if needed
-    let finalBiz = cleanBiz.slice(0, 18);
-    if (lang !== 'en' && finalBiz.length > 0) {
-      const bizTr = await translateAllGroupsOnce([], finalBiz, [], lang, context.env);
-      finalBiz = bizTr.global;
-    }
-
     // Re-run strict safety guard post-translation
     const safeLocal = trRes.local.filter((it) => !isSportsItem(it));
-    const safeGlobal = trRes.global.filter((it) => !isSportsItem(it));
-    const safeBiz = finalBiz.filter(isStrictBusinessItem);
+    const safeGlobal = trRes.global.slice(0, globalSlice.length).filter((it) => !isSportsItem(it));
+    const safeBiz = trRes.global.slice(globalSlice.length).filter(isStrictBusinessItem);
 
     return new Response(
       JSON.stringify({
