@@ -31,7 +31,9 @@ import CommentsModal from './components/CommentsModal';
 import AiAssistant from './components/AiAssistant';
 import NotificationPromptModal from './components/NotificationPromptModal';
 import ChristmasSnowfall from './components/ChristmasSnowfall';
+import InstallGuideModal from './components/InstallGuideModal';
 import Footer from './components/Footer';
+import { usePwaInstall } from './hooks/usePwaInstall';
 
 const NewsSection = lazy(() => import('./components/NewsSection'));
 const WaterWeatherSection = lazy(() => import('./components/WaterWeatherSection'));
@@ -51,6 +53,7 @@ function TabSkeleton() {
 
 function DashboardShell() {
   const { activeTab, setActiveTab, coords, localityName, activeDistrict, districtId, lang } = useApp();
+  const pwa = usePwaInstall();
 
   const [waterData, setWaterData] = useState(null);
   const [alerts, setAlerts] = useState([]);
@@ -311,6 +314,8 @@ function DashboardShell() {
         onRefresh={handleRefreshAll}
         isRefreshing={isRefreshing || weatherLoading}
         counts={{ alerts: alerts.length, highWater: spillingCount }}
+        isInstalled={pwa.isInstalled}
+        onInstallClick={pwa.promptInstall}
       />
       <LocationPromptBanner />
       <HighRiskBanner alert={highRiskBanner} />
@@ -381,7 +386,16 @@ function DashboardShell() {
         </Suspense>
       </main>
 
-      <Footer lastUpdated={lastUpdated} />
+      <Footer
+        lastUpdated={lastUpdated}
+        isInstalled={pwa.isInstalled}
+        onInstallClick={pwa.promptInstall}
+      />
+      <InstallGuideModal
+        open={pwa.showGuideModal}
+        onClose={() => pwa.setShowGuideModal(false)}
+        mode={pwa.guideMode}
+      />
       <CommentsModal />
       <AiAssistant contextSummary={aiContextSummary} />
       <ArticleReaderModal />

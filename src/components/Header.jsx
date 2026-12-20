@@ -11,6 +11,7 @@ import {
   CloudSun,
   LayoutGrid,
   PhoneCall,
+  Download,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LANGUAGES, THEME_MODES, pickText } from '../i18n/translations';
@@ -80,7 +81,7 @@ function BrandShieldLogo() {
   );
 }
 
-export default function Header({ onRefresh, isRefreshing, counts = {} }) {
+export default function Header({ onRefresh, isRefreshing, counts = {}, isInstalled = false, onInstallClick }) {
   const {
     lang,
     setLang,
@@ -184,6 +185,18 @@ export default function Header({ onRefresh, isRefreshing, counts = {} }) {
             >
               {notifActive ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
             </button>
+
+            {!isInstalled && onInstallClick && (
+              <button
+                onClick={onInstallClick}
+                title={lang === 'en' ? 'Install App' : lang === 'ta' ? 'App நிறுவவும்' : 'App එක ගන්න'}
+                className="no-print snow-cap-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-primary text-primary-fg text-[10px] sm:text-[11px] font-extrabold shadow-sm hover:opacity-90 active:scale-95 transition-all shrink-0"
+              >
+                <ButtonSnowCap />
+                <Download className="w-3 h-3 shrink-0" />
+                <span>{lang === 'en' ? 'Install' : lang === 'ta' ? 'App' : 'App එක'}</span>
+              </button>
+            )}
 
             <button
               onClick={cycleThemeMode}

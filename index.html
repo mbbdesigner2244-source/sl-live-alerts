@@ -8,13 +8,23 @@
       name="description"
       content="Calm, reliable Sri Lanka live alerts, local & world news, 48 reservoir & river water levels, Open-Meteo weather, live traffic map, and offline SOS."
     />
-    <meta name="theme-color" content="#f8fafc" id="meta-theme-color" />
+    <meta name="theme-color" content="#0ea5e9" id="meta-theme-color" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="SL Live Alerts" />
-    <link rel="manifest" href="/manifest.json" />
-    <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+
+    <!-- Early PWA Install Prompt Capture (before React mounts) -->
+    <script>
+      window.__deferredPwaPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__deferredPwaPrompt = e;
+        window.dispatchEvent(new Event('sl-pwa-prompt-ready'));
+      });
+    </script>
 
     <!-- Fonts: Inter + Sinhala + Tamil + Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
