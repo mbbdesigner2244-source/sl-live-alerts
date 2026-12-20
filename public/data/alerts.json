@@ -1,155 +1,155 @@
 {
-  "updatedAt": "2026-12-20T03:28:41Z",
+  "updatedAt": "2026-12-20T06:31:45Z",
   "source": "Open-Meteo Live Weather/Flood + Verified Baseline Feed",
   "districtWeather": {
     "colombo": {
-      "temp": 24.9,
+      "temp": 27.6,
       "precip": 0,
-      "wind": 17.1,
+      "wind": 21.1,
       "code": 3
     },
     "gampaha": {
-      "temp": 24.8,
+      "temp": 27.3,
       "precip": 0,
-      "wind": 14.1,
+      "wind": 18.5,
       "code": 3
     },
     "kalutara": {
-      "temp": 24.3,
+      "temp": 27.6,
       "precip": 0,
-      "wind": 15.9,
+      "wind": 19.0,
       "code": 3
     },
     "kandy": {
-      "temp": 23.1,
-      "precip": 0,
-      "wind": 4.8,
-      "code": 3
+      "temp": 26.1,
+      "precip": 0.03,
+      "wind": 8.9,
+      "code": 51
     },
     "matale": {
-      "temp": 23.2,
+      "temp": 25.8,
       "precip": 0.03,
-      "wind": 11.7,
+      "wind": 13.0,
       "code": 51
     },
     "nuwara_eliya": {
-      "temp": 14.4,
-      "precip": 0.03,
-      "wind": 5.6,
+      "temp": 16.3,
+      "precip": 0.05,
+      "wind": 8.9,
       "code": 51
     },
     "galle": {
-      "temp": 24.4,
-      "precip": 0.4,
-      "wind": 4.8,
-      "code": 61
+      "temp": 26.0,
+      "precip": 0,
+      "wind": 5.4,
+      "code": 3
     },
     "matara": {
-      "temp": 24.7,
-      "precip": 0.83,
-      "wind": 5.9,
-      "code": 63
+      "temp": 26.4,
+      "precip": 0,
+      "wind": 4.3,
+      "code": 3
     },
     "hambantota": {
-      "temp": 24.3,
-      "precip": 0.05,
-      "wind": 11.0,
+      "temp": 26.4,
+      "precip": 0.08,
+      "wind": 3.1,
       "code": 51
     },
     "jaffna": {
-      "temp": 27.3,
+      "temp": 28.7,
       "precip": 0,
-      "wind": 16.9,
-      "code": 3
+      "wind": 20.5,
+      "code": 2
     },
     "kilinochchi": {
-      "temp": 26.9,
+      "temp": 28.8,
       "precip": 0,
-      "wind": 17.2,
-      "code": 3
+      "wind": 21.1,
+      "code": 2
     },
     "mannar": {
-      "temp": 27.2,
+      "temp": 28.9,
       "precip": 0,
-      "wind": 24.3,
+      "wind": 22.2,
       "code": 3
     },
     "vavuniya": {
-      "temp": 25.9,
+      "temp": 28.1,
       "precip": 0,
-      "wind": 12.5,
+      "wind": 20.1,
       "code": 3
     },
     "mullaitivu": {
-      "temp": 27.5,
+      "temp": 28.5,
       "precip": 0,
-      "wind": 19.8,
-      "code": 3
+      "wind": 22.6,
+      "code": 2
     },
     "batticaloa": {
-      "temp": 27.0,
+      "temp": 27.8,
       "precip": 0.03,
-      "wind": 20.8,
+      "wind": 26.5,
       "code": 51
     },
     "ampara": {
-      "temp": 24.8,
-      "precip": 0.1,
-      "wind": 12.0,
+      "temp": 27.0,
+      "precip": 0.03,
+      "wind": 20.2,
       "code": 51
     },
     "trincomalee": {
-      "temp": 27.1,
-      "precip": 0.03,
-      "wind": 22.6,
+      "temp": 27.9,
+      "precip": 0.05,
+      "wind": 24.5,
       "code": 51
     },
     "kurunegala": {
-      "temp": 25.0,
-      "precip": 0,
-      "wind": 13.3,
-      "code": 3
+      "temp": 27.2,
+      "precip": 0.03,
+      "wind": 16.8,
+      "code": 51
     },
     "puttalam": {
-      "temp": 25.5,
+      "temp": 28.8,
       "precip": 0,
-      "wind": 12.2,
+      "wind": 18.3,
       "code": 3
     },
     "anuradhapura": {
-      "temp": 25.3,
+      "temp": 28.0,
       "precip": 0,
-      "wind": 12.6,
+      "wind": 20.7,
       "code": 3
     },
     "polonnaruwa": {
-      "temp": 26.0,
+      "temp": 27.7,
       "precip": 0.08,
-      "wind": 11.8,
+      "wind": 17.0,
       "code": 51
     },
     "badulla": {
-      "temp": 21.0,
-      "precip": 0.2,
-      "wind": 6.3,
+      "temp": 21.7,
+      "precip": 0.18,
+      "wind": 7.2,
       "code": 53
     },
     "monaragala": {
-      "temp": 23.7,
-      "precip": 0.08,
-      "wind": 16.3,
+      "temp": 25.8,
+      "precip": 0.05,
+      "wind": 18.8,
       "code": 51
     },
     "ratnapura": {
-      "temp": 23.1,
-      "precip": 0.08,
-      "wind": 5.4,
-      "code": 51
+      "temp": 25.6,
+      "precip": 0,
+      "wind": 3.6,
+      "code": 3
     },
     "kegalle": {
-      "temp": 24.5,
+      "temp": 27.0,
       "precip": 0,
-      "wind": 15.5,
+      "wind": 17.5,
       "code": 3
     }
   },
@@ -162,7 +162,7 @@
       "lat": 6.96,
       "lng": 79.8825,
       "verified": true,
-      "timestamp": "2026-12-20T03:04:41Z",
+      "timestamp": "2026-12-20T06:07:45Z",
       "source": "Irrigation Dept / DMC",
       "title": {
         "si": "කැලණි ගඟේ ජල මට්ටම ඉහළ යයි — පහත් බිම් අවදානම!",
@@ -183,7 +183,7 @@
       "lat": 8.1333,
       "lng": 80.1833,
       "verified": true,
-      "timestamp": "2026-12-20T02:28:41Z",
+      "timestamp": "2026-12-20T05:31:45Z",
       "source": "Irrigation Department",
       "title": {
         "si": "රාජාංගණය සහ කලා වැව වාන් දොරටු විවෘත කෙරේ",
@@ -204,7 +204,7 @@
       "lat": 6.6828,
       "lng": 80.3992,
       "verified": true,
-      "timestamp": "2026-12-20T01:58:41Z",
+      "timestamp": "2026-12-20T05:01:45Z",
       "source": "Dept. of Meteorology",
       "title": {
         "si": "රත්නපුර, කෑගල්ල සහ කළුතරට තද වැසි සහ නායයෑම් අනතුරු ඇඟවීම්",
@@ -225,7 +225,7 @@
       "lat": 6.9271,
       "lng": 79.8612,
       "verified": true,
-      "timestamp": "2026-12-20T01:16:41Z",
+      "timestamp": "2026-12-20T04:19:45Z",
       "source": "Sri Lanka CERT",
       "title": {
         "si": "ව්‍යාජ බැංකු SMS සහ WhatsApp OTP වංචා පිළිබඳ සයිබර් අනතුරු ඇඟවීම",
@@ -246,7 +246,7 @@
       "lat": 7.0917,
       "lng": 79.9999,
       "verified": true,
-      "timestamp": "2026-12-20T00:40:41Z",
+      "timestamp": "2026-12-20T03:43:45Z",
       "source": "CEB Maintenance",
       "title": {
         "si": "ගම්පහ සහ කඩවත නඩත්තු කටයුතු නිසා විදුලි විසන්ධි වීම",
@@ -267,7 +267,7 @@
       "lat": 6.5854,
       "lng": 79.9607,
       "verified": true,
-      "timestamp": "2026-12-20T00:04:41Z",
+      "timestamp": "2026-12-20T03:07:45Z",
       "source": "NWSDB",
       "title": {
         "si": "කළුතර, පානදුර සහ මොරටුව ප්‍රදේශවල පැය 12ක ජල කැපීමක්",
@@ -288,7 +288,7 @@
       "lat": 7.2906,
       "lng": 80.6337,
       "verified": true,
-      "timestamp": "2026-12-19T23:22:41Z",
+      "timestamp": "2026-12-20T02:25:45Z",
       "source": "RDA / Police Traffic",
       "title": {
         "si": "කොළඹ - නුවර ප්‍රධාන මාර්ගයේ කඩුගන්නාව අසල තද වාහන තදබදය",
@@ -309,7 +309,7 @@
       "lat": 6.9934,
       "lng": 81.055,
       "verified": true,
-      "timestamp": "2026-12-19T22:28:41Z",
+      "timestamp": "2026-12-20T01:31:45Z",
       "source": "Sri Lanka Railways",
       "title": {
         "si": "උඩරට දුම්රිය මාර්ගයේ කාලසටහන් වෙනස්කම් සහ ප්‍රමාදයන්",
@@ -330,7 +330,7 @@
       "lat": 6.1833,
       "lng": 80.2,
       "verified": true,
-      "timestamp": "2026-12-19T21:52:41Z",
+      "timestamp": "2026-12-20T00:55:45Z",
       "source": "DMC Galle",
       "title": {
         "si": "ගිං ගඟ සහ නිල්වලා ගඟ ද්‍රෝණිවලට පූර්ව ගංවතුර අවධානය",
@@ -351,7 +351,7 @@
       "lat": 9.6615,
       "lng": 80.0255,
       "verified": true,
-      "timestamp": "2026-12-19T21:04:41Z",
+      "timestamp": "2026-12-20T00:07:45Z",
       "source": "Dept. of Meteorology",
       "title": {
         "si": "උතුරු සහ නැගෙනහිර මුහුදු ප්‍රදේශවල තද සුළං — ධීවරයින්ට අනතුරු ඇඟවීම",
@@ -372,7 +372,7 @@
       "lat": 7.4863,
       "lng": 80.3647,
       "verified": true,
-      "timestamp": "2026-12-19T20:22:41Z",
+      "timestamp": "2026-12-19T23:25:45Z",
       "source": "CEB North Western",
       "title": {
         "si": "කුරුණෑගල දිස්ත්‍රික්කයේ සුළං නිසා සිදුවූ විදුලි බිඳවැටීම් යථා තත්ත්වයට",
@@ -393,7 +393,7 @@
       "lat": 7.2906,
       "lng": 80.6337,
       "verified": false,
-      "timestamp": "2026-12-19T19:28:41Z",
+      "timestamp": "2026-12-19T22:31:45Z",
       "source": "Community / NWSDB",
       "title": {
         "si": "මහනුවර පේරාදෙණිය අවට ජල පීඩනය අඩු වීමක්",
