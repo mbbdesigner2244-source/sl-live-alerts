@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Sun,
   Moon,
@@ -17,6 +17,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { LANGUAGES, THEME_MODES, pickText } from '../i18n/translations';
 import { ButtonSnowCap } from './SnowCap';
+import { useScrolledHysteresis } from '../hooks/useScrolledHysteresis';
 
 function FairyLightsStrand() {
   const colors = ['#fbbf24', '#e11d48', '#10b981', '#38bdf8'];
@@ -228,15 +229,41 @@ export default function Header({
     { id: 'services', label: lang === 'si' ? 'සේවා' : lang === 'ta' ? 'சேவை' : 'Services', icon: LayoutGrid },
   ];
 
+  const isScrolled = useScrolledHysteresis(56, 16);
+  const headerRef = useRef(null);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el || typeof document === 'undefined') return;
+    const syncHeight = () => {
+      document.documentElement.style.setProperty('--sl-header-h', `${el.offsetHeight}px`);
+    };
+    syncHeight();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncHeight) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', syncHeight, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncHeight);
+    };
+  }, [isScrolled]);
+
   const handleTabClick = (id) => {
     setActiveTab(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full max-w-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-md header-ice-edge shadow-sm overflow-visible">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-40 w-full max-w-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-md header-ice-edge shadow-sm overflow-visible transition-all duration-200"
+    >
       <FairyLightsStrand />
-      <div className="w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 pt-2 pb-1.5 space-y-1.5 overflow-visible">
+      <div
+        className={`w-full max-w-6xl min-w-0 mx-auto px-3 sm:px-6 overflow-visible transition-all duration-200 ${
+          isScrolled ? 'pt-1 pb-1 space-y-1' : 'pt-2 pb-1.5 space-y-1.5'
+        }`}
+      >
         {/* ROW 1: Clear Brand Name (Left) + Balanced Icons strictly inside viewport (Right) */}
         <div className="anim-header-drop flex items-center justify-between gap-1.5 min-w-0 overflow-visible">
           <div className="flex items-center gap-2 min-w-0 shrink">
@@ -370,7 +397,9 @@ export default function Header({
                 <button
                   key={item.id}
                   onClick={() => handleTabClick(item.id)}
-                  className={`relative min-h-[58px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-1 sm:px-3 rounded-2xl text-[12px] sm:text-sm font-bold transition-all duration-150 active:scale-[0.97] min-w-0 ${
+                  className={`relative ${
+                    isScrolled ? 'min-h-[46px] py-1' : 'min-h-[58px] py-2'
+                  } flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-1 sm:px-3 rounded-2xl text-[12px] sm:text-sm font-bold transition-all duration-200 active:scale-[0.97] min-w-0 ${
                     active
                       ? 'snow-cap-btn bg-primary text-primary-fg shadow-sm'
                       : 'bg-surface-elevated/80 text-muted hover:text-text'
