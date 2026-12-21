@@ -12,6 +12,7 @@
   "dependencies": {
     "firebase": "^11.4.0",
     "framer-motion": "^12.4.7",
+    "hls.js": "^1.7.5",
     "html-to-image": "^1.11.11",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
