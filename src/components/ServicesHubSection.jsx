@@ -40,6 +40,7 @@ import {
   X,
   PhoneCall,
   Tv,
+  BookOpen,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
@@ -73,6 +74,7 @@ const AgeCalcTool = lazy(() => import('./services/AgeCalcTool'));
 const QrWhatsAppTool = lazy(() => import('./services/QrWhatsAppTool'));
 const GpaExamTool = lazy(() => import('./services/GpaExamTool'));
 const LiveTvRadioHub = lazy(() => import('./services/LiveTvRadioHub'));
+const DictionaryTool = lazy(() => import('./DictionaryTool'));
 
 const ToolLoader = () => (
   <div className="rounded-3xl bg-surface border border-border p-10 text-center text-xs font-bold text-muted animate-pulse">
@@ -761,6 +763,7 @@ export default function ServicesHubSection({ lottery, sports }) {
 
   const rawDefs = [
     { id: 'livetvradio', cat: 'ai', liveBadge: true, icon: Tv, tone: 'text-rose-600 dark:text-rose-400 bg-rose-500/12' },
+    { id: 'dictionary', cat: 'smart', icon: BookOpen, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
     { id: 'govforms', cat: 'gov', icon: Landmark, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
     { id: 'ceb', cat: 'money', icon: Zap, tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/12' },
     { id: 'waterbill', cat: 'money', icon: Droplets, tone: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/12' },
@@ -843,6 +846,7 @@ export default function ServicesHubSection({ lottery, sports }) {
 
         <Suspense fallback={<ToolLoader />}>
           {activeTool === 'livetvradio' && <LiveTvRadioHub />}
+          {activeTool === 'dictionary' && <DictionaryTool />}
           {activeTool === 'govforms' && <GovFormsHubTool />}
           {activeTool === 'rates' && <RatesSection />}
           {activeTool === 'ceb' && <CebBill2026Tool />}

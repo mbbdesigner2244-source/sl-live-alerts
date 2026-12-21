@@ -1,11 +1,12 @@
-// On-Demand Per-Channel Auto-Switch Live TV Resolver
+// Real LIVE-ONLY On-Demand Per-Channel TV Resolver
 // GET /api/tv-resolve?id=<channelId>
-// Edge cached 5 minutes (s-maxage=300) -> auto-updates continuously with ZERO Cloudflare 1102 errors (only ~3-4 subrequests per call)!
+// Edge cached 5 minutes (s-maxage=300) -> ZERO Cloudflare 1102 errors, ZERO fake recorded-video auto-play!
 //
-// Auto-Switch Priority for a single channel:
-//   1. YouTube Live (verified UC... channel /live endpoint)
-//   2. Official Website / Live HLS (.m3u8 verified HTTP 200/206 + #EXTM3U, CORS proxy if needed, or official Twitch embed)
-//   3. Latest Official YouTube Broadcast XML RSS fallback (so users NEVER see a black error screen!)
+// Strict Priority:
+//   1. Verified HTTPS HLS (.m3u8) live stream (HTTP 200/206 + #EXTM3U, CORS-proxied if needed)
+//   2. True YouTube LIVE stream (active /live or /streams "isLiveNow":true/"style":"LIVE", or 24/7 live_stream?channel=UC...)
+//   3. Official website live embed (e.g. Newsfirst / Sirasa Twitch)
+//   4. If NO live stream exists right now: primary = null, isLive = false (latestVideo provided ONLY for optional user click!)
 
 import { findChannelById, isAllowedHlsHost } from '../_lib/tv-catalog.js';
 
@@ -14,7 +15,7 @@ const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 const YT_COOKIE = 'CONSENT=YES+cb.20210328-17-p0.en+FX+667; SOCS=CAI';
 
-async function fetchWithTimeout(url, options = {}, ms = 4500) {
+async function fetchWithTimeout(url, options = {}, ms = 4200) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
@@ -28,44 +29,8 @@ function buildYtEmbed(videoId) {
   return `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0&modestbranding=1`;
 }
 
-// Priority 1: Check YouTube Live for verified UC... channel ID
-async function checkYouTubeLive(ch) {
-  if (!ch.ucId) return null;
-  try {
-    const res = await fetchWithTimeout(
-      `https://www.youtube.com/channel/${ch.ucId}/live`,
-      {
-        headers: {
-          'User-Agent': BROWSER_UA,
-          'Accept-Language': 'en-US,en;q=0.9',
-          Cookie: YT_COOKIE,
-        },
-      },
-      5000
-    );
-    if (!res.ok) return null;
-    const html = await res.text();
-
-    const canonMatch = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})"/);
-    const jsonIdMatch = html.match(/"videoId":"([a-zA-Z0-9_-]{11})"/);
-    const videoId = canonMatch?.[1] || jsonIdMatch?.[1] || '';
-
-    const isLiveNow = /"isLiveNow":true|"isLive":true/.test(html);
-    const blockedEmbed = /"playableInEmbed":false/.test(html);
-
-    if (videoId && isLiveNow && !blockedEmbed) {
-      return {
-        source: 'youtube-live',
-        type: 'youtube',
-        isLive: true,
-        videoId,
-        url: buildYtEmbed(videoId),
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
+function buildChannelLiveEmbed(ucId) {
+  return `https://www.youtube.com/embed/live_stream?channel=${ucId}&autoplay=1&playsinline=1&rel=0&modestbranding=1`;
 }
 
 // Verify an HTTPS .m3u8 URL returns 200/206 + #EXTM3U, wrap in CORS proxy if missing ACAO
@@ -84,7 +49,7 @@ async function verifyHlsUrl(streamUrl, sourceLabel = 'hls') {
           Range: 'bytes=0-512',
         },
       },
-      4200
+      4000
     );
     if (res.status !== 200 && res.status !== 206) return null;
 
@@ -116,21 +81,20 @@ async function verifyHlsUrl(streamUrl, sourceLabel = 'hls') {
   }
 }
 
-// Priority 2: Official website + known verified HLS + Twitch embed
+// Priority 1 & 3: Check known HLS + official website live streams/Twitch
 async function checkOfficialSiteAndHls(ch) {
-  const candidates = [];
+  const hlsList = [];
+  const siteEmbeds = [];
 
-  // 2a. Check known verified HLS URLs first (fast, 1 subrequest)
   for (const hlsUrl of ch.knownHls || []) {
     const hit = await verifyHlsUrl(hlsUrl, 'hls');
     if (hit) {
-      candidates.push(hit);
+      hlsList.push(hit);
       break;
     }
   }
 
-  // 2b. Scrape official live website for fresh .m3u8 URLs or embeddable player (only if no HLS yet or Twitch channel exists)
-  if (ch.officialLiveUrl && candidates.length === 0) {
+  if (ch.officialLiveUrl && hlsList.length === 0) {
     try {
       const res = await fetchWithTimeout(
         ch.officialLiveUrl,
@@ -140,26 +104,23 @@ async function checkOfficialSiteAndHls(ch) {
             'Accept-Language': 'en-US,en;q=0.9',
           },
         },
-        4500
+        4000
       );
       if (res.ok) {
         const html = await res.text();
-
-        // Check for fresh HTTPS .m3u8 URLs
         const m3u8Matches = [...new Set(html.match(/https:\/\/[^"'\s<>\\]+\.m3u8[^"'\s<>\\]*/g) || [])];
         for (const rawUrl of m3u8Matches.slice(0, 2)) {
           const cleanUrl = rawUrl.replace(/&amp;/g, '&');
           const hit = await verifyHlsUrl(cleanUrl, 'official-site');
           if (hit) {
-            candidates.push(hit);
+            hlsList.push(hit);
             break;
           }
         }
 
-        // Check for Twitch embed (e.g. Newsfirst / Sirasa)
         const twitchMatch = html.match(/player\.twitch\.tv\/\?channel=([a-zA-Z0-9_]+)/i);
         if (twitchMatch?.[1]) {
-          candidates.push({
+          siteEmbeds.push({
             source: 'official-site',
             type: 'iframe',
             iframeKind: 'twitch',
@@ -172,9 +133,8 @@ async function checkOfficialSiteAndHls(ch) {
     } catch {}
   }
 
-  // 2c. Known official Twitch fallback if site scrape timed out
-  if (ch.twitchChannel && !candidates.some((c) => c.iframeKind === 'twitch')) {
-    candidates.push({
+  if (ch.twitchChannel && !siteEmbeds.some((c) => c.iframeKind === 'twitch')) {
+    siteEmbeds.push({
       source: 'official-site',
       type: 'iframe',
       iframeKind: 'twitch',
@@ -184,34 +144,98 @@ async function checkOfficialSiteAndHls(ch) {
     });
   }
 
-  return candidates;
+  return { hlsList, siteEmbeds };
 }
 
-// Priority 3: Latest official YouTube video from XML RSS (zero black error screen!)
-async function fetchLatestYouTubeVideo(ch) {
+// Priority 2: True YouTube LIVE Detection ONLY (NO recorded videos!)
+async function checkYouTubeLiveOnly(ch) {
+  if (!ch.ucId) return null;
+
+  // For verified 24/7 news/space channels, always use YouTube's official channel live_stream embed
+  // so the player always connects directly to the active ● LIVE stream (never a recorded clip!)
+  if (ch.alwaysLiveYt) {
+    return {
+      source: 'youtube-live',
+      type: 'youtube',
+      embedMode: 'channel-live',
+      isLive: true,
+      channelId: ch.ucId,
+      url: buildChannelLiveEmbed(ch.ucId),
+    };
+  }
+
+  // Otherwise check /live and /streams for an actively broadcasting LIVE stream
+  for (const suffix of ['live', 'streams']) {
+    try {
+      const res = await fetchWithTimeout(
+        `https://www.youtube.com/channel/${ch.ucId}/${suffix}`,
+        {
+          headers: {
+            'User-Agent': BROWSER_UA,
+            'Accept-Language': 'en-US,en;q=0.9',
+            Cookie: YT_COOKIE,
+          },
+        },
+        4500
+      );
+      if (!res.ok) continue;
+      const html = await res.text();
+
+      if (suffix === 'live') {
+        const canonMatch = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})"/);
+        const isLiveNow = /"isLiveNow":true/.test(html) || /"isLive":true/.test(html);
+        const blockedEmbed = /"playableInEmbed":false/.test(html);
+        if (canonMatch?.[1] && isLiveNow && !blockedEmbed) {
+          return {
+            source: 'youtube-live',
+            type: 'youtube',
+            isLive: true,
+            videoId: canonMatch[1],
+            url: buildYtEmbed(canonMatch[1]),
+          };
+        }
+      } else {
+        // /streams tab: look for an item explicitly marked with style: "LIVE"
+        const liveMatch = html.match(/"videoId":"([a-zA-Z0-9_-]{11})"[\s\S]{0,400}"style":"LIVE"/);
+        if (liveMatch?.[1]) {
+          return {
+            source: 'youtube-live',
+            type: 'youtube',
+            isLive: true,
+            videoId: liveMatch[1],
+            url: buildYtEmbed(liveMatch[1]),
+          };
+        }
+      }
+    } catch {}
+  }
+
+  return null;
+}
+
+// Optional metadata ONLY (NEVER auto-played as fake live!)
+async function fetchOptionalLatestVideo(ch) {
   if (!ch.ucId) return null;
   try {
     const res = await fetchWithTimeout(
       `https://www.youtube.com/feeds/videos.xml?channel_id=${ch.ucId}`,
       { headers: { 'User-Agent': BROWSER_UA } },
-      4500
+      3500
     );
     if (!res.ok) return null;
     const xml = await res.text();
     const entryMatch = xml.match(/<entry>([\s\S]*?)<\/entry>/);
-    const chunk = entryMatch ? entryMatch[1] : xml;
+    const chunk = entryMatch ? entryMatch[1] : '';
     const idMatch = chunk.match(/<yt:videoId>([a-zA-Z0-9_-]{11})<\/yt:videoId>/);
     const titleMatch = chunk.match(/<title>([^<]+)<\/title>/);
     if (!idMatch?.[1]) return null;
 
     const videoId = idMatch[1];
     return {
-      source: 'youtube-latest',
-      type: 'youtube',
-      isLive: false,
       videoId,
       title: (titleMatch?.[1] || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'"),
-      url: buildYtEmbed(videoId),
+      url: `https://www.youtube.com/watch?v=${videoId}`,
+      embedUrl: buildYtEmbed(videoId),
     };
   } catch {
     return null;
@@ -236,7 +260,7 @@ export async function onRequestGet(context) {
   }
 
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const cacheKey = new Request(`https://sl-live-alerts.internal/api/tv-resolve-v1/${ch.id}`);
+  const cacheKey = new Request(`https://sl-live-alerts.internal/api/tv-resolve-v2/${ch.id}`);
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -248,28 +272,25 @@ export async function onRequestGet(context) {
     } catch {}
   }
 
-  // Run Priority 1 (YouTube Live), Priority 2 (Official Site / HLS), and Priority 3 (Latest RSS) in parallel!
-  // Total subrequests: only ~3-4 per channel -> ZERO Cloudflare 1102 risk!
-  const [ytLive, siteHlsList, ytLatest] = await Promise.all([
-    checkYouTubeLive(ch),
+  // Run Priority 1 (HLS / Site), Priority 2 (True YT Live ONLY), and optional latest metadata in parallel
+  const [{ hlsList, siteEmbeds }, ytLive, latestVideo] = await Promise.all([
     checkOfficialSiteAndHls(ch),
-    fetchLatestYouTubeVideo(ch),
+    checkYouTubeLiveOnly(ch),
+    fetchOptionalLatestVideo(ch),
   ]);
 
-  const ordered = [];
-  if (ytLive) ordered.push(ytLive);
-  for (const item of siteHlsList) {
-    if (item) ordered.push(item);
-  }
-  if (ytLatest && (!ytLive || ytLatest.videoId !== ytLive.videoId)) {
-    ordered.push(ytLatest);
-  }
+  // Strict LIVE-ONLY priority list (ZERO recorded videos!)
+  const orderedLive = [
+    ...hlsList,
+    ...(ytLive ? [ytLive] : []),
+    ...siteEmbeds,
+  ];
 
-  const primary = ordered[0] || null;
-  const fallbacks = ordered.slice(1);
+  const primary = orderedLive[0] || null;
+  const fallbacks = orderedLive.slice(1);
 
   const payload = {
-    ok: Boolean(primary),
+    ok: true,
     id: ch.id,
     name: ch.name,
     group: ch.group,
@@ -277,8 +298,10 @@ export async function onRequestGet(context) {
     ucId: ch.ucId || '',
     officialLiveUrl: ch.officialLiveUrl || '',
     youtubeUrl: ch.handle ? `https://www.youtube.com/${ch.handle}` : '',
+    isLive: Boolean(primary),
     primary,
     fallbacks,
+    latestVideo: latestVideo || null, // Optional user-click only, NEVER auto-played
     resolvedAt: new Date().toISOString(),
   };
 
@@ -288,7 +311,7 @@ export async function onRequestGet(context) {
   };
   const body = JSON.stringify(payload);
 
-  if (cache && primary) {
+  if (cache) {
     context.waitUntil?.(cache.put(cacheKey, new Response(body, { status: 200, headers })));
   }
 

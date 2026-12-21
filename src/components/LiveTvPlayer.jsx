@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Hls from 'hls.js';
-import { Loader2, Tv, ExternalLink } from 'lucide-react';
+import { Loader2, Tv, ExternalLink, PlayCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
 
 /**
- * Smart Auto-Switching In-App Live TV Player
- * Receives resolved `{ primary, fallbacks }` from `/api/tv-resolve?id=...`
- * - Plays primary stream via hls.js (with iOS native HLS fallback) or YouTube/Twitch iframe.
- * - On any fatal playback/HLS error, silently auto-switches to the next stream in `fallbacks[]`.
- * - Reports the currently active stream via `onActiveStreamChange(stream)` for accurate source badge display.
+ * Real LIVE-ONLY Auto-Switching TV Player
+ * - Plays ONLY true live streams (`hls`, `youtube-live`, `official-site`).
+ * - NEVER auto-plays recorded clips!
+ * - If no live stream is active, shows an honest status panel with optional links:
+ *   "නිල වෙබ් අඩවිය ↗" and "නවතම පුවත් වීඩියෝව බලන්න".
  */
 export default function LiveTvPlayer({ channel, resolved, resolving, onActiveStreamChange }) {
   const { lang } = useApp();
@@ -32,17 +32,15 @@ export default function LiveTvPlayer({ channel, resolved, resolving, onActiveStr
 
   const activeStream = streams[streamIdx] || null;
 
-  // Reset index when channel changes
   useEffect(() => {
     setStreamIdx(0);
     setExhausted(false);
     setLoading(true);
   }, [channel?.id, resolved?.resolvedAt]);
 
-  // Notify parent of active stream for source badge
   useEffect(() => {
-    onActiveStreamChange?.(activeStream);
-  }, [activeStream, onActiveStreamChange]);
+    onActiveStreamChange?.(exhausted ? null : activeStream);
+  }, [activeStream, exhausted, onActiveStreamChange]);
 
   const advanceToFallback = () => {
     setStreamIdx((prev) => {
@@ -56,7 +54,6 @@ export default function LiveTvPlayer({ channel, resolved, resolving, onActiveStr
     });
   };
 
-  // Attach hls.js for HLS streams
   useEffect(() => {
     if (!activeStream || activeStream.type !== 'hls') return;
     const video = videoRef.current;
@@ -142,39 +139,56 @@ export default function LiveTvPlayer({ channel, resolved, resolving, onActiveStr
         <p className="text-sm font-extrabold">{name}</p>
         <p className="text-[11px] text-slate-300">
           {lang === 'si'
-            ? 'සජීවී විකාශය සොයමින් (YouTube → නිල වෙබ් අඩවිය → HLS)...'
+            ? 'සැබෑ සජීවී විකාශය පරීක්ෂා කරමින්...'
             : lang === 'ta'
-            ? 'நேரலை இணைப்பைத் தேடுகிறது...'
-            : 'Finding live stream (YouTube → Official Site → HLS)...'}
+            ? 'நேரலை ஒளிபரப்பைச் சரிபார்க்கிறது...'
+            : 'Checking true live stream...'}
         </p>
       </div>
     );
   }
 
   if (!activeStream || exhausted) {
-    const extUrl = channel.officialLiveUrl || channel.youtubeUrl;
+    const officialUrl = resolved?.officialLiveUrl || channel.officialLiveUrl || channel.youtubeUrl;
+    const latestUrl = resolved?.latestVideo?.url || '';
     return (
-      <div className="relative w-full aspect-video bg-slate-900 flex flex-col items-center justify-center gap-3 text-white p-6 text-center">
+      <div className="relative w-full aspect-video bg-slate-900 flex flex-col items-center justify-center gap-3 text-white p-5 text-center">
         <Tv className="w-9 h-9 text-slate-400" />
-        <div>
+        <div className="max-w-sm">
           <p className="text-sm font-extrabold">{name}</p>
-          <p className="text-xs text-slate-300 mt-1">
+          <p className="text-xs text-slate-300 mt-1 leading-relaxed">
             {lang === 'si'
-              ? 'දැනට සජීවී විකාශයක් හමු නොවීය — පහත බොත්තමෙන් නිල නාලිකාව බලන්න.'
-              : 'Live stream unavailable right now — open official channel below.'}
+              ? 'මෙම නාලිකාව මේ මොහොතේ සජීවී විකාශයේ නොමැත'
+              : lang === 'ta'
+              ? 'இந்த சேனல் தற்போது நேரலையில் இல்லை'
+              : 'This channel is not broadcasting live right now'}
           </p>
         </div>
-        {extUrl && (
-          <a
-            href={extUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>{lang === 'si' ? 'නිල නාලිකාව විවෘත කරන්න' : 'Open Official Channel'}</span>
-          </a>
-        )}
+
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {officialUrl && (
+            <a
+              href={officialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>{lang === 'si' ? 'නිල වෙබ් අඩවිය ↗' : lang === 'ta' ? 'அதிகாரப்பூர்வ தளம் ↗' : 'Official Website ↗'}</span>
+            </a>
+          )}
+          {latestUrl && (
+            <a
+              href={latestUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold"
+            >
+              <PlayCircle className="w-3.5 h-3.5" />
+              <span>{lang === 'si' ? 'නවතම පුවත් වීඩියෝව බලන්න' : lang === 'ta' ? 'சமீபத்திய வீடியோ' : 'Watch Latest News Video'}</span>
+            </a>
+          )}
+        </div>
       </div>
     );
   }
@@ -194,7 +208,7 @@ export default function LiveTvPlayer({ channel, resolved, resolving, onActiveStr
         {loading && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950 text-white z-10 pointer-events-none">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <span className="text-xs font-bold">{name}</span>
+            <span className="text-xs font-bold">{name} · LIVE</span>
           </div>
         )}
         <iframe
@@ -216,7 +230,7 @@ export default function LiveTvPlayer({ channel, resolved, resolving, onActiveStr
       {loading && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950/90 text-white z-10 pointer-events-none">
           <Loader2 className="w-7 h-7 animate-spin text-emerald-400" />
-          <span className="text-xs font-bold">{name} · HLS</span>
+          <span className="text-xs font-bold">{name} · HLS LIVE</span>
         </div>
       )}
       <video

@@ -17,7 +17,13 @@ import { pickText } from '../../i18n/translations';
 import LiveTvPlayer from '../LiveTvPlayer';
 
 function renderSourceBadge(activeStream, lang) {
-  if (!activeStream) return null;
+  if (!activeStream) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-elevated text-muted text-[10px] font-bold shrink-0">
+        ● {lang === 'si' ? 'දැන් සජීවී නොවේ' : lang === 'ta' ? 'நேரலை இல்லை' : 'Offline'}
+      </span>
+    );
+  }
   if (activeStream.source === 'youtube-live') {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold shrink-0">
@@ -34,17 +40,10 @@ function renderSourceBadge(activeStream, lang) {
       </span>
     );
   }
-  if (activeStream.source === 'hls') {
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-extrabold shrink-0">
-        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-        LIVE · HLS
-      </span>
-    );
-  }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-extrabold shrink-0">
-      ▶ {lang === 'si' ? 'නවතම විකාශය' : lang === 'ta' ? 'சமீபத்திய ஒளிபரப்பு' : 'Latest Broadcast'}
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-extrabold shrink-0">
+      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+      LIVE · HLS
     </span>
   );
 }
@@ -311,8 +310,8 @@ export default function LiveTvRadioHub({ initialTab = 'sl-tv' }) {
 
               <p className="text-[11px] text-muted text-center px-2">
                 {lang === 'si'
-                  ? 'YouTube Live ඇත්නම් එයද, නැතහොත් නිල වෙබ් අඩවිය / HLS වෙත ස්වයංක්‍රීයව මාරු වී විනාඩි 5කට වරක් යාවත්කාලීන වේ.'
-                  : 'Auto-switches YouTube Live → Official Site / HLS → Latest broadcast, cached 5 min.'}
+                  ? 'සැබෑ සජීවී විකාශ (HLS / YouTube Live / Official Site) පමණක් Play වේ — පරණ වීඩියෝ ස්වයංක්‍රීයව Play නොවේ.'
+                  : 'Plays true live streams only (HLS / YouTube Live / Official Site) — no recorded clips auto-played.'}
               </p>
             </>
           )}

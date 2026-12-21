@@ -13,6 +13,11 @@ export const SERVICES_META = {
     sub: { si: 'ශ්‍රී ලංකා සහ විදෙස් TV · Headphone රහිත Radio', en: 'SL & Global TV · Headphone-free Radio', ta: 'இலங்கை & உலக TV · நேரலை FM' },
     keywords: 'tv live television radio fm hiru derana sirasa swarnavahini itn rupavahini shakthi sooriyan newsfirst aljazeera sky dw nasa ගුවන්විදුලි රූපවාහිනී',
   },
+  dictionary: {
+    title: { si: '📖 ශබ්දකෝෂය (සිං / En / தமி)', en: '📖 Dictionary (Si / En / Ta)', ta: '📖 அகராதி (சிங் / En / தமி)' },
+    sub: { si: 'සිංහල ↔ English ↔ தமிழ் අර්ථ සහ උච්චාරණය', en: 'Meanings, definitions & pronunciation', ta: 'அர்த்தங்கள் & உச்சரிப்பு' },
+    keywords: 'dictionary translate sinhala english tamil words meaning pronunciation ශබ්දකෝෂය වචන අර්ථ පරිවර්තන அகராதி',
+  },
   govforms: {
     title: { si: 'රාජ්‍ය ආයතන අයදුම්පත්', en: 'SL Gov Forms Hub', ta: 'இலங்கை அரசு படிவங்கள்' },
     sub: { si: 'පාස්පෝට්, හැඳුනුම්පත්, රියදුරු බලපත්‍ර, EPF', en: 'Passport, NIC, Driving Licence, EPF', ta: 'கடவுச்சீட்டு, NIC, உரிமம், EPF' },
