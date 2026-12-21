@@ -107,13 +107,79 @@ export default function DictionaryTool() {
     setResult(null);
 
     try {
-      const res = await fetch(
-        `/api/dictionary?q=${encodeURIComponent(clean)}&from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}`,
-        { cache: 'default' }
-      );
-      if (!res.ok) throw new Error('lookup_failed');
-      const data = await res.json();
-      if (!data.ok || !data.translation) {
+      let data = null;
+      try {
+        const res = await fetch(
+          `/api/dictionary?q=${encodeURIComponent(clean)}&from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}`,
+          { cache: 'default' }
+        );
+        if (res.ok) data = await res.json();
+      } catch {}
+
+      // Seamless direct browser fallback if edge worker IP is rate-limited
+      if (!data?.translation) {
+        let translation = '';
+        let alternatives = [];
+        let source = '';
+        try {
+          const gRes = await fetch(
+            `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(f)}&tl=${encodeURIComponent(t)}&dt=t&q=${encodeURIComponent(clean)}`
+          );
+          if (gRes.ok) {
+            const gData = await gRes.json();
+            if (Array.isArray(gData?.[0])) {
+              translation = gData[0].map((p) => (Array.isArray(p) ? p[0] || '' : '')).join('').trim();
+              if (translation) source = 'gtx-direct';
+            }
+          }
+        } catch {}
+
+        if (!translation) {
+          try {
+            const mRes = await fetch(
+              `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${encodeURIComponent(`${f}|${t}`)}`
+            );
+            if (mRes.ok) {
+              const mData = await mRes.json();
+              const isBad = (s) => !s || /^\*+$/.test(s) || /^MYMEMORY WARNING/i.test(s);
+              const rawMain = String(mData?.responseData?.translatedText || '').trim();
+              if (!isBad(rawMain)) {
+                translation = rawMain;
+                source = 'mymemory-direct';
+              }
+              if (Array.isArray(mData?.matches)) {
+                const seen = new Set(translation ? [translation.toLowerCase()] : []);
+                for (const m of mData.matches) {
+                  const cand = String(m?.translation || '').trim();
+                  if (isBad(cand) || seen.has(cand.toLowerCase()) || cand.length > 120) continue;
+                  seen.add(cand.toLowerCase());
+                  alternatives.push(cand);
+                  if (alternatives.length >= 6) break;
+                }
+                if (!translation && alternatives.length) {
+                  translation = alternatives.shift();
+                  source = 'mymemory-direct';
+                }
+              }
+            }
+          } catch {}
+        }
+
+        if (translation) {
+          data = {
+            ok: true,
+            query: clean,
+            from: f,
+            to: t,
+            translation,
+            alternatives,
+            source,
+            englishDetails: data?.englishDetails || null,
+          };
+        }
+      }
+
+      if (!data?.ok || !data?.translation) {
         throw new Error('empty_result');
       }
       setResult(data);

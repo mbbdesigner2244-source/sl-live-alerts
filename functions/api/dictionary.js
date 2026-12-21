@@ -46,27 +46,29 @@ async function translateClients5(q, from, to) {
   return text ? { translation: text, alternatives: [], source: 'clients5' } : null;
 }
 
-// Tier 2: MyMemory API (with contact email for 10x free quota)
+// Tier 2: MyMemory API (with contact email for 10x free quota, rejects masked "******" garbage)
 async function translateMyMemory(q, from, to) {
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${encodeURIComponent(`${from}|${to}`)}&de=sllivealerts@gmail.com`;
-  const { ok, data } = await fetchJsonWithTimeout(url, {}, 3500);
-  if (!ok || !data || data.responseStatus !== 200) return null;
+  const { ok, status, data } = await fetchJsonWithTimeout(url, {}, 3500);
+  if (!ok || !data || data.responseStatus !== 200) return { _err: `mm:${status}` };
 
-  const main = String(data.responseData?.translatedText || '').trim();
-  if (!main) return null;
+  const isBad = (s) => !s || /^\*+$/.test(s) || /^MYMEMORY WARNING/i.test(s);
+  const rawMain = String(data.responseData?.translatedText || '').trim();
+  const main = isBad(rawMain) ? '' : rawMain;
 
   const alternatives = [];
-  const seen = new Set([main.toLowerCase()]);
+  const seen = new Set(main ? [main.toLowerCase()] : []);
   if (Array.isArray(data.matches)) {
     for (const m of data.matches) {
       const t = String(m?.translation || '').trim();
-      if (!t || seen.has(t.toLowerCase()) || t.length > 120) continue;
+      if (isBad(t) || seen.has(t.toLowerCase()) || t.length > 120) continue;
       seen.add(t.toLowerCase());
       alternatives.push(t);
       if (alternatives.length >= 6) break;
     }
   }
-  return { translation: main, alternatives, source: 'mymemory' };
+  const best = main || alternatives.shift() || '';
+  return best ? { translation: best, alternatives, source: 'mymemory' } : { _err: 'mm:empty' };
 }
 
 // Tier 3: Google Translate GTX endpoint
@@ -221,22 +223,25 @@ export async function onRequestGet(context) {
 
   // Run English definition + translation chain in parallel
   const enDefPromise = from === 'en' ? fetchEnglishDefinition(q) : Promise.resolve(null);
+  const diag = [];
   const transPromise = (async () => {
-    let r = await translateClients5(q, from, to);
-    if (r && (from === to || r.translation.toLowerCase() !== q.toLowerCase())) return r;
-
-    const mm = await translateMyMemory(q, from, to);
-    if (mm && (from === to || mm.translation.toLowerCase() !== q.toLowerCase())) return mm;
-    if (!r && mm) r = mm;
-
     const gtx = await translateGtx(q, from, to);
     if (gtx && (from === to || gtx.translation.toLowerCase() !== q.toLowerCase())) return gtx;
-    if (!r && gtx) r = gtx;
+    diag.push(gtx ? 'gtx:same' : 'gtx:null');
+
+    const c5 = await translateClients5(q, from, to);
+    if (c5 && (from === to || c5.translation.toLowerCase() !== q.toLowerCase())) return c5;
+    diag.push(c5 ? 'c5:same' : 'c5:null');
+
+    const mm = await translateMyMemory(q, from, to);
+    if (mm && !mm._err && (from === to || mm.translation.toLowerCase() !== q.toLowerCase())) return mm;
+    diag.push(mm?._err || (mm ? 'mm:same' : 'mm:null'));
 
     const ai = await translateWithAI(q, from, to, context.env);
     if (ai) return ai;
+    diag.push('ai:null');
 
-    return r;
+    return null;
   })();
 
   const [enDefInitial, trans] = await Promise.all([enDefPromise, transPromise]);
@@ -255,6 +260,7 @@ export async function onRequestGet(context) {
     alternatives: trans?.alternatives || [],
     source: trans?.source || '',
     englishDetails: englishDetails || null,
+    ...(trans?.translation ? {} : { diag }),
   };
 
   const headers = {
