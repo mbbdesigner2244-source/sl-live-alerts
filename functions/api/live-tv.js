@@ -77,12 +77,15 @@ async function verifyHlsStream(streamUrl) {
         method: 'GET',
         headers: {
           'User-Agent': BROWSER_UA,
+          Origin: 'https://sl-live-alerts.pages.dev',
           Range: 'bytes=0-512',
         },
       },
       2800
     );
     if (res.status !== 200 && res.status !== 206) return false;
+    const acao = (res.headers.get('access-control-allow-origin') || '').trim();
+    if (acao !== '*' && !acao.includes('sl-live-alerts.pages.dev')) return false;
     const sample = await res.text();
     return sample.trimStart().startsWith('#EXTM3U');
   } catch {
@@ -95,7 +98,7 @@ async function resolveLkHlsChannels() {
     const res = await fetchWithTimeout(IPTV_LK_URL, { headers: { 'User-Agent': BROWSER_UA } }, 3500);
     if (!res.ok) return [];
     const m3u = await res.text();
-    const candidates = parseM3u(m3u).slice(0, 12);
+    const candidates = parseM3u(m3u).slice(0, 22);
 
     const checked = await Promise.allSettled(
       candidates.map(async (c) => {
@@ -171,7 +174,7 @@ export async function onRequestGet(context) {
   };
 
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const cacheKey = new Request('https://sl-live-alerts.internal/api/live-tv-v1');
+  const cacheKey = new Request('https://sl-live-alerts.internal/api/live-tv-v2');
 
   if (cache) {
     try {
@@ -209,6 +212,7 @@ export async function onRequestGet(context) {
         streamUrl: hls.streamUrl,
         logo: hls.logo || '',
         isLive: true,
+        reason: '',
         backupEmbedUrl: ch.isLive ? ch.embedUrl : '',
         backupVideoId: ch.isLive ? ch.videoId : '',
       };
