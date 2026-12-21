@@ -174,7 +174,7 @@ export default function LiveTvRadioHub() {
                     {selectedTv?.isLive ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold shrink-0">
                         <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                        LIVE · {selectedTv.streamType === 'hls' ? 'HLS' : 'HD'}
+                        LIVE · {selectedTv.streamType === 'hls' ? 'HLS' : selectedTv.streamType === 'iframe' ? 'SITE' : 'HD'}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-elevated text-muted text-[10px] font-bold shrink-0">
@@ -253,7 +253,7 @@ export default function LiveTvRadioHub() {
                             <>
                               <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
                               <span className="text-rose-600 dark:text-rose-400">
-                                LIVE · {ch.streamType === 'hls' ? 'HLS' : 'YT'}
+                                LIVE · {ch.streamType === 'hls' ? 'HLS' : ch.streamType === 'iframe' ? 'SITE' : 'YT'}
                               </span>
                             </>
                           ) : (

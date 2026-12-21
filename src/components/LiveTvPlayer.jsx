@@ -91,9 +91,22 @@ export default function LiveTvPlayer({ channel }) {
   }
 
   const name = pickText(channel.name, lang);
-  const ytEmbed = useBackupYt ? channel.backupEmbedUrl : channel.streamType === 'youtube' ? channel.embedUrl : '';
+  let embedSrc = '';
+  if (useBackupYt) {
+    embedSrc = channel.backupEmbedUrl || '';
+  } else if (channel.streamType === 'youtube') {
+    embedSrc = channel.embedUrl || '';
+  } else if (channel.streamType === 'iframe') {
+    if (channel.iframeKind === 'twitch' && channel.twitchChannel) {
+      const host = typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : 'sl-live-alerts.pages.dev';
+      embedSrc = `https://player.twitch.tv/?channel=${encodeURIComponent(channel.twitchChannel)}&parent=${encodeURIComponent(host)}&autoplay=true`;
+    } else {
+      embedSrc = channel.embedUrl || '';
+    }
+  }
 
   if (!channel.isLive || failed) {
+    const extUrl = channel.siteUrl || channel.officialSite || channel.youtubeUrl;
     return (
       <div className="relative w-full aspect-video bg-slate-900 flex flex-col items-center justify-center gap-3 text-white p-6 text-center">
         <Tv className="w-9 h-9 text-slate-400" />
@@ -107,22 +120,26 @@ export default function LiveTvPlayer({ channel }) {
               : 'Currently not broadcasting live'}
           </p>
         </div>
-        {channel.youtubeUrl && (
+        {extUrl && (
           <a
-            href={channel.youtubeUrl}
+            href={extUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span>{lang === 'si' ? 'YouTube නාලිකාව බලන්න' : 'Visit YouTube Channel'}</span>
+            <span>
+              {channel.siteUrl || channel.officialSite
+                ? (lang === 'si' ? 'නිල වෙබ් අඩවිය බලන්න' : 'Visit Official Site')
+                : (lang === 'si' ? 'YouTube නාලිකාව බලන්න' : 'Visit YouTube Channel')}
+            </span>
           </a>
         )}
       </div>
     );
   }
 
-  if (ytEmbed) {
+  if (embedSrc) {
     return (
       <div className="relative w-full aspect-video bg-black">
         {loading && (
@@ -132,8 +149,8 @@ export default function LiveTvPlayer({ channel }) {
           </div>
         )}
         <iframe
-          key={ytEmbed}
-          src={ytEmbed}
+          key={embedSrc}
+          src={embedSrc}
           title={name}
           onLoad={() => setLoading(false)}
           className="absolute inset-0 w-full h-full border-0"
