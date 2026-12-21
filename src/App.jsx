@@ -2,6 +2,8 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useStat
 import { readSwrCache, getAdaptiveIntervals } from './utils/swrCache';
 import { CheckCircle2 } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
+import { RadioProvider } from './context/RadioContext';
+import RadioMiniPlayer from './components/RadioMiniPlayer';
 import {
   loadRealWaterLevels,
   buildRealAlertsFromWater,
@@ -509,6 +511,7 @@ function DashboardShell() {
         onClose={() => setLocationModalOpen(false)}
       />
       <CommentsModal />
+      <RadioMiniPlayer />
       <FloatingSosButton />
       <FloatingAiButton />
       <AiAssistant contextSummary={aiContextSummary} />
@@ -524,7 +527,9 @@ function DashboardShell() {
 export default function App() {
   return (
     <AppProvider>
-      <DashboardShell />
+      <RadioProvider>
+        <DashboardShell />
+      </RadioProvider>
     </AppProvider>
   );
 }

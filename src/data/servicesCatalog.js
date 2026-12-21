@@ -8,6 +8,11 @@ export const SERVICE_CATEGORIES = [
 ];
 
 export const SERVICES_META = {
+  livetvradio: {
+    title: { si: 'සජීවී TV සහ ගුවන්විදුලි', en: 'Live TV & Radio Hub', ta: 'நேரலை TV & வானொலி' },
+    sub: { si: 'ශ්‍රී ලංකා සහ විදෙස් TV · Headphone රහිත Radio', en: 'SL & Global TV · Headphone-free Radio', ta: 'இலங்கை & உலக TV · நேரலை FM' },
+    keywords: 'tv live television radio fm hiru derana sirasa swarnavahini itn rupavahini shakthi sooriyan newsfirst aljazeera sky dw nasa ගුවන්විදුලි රූපවාහිනී',
+  },
   govforms: {
     title: { si: 'රාජ්‍ය ආයතන අයදුම්පත්', en: 'SL Gov Forms Hub', ta: 'இலங்கை அரசு படிவங்கள்' },
     sub: { si: 'පාස්පෝට්, හැඳුනුම්පත්, රියදුරු බලපත්‍ර, EPF', en: 'Passport, NIC, Driving Licence, EPF', ta: 'கடவுச்சீட்டு, NIC, உரிமம், EPF' },

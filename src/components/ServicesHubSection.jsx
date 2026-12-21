@@ -39,6 +39,7 @@ import {
   Search,
   X,
   PhoneCall,
+  Tv,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/translations';
@@ -71,6 +72,7 @@ const LandStampTool = lazy(() => import('./services/LandStampTool'));
 const AgeCalcTool = lazy(() => import('./services/AgeCalcTool'));
 const QrWhatsAppTool = lazy(() => import('./services/QrWhatsAppTool'));
 const GpaExamTool = lazy(() => import('./services/GpaExamTool'));
+const LiveTvRadioHub = lazy(() => import('./services/LiveTvRadioHub'));
 
 const ToolLoader = () => (
   <div className="rounded-3xl bg-surface border border-border p-10 text-center text-xs font-bold text-muted animate-pulse">
@@ -758,6 +760,7 @@ export default function ServicesHubSection({ lottery, sports }) {
   }));
 
   const rawDefs = [
+    { id: 'livetvradio', cat: 'ai', liveBadge: true, icon: Tv, tone: 'text-rose-600 dark:text-rose-400 bg-rose-500/12' },
     { id: 'govforms', cat: 'gov', icon: Landmark, tone: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12' },
     { id: 'ceb', cat: 'money', icon: Zap, tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/12' },
     { id: 'waterbill', cat: 'money', icon: Droplets, tone: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/12' },
@@ -839,6 +842,7 @@ export default function ServicesHubSection({ lottery, sports }) {
         </div>
 
         <Suspense fallback={<ToolLoader />}>
+          {activeTool === 'livetvradio' && <LiveTvRadioHub />}
           {activeTool === 'govforms' && <GovFormsHubTool />}
           {activeTool === 'rates' && <RatesSection />}
           {activeTool === 'ceb' && <CebBill2026Tool />}
@@ -998,8 +1002,16 @@ export default function ServicesHubSection({ lottery, sports }) {
               onClick={() => setActiveTool(tile.id)}
               className="text-left rounded-3xl bg-surface border border-border p-4 shadow-sm hover:border-primary/45 hover:bg-surface-elevated/40 transition-all flex flex-col gap-3 active:scale-[0.98]"
             >
-              <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${tile.tone}`}>
-                <Icon className="w-5 h-5" />
+              <div className="flex items-center justify-between gap-2 w-full">
+                <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${tile.tone}`}>
+                  <Icon className="w-5 h-5" />
+                </div>
+                {tile.liveBadge && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-extrabold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                    LIVE
+                  </span>
+                )}
               </div>
               <div className="min-w-0">
                 <div className="text-xs sm:text-sm font-extrabold text-text leading-snug">

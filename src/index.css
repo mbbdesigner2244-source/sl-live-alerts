@@ -364,6 +364,17 @@
   pointer-events: auto;
 }
 
+/* Equalizer bars for persistent Live Radio Mini-Player */
+@keyframes eqPulse {
+  0%, 100% { height: 35%; }
+  50% { height: 100%; }
+}
+
+.eq-bar {
+  height: 40%;
+  animation: eqPulse 0.9s ease-in-out infinite;
+}
+
 @keyframes hatGentleTilt {
   0%, 100% { transform: rotate(-12deg) translateY(0); }
   50% { transform: rotate(-8deg) translateY(-1px); }
