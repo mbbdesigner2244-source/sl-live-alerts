@@ -1,73 +1,160 @@
 // Trilingual Dictionary & Translation API (සිංහල ↔ English ↔ தமிழ்)
 // GET /api/dictionary?q=<word>&from=<si|en|ta>&to=<si|en|ta>
+// Multi-tier zero-fail chain: clients5 (Chrome dict) -> MyMemory (extended quota) -> Google GTX -> Gemini/DeepSeek env fallback
 // 24-hour Cloudflare Edge Cache (s-maxage=86400), 3500ms timeout per upstream, CPU-safe.
 
 const CACHE_TTL = 86400; // 24 hours
 const SUPPORTED_LANGS = new Set(['si', 'en', 'ta']);
+const LANG_NAMES = { si: 'Sinhala', en: 'English', ta: 'Tamil' };
+const BROWSER_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 
-async function fetchJsonWithTimeout(url, ms = 3500) {
+async function fetchJsonWithTimeout(url, options = {}, ms = 3500) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
     const res = await fetch(url, {
+      ...options,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; SLLiveAlerts/1.0)',
-        Accept: 'application/json',
+        'User-Agent': BROWSER_UA,
+        Accept: 'application/json, text/plain, */*',
+        ...(options.headers || {}),
       },
       signal: controller.signal,
     });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
+    if (!res.ok) return { ok: false, status: res.status, data: null };
+    return { ok: true, status: res.status, data: await res.json() };
+  } catch (e) {
+    return { ok: false, status: 0, error: e?.message || 'err', data: null };
   } finally {
     clearTimeout(timer);
   }
 }
 
+// Tier 1: Google Translate Chrome dictionary endpoint (returns crisp si/en/ta)
+async function translateClients5(q, from, to) {
+  const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${encodeURIComponent(from)}&tl=${encodeURIComponent(to)}&q=${encodeURIComponent(q)}`;
+  const { ok, data } = await fetchJsonWithTimeout(url, {}, 3500);
+  if (!ok || !data) return null;
+
+  let text = '';
+  if (Array.isArray(data)) {
+    if (typeof data[0] === 'string') text = data[0];
+    else if (Array.isArray(data[0]) && typeof data[0][0] === 'string') text = data[0][0];
+  }
+  text = String(text || '').trim();
+  return text ? { translation: text, alternatives: [], source: 'clients5' } : null;
+}
+
+// Tier 2: MyMemory API (with contact email for 10x free quota)
 async function translateMyMemory(q, from, to) {
-  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${encodeURIComponent(`${from}|${to}`)}`;
-  const data = await fetchJsonWithTimeout(url, 3500);
-  if (!data || data.responseStatus !== 200) return null;
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${encodeURIComponent(`${from}|${to}`)}&de=sllivealerts@gmail.com`;
+  const { ok, data } = await fetchJsonWithTimeout(url, {}, 3500);
+  if (!ok || !data || data.responseStatus !== 200) return null;
 
   const main = String(data.responseData?.translatedText || '').trim();
-  if (!main || main.toLowerCase() === q.toLowerCase() && from !== to) {
-    // Allow fallback check if MyMemory echoed the input unchanged
-  }
+  if (!main) return null;
 
   const alternatives = [];
   const seen = new Set([main.toLowerCase()]);
   if (Array.isArray(data.matches)) {
     for (const m of data.matches) {
       const t = String(m?.translation || '').trim();
-      if (!t || seen.has(t.toLowerCase())) continue;
-      if (t.length > 120) continue;
+      if (!t || seen.has(t.toLowerCase()) || t.length > 120) continue;
       seen.add(t.toLowerCase());
       alternatives.push(t);
       if (alternatives.length >= 6) break;
     }
   }
-
-  return main ? { translation: main, alternatives, source: 'mymemory' } : null;
+  return { translation: main, alternatives, source: 'mymemory' };
 }
 
+// Tier 3: Google Translate GTX endpoint
 async function translateGtx(q, from, to) {
   const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(from)}&tl=${encodeURIComponent(to)}&dt=t&q=${encodeURIComponent(q)}`;
-  const data = await fetchJsonWithTimeout(url, 3500);
-  if (!Array.isArray(data) || !Array.isArray(data[0])) return null;
+  const { ok, data } = await fetchJsonWithTimeout(url, {}, 3500);
+  if (!ok || !Array.isArray(data) || !Array.isArray(data[0])) return null;
   const text = data[0].map((part) => (Array.isArray(part) ? part[0] || '' : '')).join('').trim();
   return text ? { translation: text, alternatives: [], source: 'gtx' } : null;
+}
+
+// Tier 4: Optional AI fallback using already-configured CF env keys
+async function translateWithAI(q, from, to, env) {
+  const prompt = `Translate "${q}" from ${LANG_NAMES[from]} to natural Sri Lankan ${LANG_NAMES[to]}. Return ONLY valid JSON: {"translation":"...","alternatives":["...","..."]}.`;
+
+  if (env?.DEEPSEEK_API_KEY) {
+    const { ok, data } = await fetchJsonWithTimeout(
+      'https://api.deepseek.com/chat/completions',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${env.DEEPSEEK_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: 'deepseek-chat',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.1,
+          response_format: { type: 'json_object' },
+        }),
+      },
+      4500
+    );
+    if (ok && data?.choices?.[0]?.message?.content) {
+      try {
+        const parsed = JSON.parse(data.choices[0].message.content);
+        if (parsed?.translation) {
+          return {
+            translation: String(parsed.translation).trim(),
+            alternatives: Array.isArray(parsed.alternatives) ? parsed.alternatives.slice(0, 4) : [],
+            source: 'deepseek',
+          };
+        }
+      } catch {}
+    }
+  }
+
+  if (env?.GEMINI_API_KEY) {
+    const { ok, data } = await fetchJsonWithTimeout(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
+        }),
+      },
+      4500
+    );
+    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    if (ok && raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed?.translation) {
+          return {
+            translation: String(parsed.translation).trim(),
+            alternatives: Array.isArray(parsed.alternatives) ? parsed.alternatives.slice(0, 4) : [],
+            source: 'gemini',
+          };
+        }
+      } catch {}
+    }
+  }
+
+  return null;
 }
 
 async function fetchEnglishDefinition(wordRaw) {
   const clean = String(wordRaw || '').trim().toLowerCase();
   if (!clean || /\s/.test(clean) || !/^[a-z-]+$/.test(clean)) return null;
 
-  const data = await fetchJsonWithTimeout(
+  const { ok, data } = await fetchJsonWithTimeout(
     `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(clean)}`,
+    {},
     3500
   );
-  if (!Array.isArray(data) || !data[0]) return null;
+  if (!ok || !Array.isArray(data) || !data[0]) return null;
 
   const entry = data[0];
   const phonetic =
@@ -119,7 +206,7 @@ export async function onRequestGet(context) {
 
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const cacheKey = new Request(
-    `https://sl-live-alerts.internal/api/dictionary-v1?q=${encodeURIComponent(q.toLowerCase())}&from=${from}&to=${to}`
+    `https://sl-live-alerts.internal/api/dictionary-v2?q=${encodeURIComponent(q.toLowerCase())}&from=${from}&to=${to}`
   );
   if (cache) {
     try {
@@ -132,17 +219,27 @@ export async function onRequestGet(context) {
     } catch {}
   }
 
-  // Run translation (MyMemory -> GTX fallback) and English definition (when source is EN) in parallel
-  const [mmRes, enDefInitial] = await Promise.all([
-    translateMyMemory(q, from, to),
-    from === 'en' ? fetchEnglishDefinition(q) : Promise.resolve(null),
-  ]);
+  // Run English definition + translation chain in parallel
+  const enDefPromise = from === 'en' ? fetchEnglishDefinition(q) : Promise.resolve(null);
+  const transPromise = (async () => {
+    let r = await translateClients5(q, from, to);
+    if (r && (from === to || r.translation.toLowerCase() !== q.toLowerCase())) return r;
 
-  let trans = mmRes;
-  if (!trans || (from !== to && trans.translation.toLowerCase() === q.toLowerCase())) {
-    const gtxRes = await translateGtx(q, from, to);
-    if (gtxRes) trans = gtxRes;
-  }
+    const mm = await translateMyMemory(q, from, to);
+    if (mm && (from === to || mm.translation.toLowerCase() !== q.toLowerCase())) return mm;
+    if (!r && mm) r = mm;
+
+    const gtx = await translateGtx(q, from, to);
+    if (gtx && (from === to || gtx.translation.toLowerCase() !== q.toLowerCase())) return gtx;
+    if (!r && gtx) r = gtx;
+
+    const ai = await translateWithAI(q, from, to, context.env);
+    if (ai) return ai;
+
+    return r;
+  })();
+
+  const [enDefInitial, trans] = await Promise.all([enDefPromise, transPromise]);
 
   let englishDetails = enDefInitial;
   if (!englishDetails && to === 'en' && trans?.translation) {
