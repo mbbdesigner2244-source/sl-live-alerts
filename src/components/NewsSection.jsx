@@ -22,6 +22,23 @@ const BIZ_BLACKLIST_RE = /(මිය|මරණ|අනතුර|ගිලී|අ�
 
 const BIZ_WHITELIST_RE = /(ආර්ථික|ව්‍යාපාර|බැංකු|මහ බැංකුව|ඩොලර්|රුපියල්|කොටස්|බදු|විදුලි ගාස්තු|ඉන්ධන|පෙට්‍රල්|ඩීසල්|රන් මිල|රන්|ආයෝජන|අපනයන|ආනයන|සංචාරක|තාක්ෂණ|ඩිජිටල්|වෙළෙඳපොළ|ණය|පොලී|උද්ධමන|අයවැය|\b(economy|economic|business|bank|banking|cbsl|imf|cse|rupee|dollar|usd|lkr|inflation|tax|tariff|export|import|investment|market|stock|gold|fuel|petrol|diesel|gas price|budget|interest rate|tourism|tech|technology|ai|software|startup|telecom|digital|fintech)\b)/i;
 
+function passesLanguageFirewall(titleText = '', targetLang = 'si') {
+  const s = String(titleText || '').trim();
+  if (!s) return false;
+  if (targetLang === 'si') {
+    const siCount = (s.match(/[\u0D80-\u0DFF]/g) || []).length;
+    return /[\u0D80-\u0DFF]{2,}/.test(s) && siCount >= 4;
+  }
+  if (targetLang === 'ta') {
+    const taCount = (s.match(/[\u0B80-\u0BFF]/g) || []).length;
+    return /[\u0B80-\u0BFF]{2,}/.test(s) && taCount >= 4;
+  }
+  if (targetLang === 'en') {
+    return !/[\u0D80-\u0DFF\u0B80-\u0BFF]/.test(s);
+  }
+  return true;
+}
+
 function itemBlob(it) {
   return `${it?.title?.en || ''} ${it?.title?.si || ''} ${it?.summary?.en || ''} ${it?.summary?.si || ''} ${it?.link || ''} ${it?.category || ''}`;
 }
@@ -200,10 +217,11 @@ export default function NewsSection({ news, initialRegion = 'local', isLoading =
       });
     }
 
+    const langSafe = list.filter((it) => passesLanguageFirewall(pickText(it.title, lang), lang));
     const q = search.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter((item) => itemBlob(item).toLowerCase().includes(q));
-  }, [news, region, search]);
+    if (!q) return langSafe;
+    return langSafe.filter((item) => itemBlob(item).toLowerCase().includes(q));
+  }, [news, region, search, lang]);
 
   // Hero Story Image Guarantee: pick newest story with a valid image among first 5 items
   const { hero, listItems } = useMemo(() => {

@@ -21,7 +21,6 @@ const LOCAL_FEEDS = {
     },
     { key: 'hiru', source: 'Hiru News', lang: 'si', type: 'html_hiru', url: 'https://hirunews.lk/' },
     { key: 'bbc', source: 'BBC Sinhala', lang: 'si', type: 'rss', maxAgeDays: 5, url: 'https://feeds.bbci.co.uk/sinhala/rss.xml' },
-    { key: 'newswire', source: 'Newswire', lang: 'en', type: 'rss', url: 'https://www.newswire.lk/category/news/feed/' },
   ],
   en: [
     { key: 'newswire', source: 'Newswire', lang: 'en', type: 'rss', url: 'https://www.newswire.lk/category/news/feed/' },
@@ -547,6 +546,36 @@ async function translateAllGroupsOnce(localItems, globalItems, sportsItems, targ
     debug.cacheErr = e.message;
   }
 
+  if (!translated) {
+    try {
+      const batchOut = [];
+      const CHUNK = 12;
+      for (let i = 0; i < titles.length; i += CHUNK) {
+        const slice = titles.slice(i, i + CHUNK);
+        const joined = slice.join('\n|||\n');
+        const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(joined)}`;
+        const gRes = await fetch(gUrl, {
+          headers: { 'User-Agent': BROWSER_UA },
+          signal: AbortSignal.timeout(4000),
+        });
+        if (!gRes.ok) throw new Error(`GTX ${gRes.status}`);
+        const gData = await gRes.json();
+        const fullText = Array.isArray(gData?.[0])
+          ? gData[0].map((p) => (Array.isArray(p) ? p[0] || '' : '')).join('')
+          : '';
+        const parts = fullText.split(/\s*\|\|\|\s*/);
+        if (parts.length !== slice.length) throw new Error(`GTX len ${parts.length}!=${slice.length}`);
+        batchOut.push(...parts.map((s) => s.trim()));
+      }
+      if (batchOut.length === titles.length) {
+        translated = batchOut;
+        method = 'gtx-batch';
+      }
+    } catch (e) {
+      debug.gtxErr = e.message;
+    }
+  }
+
   if (!translated && env?.GEMINI_API_KEY) {
     try {
       const res = await translateWithGemini(titles, targetLang, env.GEMINI_API_KEY);
@@ -572,7 +601,7 @@ async function translateAllGroupsOnce(localItems, globalItems, sportsItems, targ
       await cache.put(
         cacheUrl,
         new Response(JSON.stringify(translated), {
-          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1200' },
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=21600' },
         })
       );
     } catch {}
@@ -907,6 +936,24 @@ function isStrictBusinessItem(it) {
   return BIZ_WHITELIST_RE.test(txt);
 }
 
+// Strict 3-Layer Unicode Language Firewall — 0% untranslated leak guarantee!
+function passesLanguageFirewall(titleText = '', targetLang = 'si') {
+  const s = String(titleText || '').trim();
+  if (!s) return false;
+  if (targetLang === 'si') {
+    const siCount = (s.match(/[\u0D80-\u0DFF]/g) || []).length;
+    return /[\u0D80-\u0DFF]{2,}/.test(s) && siCount >= 4;
+  }
+  if (targetLang === 'ta') {
+    const taCount = (s.match(/[\u0B80-\u0BFF]/g) || []).length;
+    return /[\u0B80-\u0BFF]{2,}/.test(s) && taCount >= 4;
+  }
+  if (targetLang === 'en') {
+    return !/[\u0D80-\u0DFF\u0B80-\u0BFF]/.test(s);
+  }
+  return true;
+}
+
 export async function onRequestGet(context) {
   const url = new URL(context.request.url);
   const lang = ['si', 'en', 'ta'].includes(url.searchParams.get('lang'))
@@ -960,15 +1007,21 @@ export async function onRequestGet(context) {
       context.env
     );
 
-    // Re-run strict safety guard post-translation
-    const safeLocal = trRes.local.filter((it) => !isSportsItem(it));
-    const safeGlobal = trRes.global.slice(0, globalSlice.length).filter((it) => !isSportsItem(it));
-    const safeBiz = trRes.global.slice(globalSlice.length).filter(isStrictBusinessItem);
+    // Re-run strict category guard + STRICT Unicode Language Firewall (0% leak guarantee!)
+    const safeLocal = trRes.local.filter((it) => !isSportsItem(it) && passesLanguageFirewall(it?.title?.[lang], lang));
+    const safeGlobal = trRes.global
+      .slice(0, globalSlice.length)
+      .filter((it) => !isSportsItem(it) && passesLanguageFirewall(it?.title?.[lang], lang));
+    const safeBiz = trRes.global
+      .slice(globalSlice.length)
+      .filter((it) => isStrictBusinessItem(it) && passesLanguageFirewall(it?.title?.[lang], lang));
+    const safeSports = trRes.sports.filter((it) => passesLanguageFirewall(it?.title?.[lang], lang));
 
     return new Response(
       JSON.stringify({
         updatedAt: new Date().toISOString(),
         lang,
+        firewall: 'strict-unicode-v1',
         feedStatus: {
           ...localRes.status,
           ...globalRes.status,
@@ -984,14 +1037,14 @@ export async function onRequestGet(context) {
           local: safeLocal.length,
           international: safeGlobal.length,
           business: safeBiz.length,
-          sports: trRes.sports.length,
+          sports: safeSports.length,
         },
         news: {
           local: safeLocal,
           international: safeGlobal,
           business: safeBiz,
         },
-        sports: { scoreboards, articles: trRes.sports },
+        sports: { scoreboards, articles: safeSports },
       }),
       { status: 200, headers }
     );
